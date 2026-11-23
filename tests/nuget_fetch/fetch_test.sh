@@ -15,21 +15,24 @@
 # 3. A local feed with one flipped byte in the package fails and names it.
 # 4. With use_public_sources = False, a feed without the package fails
 #    instead of falling back to nuget.org, and a feed with it passes.
-# 5. With use_public_sources = False, an empty contentHash fails, also when
+# 5. With use_public_sources = False, a lock with the Project entry a
+#    ProjectReference writes fetches its packages and makes no repository for
+#    the project.
+# 6. With use_public_sources = False, an empty contentHash fails, also when
 #    a later tag leaves use_public_sources at its default.
-# 6. A nuget_config with <clear /> and nuget.org's v3 index.json fetches from
+# 7. A nuget_config with <clear /> and nuget.org's v3 index.json fetches from
 #    nuget.org.
-# 7. A nuget_config with <clear /> and another feed's v3 index.json fetches
+# 8. A nuget_config with <clear /> and another feed's v3 index.json fetches
 #    from the PackageBaseAddress that index.json lists. Its <add> shares a
 #    line with <clear /> and spans two lines, and a commented-out <add> for a
 #    missing feed is skipped. On Bazel 8.5 and later it still fetches with
 #    downloads disabled after packages.lock.json changes.
-# 8. With use_public_sources = False, an SDK patch version pinned only in
+# 9. With use_public_sources = False, an SDK patch version pinned only in
 #    sdk_checksums and coverlet.console come from a file mirror, and an empty
 #    mirror fails instead of falling back to Microsoft's CDN, also when a later
 #    tag leaves use_public_sources at its default.
-# 9. A feed whose index.json is not a v3 service index fails and names it.
-# 10. The targeting and apphost packs come from a mirror that needs the
+# 10. A feed whose index.json is not a v3 service index fails and names it.
+# 11. The targeting and apphost packs come from a mirror that needs the
 #    toolchain tag's netrc, with its auth_patterns.
 #
 # Output bases and feeds sit under a path with a space and a %.
@@ -258,6 +261,45 @@ write_module "$WORK/private" "packages_lock_json = \"//:packages.lock.json\",
     use_public_sources = False,"
 fetch "$WORK/private" "$WORK/output base 5"
 
+echo "--- public sources off, lock with a ProjectReference"
+write_module "$WORK/project ref" "packages_lock_json = \"//:packages.lock.json\",
+    local_package_dirs = [\"$PRIVATE_FEED\"],
+    use_public_sources = False,"
+# The shape dotnet restore writes for App.csproj with a ProjectReference to
+# Lib.csproj, which uses the package.
+cat >"$WORK/project ref/packages.lock.json" <<LOCK
+{
+  "version": 2,
+  "dependencies": {
+    "net8.0": {
+      "$PACKAGE_ID": {
+        "type": "Transitive",
+        "resolved": "$PACKAGE_VERSION",
+        "contentHash": "$CONTENT_HASH"
+      },
+      "lib": {
+        "type": "Project",
+        "dependencies": {
+          "$PACKAGE_ID": "[$PACKAGE_VERSION, )"
+        }
+      }
+    }
+  }
+}
+LOCK
+echo 'use_repo(nuget, "nuget")' >>"$WORK/project ref/MODULE.bazel"
+OUTPUT_BASES+=("$WORK/output base 14")
+if ! (cd "$WORK/project ref" && bazel --output_base="$WORK/output base 14" query @nuget//:all) >"$WORK/project_ref.log" 2>&1; then
+  cat "$WORK/project_ref.log"
+  echo "FAIL: a lock with a Project entry did not fetch" >&2
+  exit 1
+fi
+if ! grep -qx "@nuget//:$PACKAGE_ID" "$WORK/project_ref.log" || grep -qx "@nuget//:lib" "$WORK/project_ref.log"; then
+  cat "$WORK/project_ref.log"
+  echo "FAIL: the hub should hold the package and not the project" >&2
+  exit 1
+fi
+
 echo "--- public sources off, empty contentHash"
 write_module "$WORK/no hash" "packages_lock_json = \"//:packages.lock.json\",
     local_package_dirs = [\"$PRIVATE_FEED\"],
@@ -441,8 +483,8 @@ use_repo(csharp, "dotnet_apphost_10_0_115_linux_x86_64", "dotnet_ref_10_0_115")
 MODULE
 touch "$WORK/auth/BUILD.bazel"
 echo "machine 127.0.0.1 password secret" >"$WORK/auth/custom.netrc"
-OUTPUT_BASES+=("$WORK/output base 14")
-(cd "$WORK/auth" && bazel --output_base="$WORK/output base 14" query \
+OUTPUT_BASES+=("$WORK/output base 17")
+(cd "$WORK/auth" && bazel --output_base="$WORK/output base 17" query \
   --repository_cache="$WORK/auth repo cache" \
   "@dotnet_ref_10_0_115//:ref_pack + @dotnet_apphost_10_0_115_linux_x86_64//:host_pack")
 for nupkg in microsoft.netcore.app.ref microsoft.netcore.app.host.linux-x64; do

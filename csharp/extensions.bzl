@@ -416,7 +416,10 @@ the same name, from any module, share one hub.""",
             doc = "Path to NuGet.Config XML configuration file.",
         ),
         "packages_lock_json": attr.label(
-            doc = "Path to packages.lock.json lockfile written by `dotnet restore`.",
+            doc = """Path to packages.lock.json lockfile written by `dotnet restore`.
+
+The `Project` entries a `ProjectReference` adds are skipped, since that project
+is built from source. Give it a `csharp_library` target and depend on that.""",
             mandatory = True,
         ),
         "use_public_sources": attr.bool(
@@ -645,6 +648,10 @@ def _nuget_hub(module_ctx, hub_name, tags, known, facts):
         dependencies = data.get("dependencies", {})
         for _framework, fw_pkgs in dependencies.items():
             for pkg_id, pkg_info in fw_pkgs.items():
+                # A ProjectReference shows up as a Project entry. It is built
+                # from source, and its packages have entries of their own.
+                if pkg_info.get("type") == "Project":
+                    continue
                 resolved = pkg_info.get("resolved", "")
                 content_hash = pkg_info.get("contentHash", "")
                 dep_dict = pkg_info.get("dependencies", {})

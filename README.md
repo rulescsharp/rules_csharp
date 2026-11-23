@@ -103,6 +103,9 @@ nuget.from_lock(packages_lock_json = "//:packages.lock.json")
 use_repo(nuget, "nuget")
 ```
 
+A lock from a project with a `ProjectReference` works as is. Its `Project` entry is skipped, so give
+the referenced project a `csharp_library` and put that in `deps`.
+
 Then the test depends on the packages. From [examples/](examples/):
 
 ```starlark
