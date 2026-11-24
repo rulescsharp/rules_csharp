@@ -260,6 +260,10 @@ use_repo(nuget, "mylib_nuget")
 
 Its targets then depend on `@mylib_nuget//:Newtonsoft.Json`. Each hub has its own sources and
 versions, so two hubs can pin different versions of one package. Tags with the same name share a hub.
+A hub holds one version of each package, so two lock files of the root module that pin different
+versions of a package in one hub fail the build. The error names both versions. Align them or give
+the locks separate names. Locks in a dependency module only print the error, so they never break
+the root build.
 
 ## Locating data files
 

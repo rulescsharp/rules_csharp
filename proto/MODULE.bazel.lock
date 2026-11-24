@@ -212,7 +212,7 @@
     },
     "@@rules_csharp+//csharp:extensions.bzl%csharp": {
       "general": {
-        "bzlTransitiveDigest": "tOwlD3Gwm/vkNB/JAlbs5zKVZWS1D4VpP9oW/UqxXKQ=",
+        "bzlTransitiveDigest": "S/egLPti3OX/eq7X9m2TE/Z/pkCH141N+G7xTOxj474=",
         "usagesDigest": "XyoWHefLjk817Egbf3OorjKrjbwfXzWgn05KZWpw2zE=",
         "recordedInputs": [
           "REPO_MAPPING:rules_csharp+,bazel_skylib bazel_skylib+",
@@ -1147,7 +1147,7 @@
     },
     "@@rules_csharp+//csharp:extensions.bzl%nuget": {
       "general": {
-        "bzlTransitiveDigest": "tOwlD3Gwm/vkNB/JAlbs5zKVZWS1D4VpP9oW/UqxXKQ=",
+        "bzlTransitiveDigest": "S/egLPti3OX/eq7X9m2TE/Z/pkCH141N+G7xTOxj474=",
         "usagesDigest": "psEk0bZi+vLZLnGdksNnTRwh5BLQ4zh2dV3FzPizzUk=",
         "recordedInputs": [
           "REPO_MAPPING:rules_csharp+,bazel_skylib bazel_skylib+",

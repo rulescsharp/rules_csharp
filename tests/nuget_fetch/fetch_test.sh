@@ -18,21 +18,24 @@
 # 5. With use_public_sources = False, a lock with the Project entry a
 #    ProjectReference writes fetches its packages and makes no repository for
 #    the project.
-# 6. With use_public_sources = False, an empty contentHash fails, also when
+# 6. Two locks of one module that pin different versions of a package in one
+#    hub fail and name the package, both versions and both locks. One lock that
+#    pins different versions per framework is not a conflict.
+# 7. With use_public_sources = False, an empty contentHash fails, also when
 #    a later tag leaves use_public_sources at its default.
-# 7. A nuget_config with <clear /> and nuget.org's v3 index.json fetches from
+# 8. A nuget_config with <clear /> and nuget.org's v3 index.json fetches from
 #    nuget.org.
-# 8. A nuget_config with <clear /> and another feed's v3 index.json fetches
+# 9. A nuget_config with <clear /> and another feed's v3 index.json fetches
 #    from the PackageBaseAddress that index.json lists. Its <add> shares a
 #    line with <clear /> and spans two lines, and a commented-out <add> for a
 #    missing feed is skipped. On Bazel 8.5 and later it still fetches with
 #    downloads disabled after packages.lock.json changes.
-# 9. With use_public_sources = False, an SDK patch version pinned only in
+# 10. With use_public_sources = False, an SDK patch version pinned only in
 #    sdk_checksums and coverlet.console come from a file mirror, and an empty
 #    mirror fails instead of falling back to Microsoft's CDN, also when a later
 #    tag leaves use_public_sources at its default.
-# 10. A feed whose index.json is not a v3 service index fails and names it.
-# 11. The targeting and apphost packs come from a mirror that needs the
+# 11. A feed whose index.json is not a v3 service index fails and names it.
+# 12. The targeting and apphost packs come from a mirror that needs the
 #    toolchain tag's netrc, with its auth_patterns.
 #
 # Output bases and feeds sit under a path with a space and a %.
@@ -297,6 +300,46 @@ fi
 if ! grep -qx "@nuget//:$PACKAGE_ID" "$WORK/project_ref.log" || grep -qx "@nuget//:lib" "$WORK/project_ref.log"; then
   cat "$WORK/project_ref.log"
   echo "FAIL: the hub should hold the package and not the project" >&2
+  exit 1
+fi
+
+echo "--- two locks in one hub pin different versions"
+write_module "$WORK/conflict" "packages_lock_json = \"//:packages.lock.json\",
+    local_package_dirs = [\"$PRIVATE_FEED\"],
+    use_public_sources = False,
+)
+nuget.from_lock(
+    packages_lock_json = \"//other:packages.lock.json\","
+mkdir -p "$WORK/conflict/other"
+touch "$WORK/conflict/other/BUILD.bazel"
+sed 's/"resolved": "[^"]*"/"resolved": "1.0.0"/' "$WORK/conflict/packages.lock.json" >"$WORK/conflict/other/packages.lock.json"
+if fetch "$WORK/conflict" "$WORK/output base 15" >"$WORK/conflict.log" 2>&1; then
+  cat "$WORK/conflict.log"
+  echo "FAIL: locks with different versions of one package fetched" >&2
+  exit 1
+fi
+if ! grep -q "$PACKAGE_ID is locked at 1.0.0 in .*//other:packages.lock.json but at $PACKAGE_VERSION in .*//:packages.lock.json" "$WORK/conflict.log"; then
+  cat "$WORK/conflict.log"
+  echo "FAIL: the conflict error did not name the package, versions and locks" >&2
+  exit 1
+fi
+
+echo "--- one lock pins different versions per framework"
+write_module "$WORK/multi target" "packages_lock_json = \"//:packages.lock.json\",
+    local_package_dirs = [\"$PRIVATE_FEED\"],
+    use_public_sources = False,"
+python3 - "$WORK/multi target/packages.lock.json" <<'PY'
+import json, sys
+path = sys.argv[1]
+lock = json.load(open(path))
+net8 = lock["dependencies"]["net8.0"]
+lock["dependencies"]["net10.0"] = {k: dict(v, resolved="1.0.0") for k, v in net8.items()}
+json.dump(lock, open(path, "w"))
+PY
+fetch "$WORK/multi target" "$WORK/output base 16" >"$WORK/multi_target.log" 2>&1 || true
+if grep -q "is locked at" "$WORK/multi_target.log"; then
+  cat "$WORK/multi_target.log"
+  echo "FAIL: one lock with per-framework versions reported a conflict" >&2
   exit 1
 fi
 

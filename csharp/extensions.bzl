@@ -602,7 +602,7 @@ def _nuget_impl(module_ctx):
     hubs = {}
     for mod in module_ctx.modules:
         for tag in mod.tags.from_lock:
-            hubs.setdefault(tag.name or "nuget", []).append(tag)
+            hubs.setdefault(tag.name or "nuget", []).append((mod, tag))
 
     # Facts are new in Bazel 8.5. Older versions download each package again
     # whenever the extension runs.
@@ -616,13 +616,15 @@ def _nuget_impl(module_ctx):
 
 def _nuget_hub(module_ctx, hub_name, tags, known, facts):
     packages = {}
+    # (module, package) -> {lock label: versions that lock pins}
+    locked = {}
     feeds = []
     local_dirs = []
     netrc = None
     auth_patterns = {}
     use_public_sources = True
 
-    for tag in tags:
+    for mod, tag in tags:
         # Once any tag or <clear /> turns public sources off they stay off.
         use_public_sources = use_public_sources and tag.use_public_sources
         if tag.feeds:
@@ -655,6 +657,21 @@ def _nuget_hub(module_ctx, hub_name, tags, known, facts):
                 resolved = pkg_info.get("resolved", "")
                 content_hash = pkg_info.get("contentHash", "")
                 dep_dict = pkg_info.get("dependencies", {})
+
+                # A hub holds one version of each package, so two locks of one
+                # module that pin different versions would silently build one
+                # of them against a version it never restored.
+                lock_label = str(tag.packages_lock_json)
+                by_lock = locked.setdefault((mod.name, pkg_id), {})
+                for other, versions in by_lock.items():
+                    if other != lock_label and resolved not in versions:
+                        msg = "{} is locked at {} in {} but at {} in {}. nuget.from_lock(name = \"{}\") holds one version of each package, so align the versions or give the locks separate hub names.".format(pkg_id, resolved, lock_label, versions[0], other, hub_name)
+                        if mod.is_root:
+                            fail(msg)
+                        print(msg)  # buildifier: disable=print
+                by_lock.setdefault(lock_label, [])
+                if resolved not in by_lock[lock_label]:
+                    by_lock[lock_label].append(resolved)
 
                 if pkg_id not in packages:
                     packages[pkg_id] = {
