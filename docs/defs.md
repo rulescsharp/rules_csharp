@@ -348,8 +348,8 @@ load("@rules_csharp//csharp:defs.bzl", "CSharpInfo")
 
 CSharpInfo(<a href="#CSharpInfo-compile_ref">compile_ref</a>, <a href="#CSharpInfo-friend_refs">friend_refs</a>, <a href="#CSharpInfo-framework_references">framework_references</a>, <a href="#CSharpInfo-interceptors_namespaces">interceptors_namespaces</a>, <a href="#CSharpInfo-pdb">pdb</a>,
            <a href="#CSharpInfo-runtime_dll">runtime_dll</a>, <a href="#CSharpInfo-target_framework">target_framework</a>, <a href="#CSharpInfo-transitive_assemblies">transitive_assemblies</a>, <a href="#CSharpInfo-transitive_compile_refs">transitive_compile_refs</a>,
-           <a href="#CSharpInfo-transitive_content">transitive_content</a>, <a href="#CSharpInfo-transitive_native_libs">transitive_native_libs</a>, <a href="#CSharpInfo-transitive_runtime_dlls">transitive_runtime_dlls</a>, <a href="#CSharpInfo-transitive_satellites">transitive_satellites</a>,
-           <a href="#CSharpInfo-transitive_test_runtime_dlls">transitive_test_runtime_dlls</a>, <a href="#CSharpInfo-xml_doc">xml_doc</a>)
+           <a href="#CSharpInfo-transitive_content">transitive_content</a>, <a href="#CSharpInfo-transitive_native_libs">transitive_native_libs</a>, <a href="#CSharpInfo-transitive_pdbs">transitive_pdbs</a>, <a href="#CSharpInfo-transitive_runtime_dlls">transitive_runtime_dlls</a>,
+           <a href="#CSharpInfo-transitive_satellites">transitive_satellites</a>, <a href="#CSharpInfo-transitive_test_runtime_dlls">transitive_test_runtime_dlls</a>, <a href="#CSharpInfo-xml_doc">xml_doc</a>)
 </pre>
 
 Propagates compilation references, runtime assemblies, and unmanaged libraries.
@@ -369,6 +369,7 @@ Propagates compilation references, runtime assemblies, and unmanaged libraries.
 | <a id="CSharpInfo-transitive_compile_refs"></a>transitive_compile_refs |  Depset of reference assembly Files for compilation.    |
 | <a id="CSharpInfo-transitive_content"></a>transitive_content |  Depset of structs with a `path` in the app directory, the `file` that lands there and the `dll` of the library built from sources that brought it, else None, from the `content` and `copy_to_output` of this target and its dependencies. Providers created before this field existed lack it, so read it with getattr.    |
 | <a id="CSharpInfo-transitive_native_libs"></a>transitive_native_libs |  Depset of target platform unmanaged shared libraries.    |
+| <a id="CSharpInfo-transitive_pdbs"></a>transitive_pdbs |  Depset of the pdb Files of this target and the assemblies it depends on that were built from sources. Providers created before this field existed lack it, so read it with getattr.    |
 | <a id="CSharpInfo-transitive_runtime_dlls"></a>transitive_runtime_dlls |  Depset of runtime assembly Files for execution.    |
 | <a id="CSharpInfo-transitive_satellites"></a>transitive_satellites |  Depset of satellite resource assembly Files, each in a directory named after its culture, such as `fr/Name.resources.dll`. Providers created before this field existed lack it, so read it with getattr.    |
 | <a id="CSharpInfo-transitive_test_runtime_dlls"></a>transitive_test_runtime_dlls |  Depset of Files that a library csharp_test stages next to the test assembly, such as VSTest adapters. Optional, treated as empty when unset.    |

@@ -272,7 +272,10 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
     runtime_dlls = {}
     for f in transitive_runtime_dlls:
         runtime_dlls.setdefault(f.basename, f)
-    for f in runtime_dlls.values():
+
+    # Like dotnet build, each dependency's pdb sits next to its dll, so its stack frames get file and line.
+    dep_pdbs = [f for f in getattr(csharp_info, "transitive_pdbs", depset()).to_list() if f != pdb and f not in dropped]
+    for f in runtime_dlls.values() + dep_pdbs:
         runfiles_symlinks[prefix + f.basename] = f
 
     # First wins: a cc_shared_library comes before the _solib_ copy from its runfiles, and in its own
@@ -320,7 +323,7 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
     # Everything the rule puts in the app dir, which content must not land on. The apphost sits next to it in the runfiles.
     app_files = {f.basename: f for f in [main_dll, pdb, csharp_info.compile_ref, csharp_info.xml_doc, runtimeconfig_json, deps_json, exe_file, dotnet_tree] if f}
     native_libs = csharp_info.transitive_native_libs.to_list()
-    app_links = [(f.basename, f) for f in runtime_dlls.values() + native_libs]
+    app_links = [(f.basename, f) for f in runtime_dlls.values() + dep_pdbs + native_libs]
 
     # A cc_shared_library finds its dynamic_deps through a RUNPATH of $ORIGIN/<name>.runfiles/<rlocation>,
     # the one entry that holds wherever the library is placed. Windows finds them next to the app instead.
@@ -402,7 +405,7 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
     coverlet_dll = ""
     coverage_includes = []
     if is_test and ctx.configuration.coverage_enabled:
-        # Coverlet finds symbols next to each assembly. Only instrumented targets carry a pdb here.
+        # Coverlet finds symbols next to each assembly.
         # The app dir gets them too, since Windows runs tests without a runfiles tree by default.
         coverage_files = {}
         for dep in ctx.attr.deps:

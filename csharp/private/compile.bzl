@@ -687,6 +687,12 @@ implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
         order = "preorder",
     )
 
+    transitive_pdbs = depset(
+        direct = [pdb],
+        transitive = [getattr(dep[CSharpInfo], "transitive_pdbs", None) or depset() for dep in direct_deps_and_exports if CSharpInfo in dep],
+        order = "preorder",
+    )
+
     transitive_test_runtime_dlls = depset(
         # CSharpInfo from rules written against 0.4.0 lacks this field.
         transitive = [getattr(dep[CSharpInfo], "transitive_test_runtime_dlls", None) or depset() for dep in direct_deps_and_exports if CSharpInfo in dep],
@@ -702,6 +708,7 @@ implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
         transitive_compile_refs = transitive_compile_refs,
         transitive_runtime_dlls = transitive_runtime_dlls,
         transitive_native_libs = transitive_native_libs,
+        transitive_pdbs = transitive_pdbs,
         transitive_test_runtime_dlls = transitive_test_runtime_dlls,
         framework_references = frameworks,
         friend_refs = depset(own_friend_refs, transitive = [friend_refs]),
@@ -770,6 +777,7 @@ def _csharp_import_impl(ctx):
 
     transitive_test_runtime_depsets = [depset(test_runtime_dlls)]
     transitive_satellite_depsets = [depset(satellites)]
+    transitive_pdb_depsets = []
 
     analyzer_depsets = []
     if analyzers:
@@ -786,6 +794,7 @@ def _csharp_import_impl(ctx):
             transitive_native_depsets.append(dep[CSharpInfo].transitive_native_libs)
             transitive_test_runtime_depsets.append(getattr(dep[CSharpInfo], "transitive_test_runtime_dlls", None) or depset())
             transitive_satellite_depsets.append(getattr(dep[CSharpInfo], "transitive_satellites", None) or depset())
+            transitive_pdb_depsets.append(getattr(dep[CSharpInfo], "transitive_pdbs", None) or depset())
         if CSharpAnalyzerInfo in dep:
             analyzer_depsets.append(dep[CSharpAnalyzerInfo].analyzers)
 
@@ -811,6 +820,7 @@ def _csharp_import_impl(ctx):
         transitive_compile_refs = transitive_compile_refs,
         transitive_runtime_dlls = transitive_runtime_dlls,
         transitive_native_libs = transitive_native_libs,
+        transitive_pdbs = depset(transitive = transitive_pdb_depsets, order = "preorder"),
         transitive_test_runtime_dlls = depset(transitive = transitive_test_runtime_depsets),
         transitive_satellites = depset(transitive = transitive_satellite_depsets),
         transitive_content = _transitive_content(ctx, direct_deps),

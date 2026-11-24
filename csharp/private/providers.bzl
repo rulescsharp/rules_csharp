@@ -14,6 +14,7 @@ CSharpInfo = provider(
         "transitive_compile_refs": "Depset of reference assembly Files for compilation.",
         "transitive_content": "Depset of structs with a `path` in the app directory, the `file` that lands there and the `dll` of the library built from sources that brought it, else None, from the `content` and `copy_to_output` of this target and its dependencies. Providers created before this field existed lack it, so read it with getattr.",
         "transitive_native_libs": "Depset of target platform unmanaged shared libraries.",
+        "transitive_pdbs": "Depset of the pdb Files of this target and the assemblies it depends on that were built from sources. Providers created before this field existed lack it, so read it with getattr.",
         "transitive_runtime_dlls": "Depset of runtime assembly Files for execution.",
         "transitive_satellites": "Depset of satellite resource assembly Files, each in a directory named after its culture, such as `fr/Name.resources.dll`. Providers created before this field existed lack it, so read it with getattr.",
         "transitive_test_runtime_dlls": "Depset of Files that a library csharp_test stages next to the test assembly, such as VSTest adapters. Optional, treated as empty when unset.",

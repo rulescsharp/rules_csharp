@@ -1,0 +1,8 @@
+load("//csharp:defs.bzl", "csharp_library")
+
+# In its own package so its pdb only reaches the test through the dependency staging.
+csharp_library(
+    name = "thrower",
+    srcs = ["Thrower.cs"],
+    visibility = ["//tests/integration:__pkg__"],
+)

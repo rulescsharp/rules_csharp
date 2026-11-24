@@ -12,6 +12,7 @@ load(
     "cross_windows_action_test",
     "default_outputs_test",
     "csc_worker_action_test",
+    "dependency_pdb_test",
     "editorconfig_action_test",
     "friend_ref_action_test",
     "expect_failure_test",
@@ -381,6 +382,30 @@ expect_failure_test(
 output_assembly_action_test(
     name = "output_assembly_action_test",
     target_under_test = ":renamed_app",
+)
+
+csharp_binary(
+    name = "pdb_app",
+    srcs = ["CrossApp.cs"],
+    deps = [":lib_b"],
+)
+
+csharp_test(
+    name = "pdb_library_test",
+    srcs = ["CrossApp.cs"],
+    tags = ["manual"],
+    target_type = "library",
+    deps = [":lib_b"],
+)
+
+dependency_pdb_test(
+    name = "binary_dependency_pdb_test",
+    target_under_test = ":pdb_app",
+)
+
+dependency_pdb_test(
+    name = "library_test_dependency_pdb_test",
+    target_under_test = ":pdb_library_test",
 )
 
 expect_failure_test(
