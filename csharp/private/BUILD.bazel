@@ -70,6 +70,12 @@ bzl_library(
 )
 
 bzl_library(
+    name = "dotnet_cli_bzl",
+    srcs = ["dotnet_cli.bzl"],
+    deps = [":common_bzl"],
+)
+
+bzl_library(
     name = "proto_moved_bzl",
     srcs = ["proto_moved.bzl"],
 )

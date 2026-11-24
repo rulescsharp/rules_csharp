@@ -94,8 +94,15 @@ newer CS warning waves and leaves the CA rules on. A target that brings the
 
 Set `target_type = "library"` and depend on `Microsoft.NET.Test.Sdk` plus a framework and its adapter
 from the [`nuget` extension](csharp/extensions.bzl). The test then runs under VSTest, the same runner
-as `dotnet test`. The packages come from a `packages.lock.json`, which `dotnet restore --use-lock-file`
-writes. Add the extension to `MODULE.bazel` and make its `@nuget` hub visible:
+as `dotnet test`. The packages come from a `packages.lock.json`. Write it with the toolchain's SDK from
+the directory of a `.csproj` that lists the `PackageReference` items, so no installed .NET is needed.
+It always runs the toolchain's SDK version, so a `global.json` that pins another SDK makes it fail:
+
+```sh
+bazel run @rules_csharp//csharp:dotnet -- restore --use-lock-file
+```
+
+Add the extension to `MODULE.bazel` and make its `@nuget` hub visible:
 
 ```starlark
 nuget = use_extension("@rules_csharp//csharp:extensions.bzl", "nuget")
