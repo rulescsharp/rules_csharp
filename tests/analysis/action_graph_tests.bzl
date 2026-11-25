@@ -71,11 +71,12 @@ def _cross_windows_action_test_impl(ctx):
     asserts.equals(env, 1, len(patch_actions))
     patch_action = patch_actions[0]
 
-    patch_inputs = [f.basename for f in patch_action.inputs.to_list()]
+    pack = ctx.attr.pack_platform + "/"
+    patch_inputs = [f.path for f in patch_action.inputs.to_list() if f.basename == "apphost.exe"]
     asserts.true(
         env,
-        "apphost.exe" in patch_inputs,
-        "Expected Windows apphost.exe template in AppHostPatch inputs, got: %s" % patch_inputs,
+        [f for f in patch_inputs if pack in f],
+        "Expected the apphost.exe template of the %s runtime pack, got: %s" % (ctx.attr.pack_platform, patch_inputs),
     )
 
     patch_outputs = [f.basename for f in patch_action.outputs.to_list()]
@@ -110,10 +111,10 @@ def _cross_windows_action_test_impl(ctx):
     tree_action = tree_actions[0]
     asserts.equals(env, [outputs[0]], tree_action.outputs.to_list())
     asserts.true(env, "--link-tree=" + outputs[0].path in tree_action.argv, "Expected the patcher to fill the tree, got: %s" % tree_action.argv)
-    sources = [f for f in tree_action.inputs.to_list() if "win" in f.path and f.is_source]
+    sources = [f for f in tree_action.inputs.to_list() if pack in f.path and f.is_source]
     asserts.true(env, [f for f in sources if "/host/fxr/" in f.path], "Expected hostfxr of the Windows runtime pack")
     asserts.true(env, [f for f in sources if "/shared/Microsoft.NETCore.App/" in f.path], "Expected the shared framework of the Windows runtime pack")
-    asserts.equals(env, [], [f for f in tree_action.inputs.to_list() if "AspNetCore" in f.path and "win" in f.path], "Expected only the frameworks the app references")
+    asserts.equals(env, [], [f for f in tree_action.inputs.to_list() if "AspNetCore" in f.path and pack in f.path], "Expected only the frameworks the app references")
 
     # bazel run reaches the runtime from <exe>.runfiles and from <exe>.runfiles/<workspace>
     exe = target[DefaultInfo].files_to_run.executable
@@ -129,8 +130,17 @@ def _cross_windows_action_test_impl(ctx):
 
 cross_windows_action_test = analysistest.make(
     _cross_windows_action_test_impl,
+    attrs = {"pack_platform": attr.string(default = "windows_x86_64")},
     config_settings = {
         "//command_line_option:platforms": str(Label("//csharp/constraints:windows_x64_platform")),
+    },
+)
+
+cross_windows_arm64_action_test = analysistest.make(
+    _cross_windows_action_test_impl,
+    attrs = {"pack_platform": attr.string(default = "windows_arm64")},
+    config_settings = {
+        "//command_line_option:platforms": str(Label("//csharp/constraints:windows_arm64_platform")),
     },
 )
 
@@ -435,12 +445,12 @@ expect_failure_test = analysistest.make(
     expect_failure = True,
 )
 
-# Windows on Arm64 has no .NET SDK toolchain.
+# Linux on RISC-V has no .NET SDK toolchain.
 no_sdk_platform_failure_test = analysistest.make(
     _expect_failure_test_impl,
     attrs = {"message": attr.string(mandatory = True)},
     config_settings = {
-        "//command_line_option:platforms": str(Label("//tests/analysis:windows_arm64_platform")),
+        "//command_line_option:platforms": str(Label("//tests/analysis:linux_riscv64_platform")),
         str(Label("//csharp/settings:target_framework")): "net10.0",
     },
     expect_failure = True,

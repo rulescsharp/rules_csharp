@@ -10,6 +10,7 @@ load(
     "coverage_includes_action_test",
     "cross_linux_action_test",
     "cross_windows_action_test",
+    "cross_windows_arm64_action_test",
     "default_outputs_test",
     "csc_worker_action_test",
     "dependency_pdb_test",
@@ -256,6 +257,11 @@ cross_windows_action_test(
     target_under_test = ":cross_app",
 )
 
+cross_windows_arm64_action_test(
+    name = "cross_windows_arm64_action_test",
+    target_under_test = ":cross_app",
+)
+
 # bazel build lists the app's own outputs and one runtime directory.
 default_outputs_test(
     name = "default_outputs_test",
@@ -333,10 +339,10 @@ expect_failure_test(
 )
 
 platform(
-    name = "windows_arm64_platform",
+    name = "linux_riscv64_platform",
     constraint_values = [
-        "@platforms//os:windows",
-        "@platforms//cpu:aarch64",
+        "@platforms//os:linux",
+        "@platforms//cpu:riscv64",
     ],
 )
 

@@ -171,12 +171,12 @@ through Bazel's [test environment](https://bazel.build/reference/test-encycloped
   With 11.0.100 listed, targets without `target_framework` build on `net11.0`. Other versions need
   `sdk_checksums`. A target whose framework has no configured SDK fails with an error that names the
   framework.
-- Linux, macOS and Windows.
-- NuGet packages get their `runtimes/` files for `linux-x64`, `linux-arm64`, `osx-arm64`, `osx-x64`
-  and `win-x64`. Like `dotnet restore`, each RID falls back along the
+- Linux and macOS on x86_64 and arm64, and Windows on x64 and Arm64.
+- NuGet packages get their `runtimes/` files for `linux-x64`, `linux-arm64`, `osx-arm64`, `osx-x64`,
+  `win-x64` and `win-arm64`. Like `dotnet restore`, each RID falls back along the
   [RID graph](https://learn.microsoft.com/en-us/dotnet/core/rid-catalog) to the first match:
   `linux-x64` and `linux-arm64` to `linux` and then `unix`, `osx-arm64` and `osx-x64` to `osx`
-  and then `unix`, and `win-x64` to `win`. A package with none of them uses its `lib/` files.
+  and then `unix`, and `win-x64` and `win-arm64` to `win`. A package with none of them uses its `lib/` files.
 
 `bazel coverage` on Windows needs Bazel 9 or later.
 

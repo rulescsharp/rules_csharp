@@ -15,6 +15,7 @@ SUPPORTED_RIDS = {
     "linux-x64": "@rules_csharp//csharp/constraints:linux_x64",
     "linux-arm64": "@rules_csharp//csharp/constraints:linux_arm64",
     "win-x64": "@rules_csharp//csharp/constraints:win_x64",
+    "win-arm64": "@rules_csharp//csharp/constraints:win_arm64",
 }
 
 # The os and cpu of each RID, for config_settings that also match a target framework.
@@ -24,6 +25,7 @@ _RID_CONSTRAINTS = {
     "linux-x64": ["@platforms//os:linux", "@platforms//cpu:x86_64"],
     "linux-arm64": ["@platforms//os:linux", "@platforms//cpu:aarch64"],
     "win-x64": ["@platforms//os:windows", "@platforms//cpu:x86_64"],
+    "win-arm64": ["@platforms//os:windows", "@platforms//cpu:aarch64"],
 }
 
 _TFM_FLAG = str(Label("//csharp/settings:target_framework"))
@@ -36,6 +38,7 @@ RID_FALLBACKS = {
     "linux-x64": ["linux-x64", "linux", "unix"],
     "linux-arm64": ["linux-arm64", "linux", "unix"],
     "win-x64": ["win-x64", "win"],
+    "win-arm64": ["win-arm64", "win"],
 }
 
 def _has_dlls(path):
