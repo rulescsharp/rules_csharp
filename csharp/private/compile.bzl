@@ -85,6 +85,33 @@ Only namespaces work here, not the `Alias` or `Static` forms of those items. The
 DATA_DOC = """Files and targets needed at run time. Their files and runfiles join the runfiles of this target and of \
 every executable that depends on it, along with the `content` of libraries it depends on."""
 
+COPY_TO_OUTPUT_DOC = """Files mapped to paths in the app directory, the same as MSBuild items with `CopyToOutputDirectory` \
+and a `Link` path. An empty path keeps the file name. On a library they land in the app directory of every \
+`csharp_binary` and `csharp_test` that depends on it."""
+
+def _package_relative_path(f):
+    path = f.short_path
+    if path.startswith("../"):
+        path = path.split("/", 2)[2]
+    package = f.owner.package
+    return path[len(package) + 1:] if package else path
+
+def own_content(ctx, dll = None):
+    """Returns structs with the app directory `path`, the `file` and the owning `dll` of this target's own content and copy_to_output."""
+    own = [struct(path = _package_relative_path(f), file = f, dll = dll) for f in getattr(ctx.files, "content", [])]
+    for target, dest in getattr(ctx.attr, "copy_to_output", {}).items():
+        own.extend([struct(path = dest or f.basename, file = f, dll = dll) for f in target.files.to_list()])
+    return own
+
+def _transitive_content(ctx, deps, dll = None):
+    """Returns a depset of the own_content structs of this target and its deps."""
+    return depset(own_content(ctx, dll), transitive = [
+        # CSharpInfo from rules written before this field lacks it.
+        getattr(dep[CSharpInfo], "transitive_content", None) or depset()
+        for dep in deps
+        if CSharpInfo in dep
+    ])
+
 def library_runfiles(ctx, deps):
     """Returns the runfiles of a target's data and of the targets it depends on.
 
@@ -679,6 +706,7 @@ implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
         framework_references = frameworks,
         friend_refs = depset(own_friend_refs, transitive = [friend_refs]),
         transitive_satellites = transitive_satellites,
+        transitive_content = _transitive_content(ctx, direct_deps_and_exports, out_dll),
     )
 
     default_info = DefaultInfo(
@@ -785,6 +813,7 @@ def _csharp_import_impl(ctx):
         transitive_native_libs = transitive_native_libs,
         transitive_test_runtime_dlls = depset(transitive = transitive_test_runtime_depsets),
         transitive_satellites = depset(transitive = transitive_satellite_depsets),
+        transitive_content = _transitive_content(ctx, direct_deps),
         framework_references = framework_references(ctx, direct_deps),
         interceptors_namespaces = depset(getattr(ctx.attr, "interceptors_namespaces", []), transitive = [
             getattr(dep[CSharpInfo], "interceptors_namespaces", None) or depset()
@@ -898,12 +927,15 @@ _COMMON_ATTRS = {
     "content": attr.label_list(
         allow_files = True,
         default = [],
-        doc = "Static content files copied to runtime directories.",
+        doc = "Static files placed in the app directory of every `csharp_binary` and `csharp_test` that " +
+              "depends on this library, at their path relative to their package, so `cfg/app.json` lands at " +
+              "`cfg/app.json`. Same as MSBuild `Content` items with `CopyToOutputDirectory` in a referenced " +
+              "project. Use `copy_to_output` to pick another path.",
     ),
     "copy_to_output": attr.label_keyed_string_dict(
         allow_files = True,
         default = {},
-        doc = "Files mapped to destination output paths.",
+        doc = COPY_TO_OUTPUT_DOC,
     ),
     "framework_references": attr.string_list(
         default = [],
@@ -1060,7 +1092,11 @@ csharp_library = rule(
 csharp_analyzer_library = rule(
     doc = "Compiles Roslyn analyzer or source generator assemblies.",
     implementation = _csharp_analyzer_library_impl,
-    attrs = _COMMON_ATTRS,
+    attrs = dict(
+        _COMMON_ATTRS,
+        content = attr.label_list(allow_files = True, default = [], doc = "Like a library's `content`, when this target is in `deps`. Unused through `plugins`."),
+        copy_to_output = attr.label_keyed_string_dict(allow_files = True, default = {}, doc = "Like a library's `copy_to_output`, when this target is in `deps`. Unused through `plugins`."),
+    ),
     cfg = target_framework_transition,
     toolchains = [CSHARP_TOOLCHAIN],
 )

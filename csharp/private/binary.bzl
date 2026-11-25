@@ -1,16 +1,9 @@
 """Binary and test rules for rules_csharp."""
 
 load(":common.bzl", "CSHARP_TOOLCHAIN", "TARGET_FRAMEWORKS", "TARGET_FRAMEWORK_DOC", "TARGET_FRAMEWORK_FLAG_ATTR", "assembly_copies", "csharp_toolchain", "target_framework_transition")
-load(":compile.bzl", "ADDITIONAL_COMPILER_OPTIONS_DOC", "ALLOW_UNSAFE_BLOCKS_DOC", "DATA_DOC", "DEFINES_DOC", "EDITORCONFIG_FILES_DOC", "FRAMEWORK_REFERENCES_DOC", "GENERATE_ASSEMBLY_INFO_DOC", "GENERATE_DOCUMENTATION_FILE_DOC", "INTERNALS_VISIBLE_TO_DOC", "NATIVE_LIBS_DOC", "OUTPUT_ASSEMBLY_DOC", "RESOURCES_DOC", "SDK_DOC", "USINGS_DOC", "WARNING_LEVEL_DOC", "compile_impl", "library_runfiles", "output_assembly")
+load(":compile.bzl", "ADDITIONAL_COMPILER_OPTIONS_DOC", "ALLOW_UNSAFE_BLOCKS_DOC", "COPY_TO_OUTPUT_DOC", "DATA_DOC", "DEFINES_DOC", "EDITORCONFIG_FILES_DOC", "FRAMEWORK_REFERENCES_DOC", "GENERATE_ASSEMBLY_INFO_DOC", "GENERATE_DOCUMENTATION_FILE_DOC", "INTERNALS_VISIBLE_TO_DOC", "NATIVE_LIBS_DOC", "OUTPUT_ASSEMBLY_DOC", "RESOURCES_DOC", "SDK_DOC", "USINGS_DOC", "WARNING_LEVEL_DOC", "compile_impl", "library_runfiles", "output_assembly", "own_content")
 load(":providers.bzl", "CSharpAnalyzerInfo", "CSharpInfo", "CSharpToolchainInfo")
 load(":toolchain_impl.bzl", "SEALED_DOTNET_ENV")
-
-def _package_relative_path(f):
-    path = f.short_path
-    if path.startswith("../"):
-        path = path.split("/", 2)[2]
-    package = f.owner.package
-    return path[len(package) + 1:] if package else path
 
 def _rlocation_path(ctx, f):
     # A file from another repository has a short path of ../<repo>/<path>.
@@ -324,7 +317,8 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
         use_default_shell_env = False,
     )
     extra_output_files.append(dotnet_tree)
-    app_files = {main_dll.basename: True}
+    # Everything the rule puts in the app dir, which content must not land on. The apphost sits next to it in the runfiles.
+    app_files = {f.basename: f for f in [main_dll, pdb, csharp_info.compile_ref, csharp_info.xml_doc, runtimeconfig_json, deps_json, exe_file, dotnet_tree] if f}
     native_libs = csharp_info.transitive_native_libs.to_list()
     app_links = [(f.basename, f) for f in runtime_dlls.values() + native_libs]
 
@@ -336,7 +330,7 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
             app_links += [(lib.basename + ".runfiles/" + _rlocation_path(ctx, f), f) for f in solibs if f.basename != lib.basename]
     for path, f in app_links:
         if path not in app_files:
-            app_files[path] = True
+            app_files[path] = f
             runfiles_symlinks.setdefault(prefix + path, f)
             declared = ctx.actions.declare_file(app_dir + path)
             ctx.actions.symlink(output = declared, target_file = f)
@@ -346,7 +340,7 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
     for f in (getattr(csharp_info, "transitive_satellites", None) or depset()).to_list():
         dest = f.dirname.rsplit("/", 1)[-1] + "/" + f.basename
         if dest not in app_files:
-            app_files[dest] = True
+            app_files[dest] = f
             runfiles_symlinks[prefix + dest] = f
             if f.dirname == main_dll.dirname + "/" + dest.split("/")[0]:
                 extra_output_files.append(f)
@@ -365,34 +359,45 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
         # with the same name wins, as MSTest ships some dlls in both lib/ and build/.
         for f in csharp_info.transitive_test_runtime_dlls.to_list():
             if f.basename not in app_files:
-                app_files[f.basename] = True
+                app_files[f.basename] = f
                 runfiles_symlinks[prefix + f.basename] = f
                 declared = ctx.actions.declare_file(app_dir + f.basename)
                 ctx.actions.symlink(output = declared, target_file = f)
                 extra_output_files.append(declared)
 
+    # The target's own files win over a dependency's file at the same path, like dotnet build, where
+    # CopyConflictingTransitiveContent is false.
+    own = own_content(ctx)
+    own_paths = {entry.path: True for entry in own}
     content_paths = {}
-    for f in getattr(ctx.files, "content", []):
-        dest = _package_relative_path(f)
-        if dest in content_paths:
-            fail("content files {} and {} both land at {}. Use copy_to_output to give one another path.".format(
-                content_paths[dest].short_path,
-                f.short_path,
-                dest,
-            ))
-        content_paths[dest] = f
-        runfiles_symlinks[prefix + dest] = f
-        declared = ctx.actions.declare_file(app_dir + dest)
-        ctx.actions.symlink(output = declared, target_file = f)
-        extra_output_files.append(declared)
+    # A library built for two frameworks brings its content twice, and only the kept copy's lands.
+    deps_content = [e for e in csharp_info.transitive_content.to_list() if e.path not in own_paths and e.dll not in dropped]
+    for entry in own + deps_content:
+        # A path under the runtime tree clashes with the tree itself.
+        parts = entry.path.split("/")
+        for clash in ["/".join(parts[:i]) for i in range(1, len(parts) + 1)]:
+            if clash in app_files:
+                fail("content file {} and {} both land at {}. Use copy_to_output to give the content file another path.".format(
+                    entry.file.short_path,
+                    app_files[clash].short_path,
+                    clash,
+                ))
+        if entry.path in content_paths:
+            placed = content_paths[entry.path]
 
-    for target, dest_path in getattr(ctx.attr, "copy_to_output", {}).items():
-        dest = dest_path if dest_path else target.files.to_list()[0].basename
-        for f in target.files.to_list():
-            declared = ctx.actions.declare_file(app_dir + dest)
-            ctx.actions.symlink(output = declared, target_file = f)
-            extra_output_files.append(declared)
-            runfiles_symlinks[prefix + dest] = f
+            # The same file from another configuration, such as a prebuilt library's content seen by two frameworks.
+            if (placed.owner, placed.short_path) == (entry.file.owner, entry.file.short_path):
+                continue
+            fail("content files {} and {} both land at {}. Use copy_to_output to give one another path.".format(
+                content_paths[entry.path].short_path,
+                entry.file.short_path,
+                entry.path,
+            ))
+        content_paths[entry.path] = entry.file
+        runfiles_symlinks[prefix + entry.path] = entry.file
+        declared = ctx.actions.declare_file(app_dir + entry.path)
+        ctx.actions.symlink(output = declared, target_file = entry.file)
+        extra_output_files.append(declared)
 
     coverlet_dll = ""
     coverage_includes = []
@@ -908,12 +913,14 @@ _BINARY_ATTRS = {
         default = [],
         doc = "Static files placed next to the assembly at their path relative to their package, so " +
               "`wwwroot/css/app.css` lands at `wwwroot/css/app.css`. Same as MSBuild `Content` items " +
-              "with `CopyToOutputDirectory`. Use `copy_to_output` to pick another path.",
+              "with `CopyToOutputDirectory`. The `content` of libraries this target depends on lands the " +
+              "same way, and this target's own file wins when both use one path. Two libraries with different " +
+              "files at one path fail at analysis. Use `copy_to_output` to pick another path.",
     ),
     "copy_to_output": attr.label_keyed_string_dict(
         allow_files = True,
         default = {},
-        doc = "Files mapped to destination output paths.",
+        doc = COPY_TO_OUTPUT_DOC,
     ),
     "framework_references": attr.string_list(
         default = [],

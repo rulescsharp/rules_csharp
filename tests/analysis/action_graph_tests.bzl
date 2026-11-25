@@ -821,11 +821,46 @@ def _one_copy_test_impl(ctx):
     asserts.equals(env, refs[:1], app_dlls, "Expected app dir %s.dll from the compiled reference's directory" % name)
     asserts.equals(env, refs[:1], runfiles_dlls, "Expected runfiles %s from the compiled reference's directory" % path)
 
+    if ctx.attr.content:
+        # A generated content file is a different File in each configuration.
+        app_content = [
+            a.inputs.to_list()[0].dirname.split("/bin/")[0]
+            for a in analysistest.target_actions(env)
+            if a.mnemonic == "Symlink" and [o for o in a.outputs.to_list() if o.basename == ctx.attr.content and o.dirname.endswith("_")]
+        ]
+        asserts.equals(env, [r.split("/bin/")[0] for r in refs[:1]], app_content, "Expected one app dir %s from the compiled reference's configuration" % ctx.attr.content)
+
     return analysistest.end(env)
 
 one_copy_test = analysistest.make(
     _one_copy_test_impl,
-    attrs = {"assembly": attr.string(mandatory = True)},
+    attrs = {
+        "assembly": attr.string(mandatory = True),
+        "content": attr.string(doc = "A generated content file of the assembly that must land once."),
+    },
+)
+
+def _content_once_test_impl(ctx):
+    env = analysistest.begin(ctx)
+    name = ctx.attr.content
+    app_content = [
+        o.short_path
+        for a in analysistest.target_actions(env)
+        if a.mnemonic == "Symlink"
+        for o in a.outputs.to_list()
+        if o.basename == name and o.dirname.endswith("_")
+    ]
+    asserts.equals(env, 1, len(app_content), "Expected one app dir %s, got: %s" % (name, app_content))
+    target = analysistest.target_under_test(env)
+    path = "_main/" + target.label.package + "/" + name
+    linked = [s.path for s in target[DefaultInfo].default_runfiles.root_symlinks.to_list() if s.path == path]
+    asserts.equals(env, [path], linked, "Expected one runfiles %s" % path)
+    return analysistest.end(env)
+
+# A content file lands once in the app dir and in runfiles.
+content_once_test = analysistest.make(
+    _content_once_test_impl,
+    attrs = {"content": attr.string(mandatory = True)},
 )
 
 def _runfiles_no_shadow_test_impl(ctx):
