@@ -156,6 +156,26 @@ csharp_test(
 )
 ```
 
+An xUnit v3 test needs no handwritten `Main`. Its MSBuild targets generate one, and a library test that
+depends on `xunit.v3` gets the same one, so its VSTest adapter can start the test:
+
+```starlark
+csharp_test(
+    name = "xunit3_test",
+    srcs = ["XunitV3Test.cs"],
+    target_type = "library",
+    deps = [
+        "@nuget//:Microsoft.NET.Test.Sdk",
+        "@nuget//:xunit.runner.visualstudio",
+        "@nuget//:xunit.v3",
+    ],
+)
+```
+
+That generated `Main` must be the test's only entry point. A source file with its own `Main` fails with CS0017, and
+one with top-level statements takes over with warning CS7022, so the test runs that program instead of xUnit, or
+fails to build with `warn_as_error`.
+
 A test that runs no tests fails, so a missing adapter or a filter that matches nothing can't pass by
 accident. `test_filter` and `--test_filter` take a VSTest
 [filter](https://learn.microsoft.com/dotnet/core/testing/selective-unit-tests) such as

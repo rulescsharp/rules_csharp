@@ -1435,13 +1435,14 @@
     "//csharp:extensions.bzl%nuget": {
       "general": {
         "bzlTransitiveDigest": "wNoWtoIKxd/LN408w48qXa+vcp/CsnXIeaj/ANq7UZ4=",
-        "usagesDigest": "Svl5qT7KevSERT8tzsjJixzTXzynzTcWstxWpAOVu24=",
+        "usagesDigest": "svLUqCQNIwvL8NeocRj3FKBiwM0d6tgkUEaeK0bA3oE=",
         "recordedInputs": [
           "REPO_MAPPING:,bazel_skylib bazel_skylib+",
           "REPO_MAPPING:,bazel_tools bazel_tools",
           "FILE:@@//tests/integration/packages.lock.json d5cb1d747bc45b6a331eac9337759b794d6952409c80a0d3af0816d917b970d9",
           "FILE:@@//tests/integration/second_hub/packages.lock.json fe4d107826c887d907b01408f64cba937e3398230e1c53909dae1cabb5a9f5a5",
-          "FILE:@@//tests/integration/mstest4/packages.lock.json e585c44e3444d4424164c35404f6f5aae2d5b542c45208c4e1b25d2ae3c6110e"
+          "FILE:@@//tests/integration/mstest4/packages.lock.json e585c44e3444d4424164c35404f6f5aae2d5b542c45208c4e1b25d2ae3c6110e",
+          "FILE:@@//tests/integration/xunit3/packages.lock.json 739f3c4e25c466346278160ed598ed4c87de8b8c2dc4fcbd1c6c4c435ac891c9"
         ],
         "generatedRepoSpecs": {
           "nuget_microsoft_aspnetcore_openapi": {
@@ -3037,6 +3038,328 @@
                 "Newtonsoft.Json": "mstest4_nuget_newtonsoft_json"
               }
             }
+          },
+          "xunit3_nuget_microsoft_net_test_sdk": {
+            "repoRuleId": "@@//csharp/private:nuget_repo.bzl%nuget_package_repo",
+            "attributes": {
+              "auth_patterns": {},
+              "dependencies": [
+                "Microsoft.CodeCoverage",
+                "Microsoft.TestPlatform.TestHost"
+              ],
+              "feeds": [],
+              "hub": "xunit3_nuget",
+              "local_package_dirs": [],
+              "package_id": "Microsoft.NET.Test.Sdk",
+              "sha256": "9995330c5bc5a7bc759caadc9d17748616cdbb983c11062df122a74607614ff0",
+              "use_public_sources": true,
+              "version": "17.14.1"
+            }
+          },
+          "xunit3_nuget_xunit_runner_visualstudio": {
+            "repoRuleId": "@@//csharp/private:nuget_repo.bzl%nuget_package_repo",
+            "attributes": {
+              "auth_patterns": {},
+              "dependencies": [],
+              "feeds": [],
+              "hub": "xunit3_nuget",
+              "local_package_dirs": [],
+              "package_id": "xunit.runner.visualstudio",
+              "sha256": "5b54674b105a5f2cbd5e6e0e67956a1b67e082d94eaa7fddbc803110e6eff2d4",
+              "use_public_sources": true,
+              "version": "3.1.4"
+            }
+          },
+          "xunit3_nuget_xunit_v3": {
+            "repoRuleId": "@@//csharp/private:nuget_repo.bzl%nuget_package_repo",
+            "attributes": {
+              "auth_patterns": {},
+              "dependencies": [
+                "xunit.analyzers",
+                "xunit.v3.assert",
+                "xunit.v3.core"
+              ],
+              "feeds": [],
+              "hub": "xunit3_nuget",
+              "local_package_dirs": [],
+              "package_id": "xunit.v3",
+              "sha256": "641201f74043f2aff0db8e92f112a19f3dfb0de79e723314a266d2e11fd1ab70",
+              "use_public_sources": true,
+              "version": "3.1.0"
+            }
+          },
+          "xunit3_nuget_microsoft_bcl_asyncinterfaces": {
+            "repoRuleId": "@@//csharp/private:nuget_repo.bzl%nuget_package_repo",
+            "attributes": {
+              "auth_patterns": {},
+              "dependencies": [],
+              "feeds": [],
+              "hub": "xunit3_nuget",
+              "local_package_dirs": [],
+              "package_id": "Microsoft.Bcl.AsyncInterfaces",
+              "sha256": "e3df87fe2170a7e01f0880af59caa8f6eb380b3c40a4f282dfb43912aaf0f895",
+              "use_public_sources": true,
+              "version": "6.0.0"
+            }
+          },
+          "xunit3_nuget_microsoft_codecoverage": {
+            "repoRuleId": "@@//csharp/private:nuget_repo.bzl%nuget_package_repo",
+            "attributes": {
+              "auth_patterns": {},
+              "dependencies": [],
+              "feeds": [],
+              "hub": "xunit3_nuget",
+              "local_package_dirs": [],
+              "package_id": "Microsoft.CodeCoverage",
+              "sha256": "7fc432b46f06bd1a0fe3baced8a1269c32f1229c9eb1aab6e931630dd5b8d06b",
+              "use_public_sources": true,
+              "version": "17.14.1"
+            }
+          },
+          "xunit3_nuget_microsoft_testing_extensions_trxreport_abstractions": {
+            "repoRuleId": "@@//csharp/private:nuget_repo.bzl%nuget_package_repo",
+            "attributes": {
+              "auth_patterns": {},
+              "dependencies": [
+                "Microsoft.Testing.Platform"
+              ],
+              "feeds": [],
+              "hub": "xunit3_nuget",
+              "local_package_dirs": [],
+              "package_id": "Microsoft.Testing.Extensions.TrxReport.Abstractions",
+              "sha256": "782a4b4a0dc8b004ac1acc74d9d7f05834ea513e0618ec59f6a9f13d3e0d0bae",
+              "use_public_sources": true,
+              "version": "1.8.4"
+            }
+          },
+          "xunit3_nuget_microsoft_testing_platform": {
+            "repoRuleId": "@@//csharp/private:nuget_repo.bzl%nuget_package_repo",
+            "attributes": {
+              "auth_patterns": {},
+              "dependencies": [],
+              "feeds": [],
+              "hub": "xunit3_nuget",
+              "local_package_dirs": [],
+              "package_id": "Microsoft.Testing.Platform",
+              "sha256": "50575d9c108ab83e0c2ce842358bb569f6c1669c935f757ad9f6a20f2a8acf38",
+              "use_public_sources": true,
+              "version": "1.8.4"
+            }
+          },
+          "xunit3_nuget_microsoft_testing_platform_msbuild": {
+            "repoRuleId": "@@//csharp/private:nuget_repo.bzl%nuget_package_repo",
+            "attributes": {
+              "auth_patterns": {},
+              "dependencies": [
+                "Microsoft.Testing.Platform"
+              ],
+              "feeds": [],
+              "hub": "xunit3_nuget",
+              "local_package_dirs": [],
+              "package_id": "Microsoft.Testing.Platform.MSBuild",
+              "sha256": "61a94ccbf49e6055d2d578a71ec0aafcb3ce605ce55e163e29936e6f2d77eca5",
+              "use_public_sources": true,
+              "version": "1.8.4"
+            }
+          },
+          "xunit3_nuget_microsoft_testplatform_objectmodel": {
+            "repoRuleId": "@@//csharp/private:nuget_repo.bzl%nuget_package_repo",
+            "attributes": {
+              "auth_patterns": {},
+              "dependencies": [],
+              "feeds": [],
+              "hub": "xunit3_nuget",
+              "local_package_dirs": [],
+              "package_id": "Microsoft.TestPlatform.ObjectModel",
+              "sha256": "40c7fa3bec34213fb5e8caf3a3bc27f8ddb47f72f5fe60e1b3faa3984a35ad8b",
+              "use_public_sources": true,
+              "version": "17.14.1"
+            }
+          },
+          "xunit3_nuget_microsoft_testplatform_testhost": {
+            "repoRuleId": "@@//csharp/private:nuget_repo.bzl%nuget_package_repo",
+            "attributes": {
+              "auth_patterns": {},
+              "dependencies": [
+                "Microsoft.TestPlatform.ObjectModel",
+                "Newtonsoft.Json"
+              ],
+              "feeds": [],
+              "hub": "xunit3_nuget",
+              "local_package_dirs": [],
+              "package_id": "Microsoft.TestPlatform.TestHost",
+              "sha256": "d5cc4759cbc7443ee8ad0dc41043cfc55184913a71a26d7fce82020bd4889c9b",
+              "use_public_sources": true,
+              "version": "17.14.1"
+            }
+          },
+          "xunit3_nuget_microsoft_win32_registry": {
+            "repoRuleId": "@@//csharp/private:nuget_repo.bzl%nuget_package_repo",
+            "attributes": {
+              "auth_patterns": {},
+              "dependencies": [],
+              "feeds": [],
+              "hub": "xunit3_nuget",
+              "local_package_dirs": [],
+              "package_id": "Microsoft.Win32.Registry",
+              "sha256": "f64ca53c67ca65ce7cc85a8d29aefbb2da2672836731e1115e8cd62730dc5080",
+              "use_public_sources": true,
+              "version": "5.0.0"
+            }
+          },
+          "xunit3_nuget_newtonsoft_json": {
+            "repoRuleId": "@@//csharp/private:nuget_repo.bzl%nuget_package_repo",
+            "attributes": {
+              "auth_patterns": {},
+              "dependencies": [],
+              "feeds": [],
+              "hub": "xunit3_nuget",
+              "local_package_dirs": [],
+              "package_id": "Newtonsoft.Json",
+              "sha256": "872fc189e638ab1056555b03aaa38f68bcb54286e221aa646eb1129babf63c77",
+              "use_public_sources": true,
+              "version": "13.0.3"
+            }
+          },
+          "xunit3_nuget_xunit_analyzers": {
+            "repoRuleId": "@@//csharp/private:nuget_repo.bzl%nuget_package_repo",
+            "attributes": {
+              "auth_patterns": {},
+              "dependencies": [],
+              "feeds": [],
+              "hub": "xunit3_nuget",
+              "local_package_dirs": [],
+              "package_id": "xunit.analyzers",
+              "sha256": "16740b88c43e4b115d54583776a7a4863fcd30800e9bb3bd1e0490e424a69005",
+              "use_public_sources": true,
+              "version": "1.24.0"
+            }
+          },
+          "xunit3_nuget_xunit_v3_assert": {
+            "repoRuleId": "@@//csharp/private:nuget_repo.bzl%nuget_package_repo",
+            "attributes": {
+              "auth_patterns": {},
+              "dependencies": [],
+              "feeds": [],
+              "hub": "xunit3_nuget",
+              "local_package_dirs": [],
+              "package_id": "xunit.v3.assert",
+              "sha256": "38503086f2f5346cc3bc9c93d574e954ab140939ca38ff387fa061725db4cfc3",
+              "use_public_sources": true,
+              "version": "3.1.0"
+            }
+          },
+          "xunit3_nuget_xunit_v3_common": {
+            "repoRuleId": "@@//csharp/private:nuget_repo.bzl%nuget_package_repo",
+            "attributes": {
+              "auth_patterns": {},
+              "dependencies": [
+                "Microsoft.Bcl.AsyncInterfaces"
+              ],
+              "feeds": [],
+              "hub": "xunit3_nuget",
+              "local_package_dirs": [],
+              "package_id": "xunit.v3.common",
+              "sha256": "113bc2620c998c0e496dfe88ad845b8d05611be80852f62eadaf143c60475ab9",
+              "use_public_sources": true,
+              "version": "3.1.0"
+            }
+          },
+          "xunit3_nuget_xunit_v3_core": {
+            "repoRuleId": "@@//csharp/private:nuget_repo.bzl%nuget_package_repo",
+            "attributes": {
+              "auth_patterns": {},
+              "dependencies": [
+                "Microsoft.Testing.Platform.MSBuild",
+                "xunit.v3.extensibility.core",
+                "xunit.v3.runner.inproc.console"
+              ],
+              "feeds": [],
+              "hub": "xunit3_nuget",
+              "local_package_dirs": [],
+              "package_id": "xunit.v3.core",
+              "sha256": "f394f89d8e02eda7d743c6e598dbe5edf786cd7bba18f70dc6b355a7449f993b",
+              "use_public_sources": true,
+              "version": "3.1.0"
+            }
+          },
+          "xunit3_nuget_xunit_v3_extensibility_core": {
+            "repoRuleId": "@@//csharp/private:nuget_repo.bzl%nuget_package_repo",
+            "attributes": {
+              "auth_patterns": {},
+              "dependencies": [
+                "xunit.v3.common"
+              ],
+              "feeds": [],
+              "hub": "xunit3_nuget",
+              "local_package_dirs": [],
+              "package_id": "xunit.v3.extensibility.core",
+              "sha256": "4d938a0bcfd7ec2a82de68de0ad095a2a7503388890e5b3e0d3cdb4eb428b365",
+              "use_public_sources": true,
+              "version": "3.1.0"
+            }
+          },
+          "xunit3_nuget_xunit_v3_runner_common": {
+            "repoRuleId": "@@//csharp/private:nuget_repo.bzl%nuget_package_repo",
+            "attributes": {
+              "auth_patterns": {},
+              "dependencies": [
+                "Microsoft.Win32.Registry",
+                "xunit.v3.common"
+              ],
+              "feeds": [],
+              "hub": "xunit3_nuget",
+              "local_package_dirs": [],
+              "package_id": "xunit.v3.runner.common",
+              "sha256": "7df8b704b9b06a0b53a287c983c5f107b46b8f7f9957fda5fe9c21b19dfeeca5",
+              "use_public_sources": true,
+              "version": "3.1.0"
+            }
+          },
+          "xunit3_nuget_xunit_v3_runner_inproc_console": {
+            "repoRuleId": "@@//csharp/private:nuget_repo.bzl%nuget_package_repo",
+            "attributes": {
+              "auth_patterns": {},
+              "dependencies": [
+                "Microsoft.Testing.Extensions.TrxReport.Abstractions",
+                "Microsoft.Testing.Platform",
+                "xunit.v3.extensibility.core",
+                "xunit.v3.runner.common"
+              ],
+              "feeds": [],
+              "hub": "xunit3_nuget",
+              "local_package_dirs": [],
+              "package_id": "xunit.v3.runner.inproc.console",
+              "sha256": "d223cae99251209b3f0c20d271566be7007856b2135ac4a4db79727275943f97",
+              "use_public_sources": true,
+              "version": "3.1.0"
+            }
+          },
+          "xunit3_nuget": {
+            "repoRuleId": "@@//csharp/private:nuget_repo.bzl%nuget_hub_repo",
+            "attributes": {
+              "packages": {
+                "Microsoft.NET.Test.Sdk": "xunit3_nuget_microsoft_net_test_sdk",
+                "xunit.runner.visualstudio": "xunit3_nuget_xunit_runner_visualstudio",
+                "xunit.v3": "xunit3_nuget_xunit_v3",
+                "Microsoft.Bcl.AsyncInterfaces": "xunit3_nuget_microsoft_bcl_asyncinterfaces",
+                "Microsoft.CodeCoverage": "xunit3_nuget_microsoft_codecoverage",
+                "Microsoft.Testing.Extensions.TrxReport.Abstractions": "xunit3_nuget_microsoft_testing_extensions_trxreport_abstractions",
+                "Microsoft.Testing.Platform": "xunit3_nuget_microsoft_testing_platform",
+                "Microsoft.Testing.Platform.MSBuild": "xunit3_nuget_microsoft_testing_platform_msbuild",
+                "Microsoft.TestPlatform.ObjectModel": "xunit3_nuget_microsoft_testplatform_objectmodel",
+                "Microsoft.TestPlatform.TestHost": "xunit3_nuget_microsoft_testplatform_testhost",
+                "Microsoft.Win32.Registry": "xunit3_nuget_microsoft_win32_registry",
+                "Newtonsoft.Json": "xunit3_nuget_newtonsoft_json",
+                "xunit.analyzers": "xunit3_nuget_xunit_analyzers",
+                "xunit.v3.assert": "xunit3_nuget_xunit_v3_assert",
+                "xunit.v3.common": "xunit3_nuget_xunit_v3_common",
+                "xunit.v3.core": "xunit3_nuget_xunit_v3_core",
+                "xunit.v3.extensibility.core": "xunit3_nuget_xunit_v3_extensibility_core",
+                "xunit.v3.runner.common": "xunit3_nuget_xunit_v3_runner_common",
+                "xunit.v3.runner.inproc.console": "xunit3_nuget_xunit_v3_runner_inproc_console"
+              }
+            }
           }
         },
         "moduleExtensionMetadata": {
@@ -3329,9 +3652,11 @@
       "microsoft.applicationinsights/2.22.0/3AOM9bZtku7RQwHyMEY3tQMrHIgjcfRDa6YQpd/QG2LDGvMydSlL9Di+8LLMt7J2RDdfJ7/2jdYv6yHcMJAnNw==": "99443addab694f4d2be3d71ae74b99bb660288b837c9deabdc7cd3af2a9cb840",
       "microsoft.applicationinsights/2.23.0/nWArUZTdU7iqZLycLKWe0TDms48KKGE6pONH2terYNa8REXiqixrMOkf1sk5DHGMaUTqONU2YkS4SAXBhLStgw==": "e6c7f76e0ec26598c7b1e2be1777e839c84486655e8a878fc4c655bd2e918dbd",
       "microsoft.aspnetcore.openapi/10.0.0/0aqIF1t+sA2T62LIeMtXGSiaV7keGQaJnvwwmu+htQdjCaKYARfXAeqp4nHH9y2etpilyZ/tnQzZg4Ilmo/c4Q==": "99fde439d92588b178383f82ae612130d34318e3ca58604e056b57d845796045",
+      "microsoft.bcl.asyncinterfaces/6.0.0/UcSjPsst+DfAdJGVDsu346FX0ci0ah+lw3WRtn18NUwEqRt70HaOQ7lI72vy3+1LxtqI3T5GWwV39rQSrCzAeg==": "e3df87fe2170a7e01f0880af59caa8f6eb380b3c40a4f282dfb43912aaf0f895",
       "microsoft.build.locator/1.4.1/UfyGaxNTjw/r3uWMX/Cv1CPKELo7TCrR5VIahaSKL0WyqmbDT6og9pyjwuhyyUkxC9gk2ElB7oOEySL1OzTZ1g==": "3dd3dd8373ba0fc1305d998b1568fbf9e661b36f9d1da3580e80a813734e2148",
       "microsoft.codeanalysis.netanalyzers/10.0.102/4toG7NN4bwoIt5KAUJd8vhJQt5vwaLTBWdDOSeyaAAQP1wXLIkVshsMtKMIrPGpm0w+pHFpX7ffWqdB6ZAinoQ==": "fbc2f245ac68c41b7654dffc236b1b2b9b18bc957ca5288117aee71ca29effd9",
       "microsoft.codecoverage/17.11.1/nPJqrcA5iX+Y0kqoT3a+pD/8lrW/V7ayqnEJQsTonSoPz59J8bmoQhcSN4G8+UJ64Hkuf0zuxnfuj2lkHOq4cA==": "d5d2e52b734687cf0fb85619898a53fa2cc0f7a7adc61537052822c4381db460",
+      "microsoft.codecoverage/17.14.1/pmTrhfFIoplzFVbhVwUquT+77CbGH+h4/3mBpdmIlYtBi9nAB+kKI6dN3A/nV4DFi3wLLx/BlHIPK+MkbQ6Tpg==": "7fc432b46f06bd1a0fe3baced8a1269c32f1229c9eb1aab6e931630dd5b8d06b",
       "microsoft.codecoverage/18.0.0/DFPhMrsIofgJ1DDU3ModqqRArDm15/bNl4ecmcuBspZkZ4ONYnCC0R8U27WzK7cYv6r8l6Q/fRmvg7cb+I/dJA==": "d5137185e09801232eb030b8f015ed68edcc867227c35e4955f8df2ccd553060",
       "microsoft.diasymreader/2.0.0/QcZrCETsBJqy/vQpFtJc+jSXQ0K5sucQ6NUFbTNVHD4vfZZOwjZ/3sBzczkC4DityhD3AVO/+K/+9ioLs1AgRA==": "f21a2d66687c45be90ea80fd31e6fbe12bc075b0e8dfd63fd66f21e371c78e3c",
       "microsoft.extensions.configuration.abstractions/10.0.0/d2kDKnCsJvY7mBVhcjPSp9BkJk48DsaHPg5u+Oy4f8XaOqnEedRy/USyvnpHL92wpJ6DrTPy7htppUUzskbCXQ==": "19c82b9d302278257b0154f5df3c8e8dfc302fce9ef7d8a23bf32230ec4f186d",
@@ -3364,26 +3689,33 @@
       "microsoft.extensions.primitives/10.0.0/inRnbpCS0nwO/RuoZIAqxQUuyjaknOOnCEZB55KSMMjRhl0RQDttSmLSGsUJN3RQ3ocf5NDLFd2mOQViHqMK5w==": "0eea74f0a729b4b8e59e9379b79ffffa9e27f0551381102ae27ff0d6ceaeb3e2",
       "microsoft.extensions.primitives/11.0.0/HH2akbW2HeY/xeZJA5UceuQQX+1Pv/Kxrz/x4XPoH6wYDtgPIlBeOTZlQXlT+b50b1Ym/xfP+WJCX9FW4uLBXQ==": "9a50d36b575222def721c36babaeace2b0af6f6007671fae0ec9008a5ada3913",
       "microsoft.net.test.sdk/17.11.1/U3Ty4BaGoEu+T2bwSko9tWqWUOU16WzSFkq6U8zve75oRBMSLTBdMAZrVNNz1Tq12aCdDom9fcOcM9QZaFHqFg==": "d09504b9c43697368f824ae39bf3452c14dba94d5d7e1be13774e5de6a04ea62",
+      "microsoft.net.test.sdk/17.14.1/HJKqKOE+vshXra2aEHpi2TlxYX7Z9VFYkr+E5rwEvHC8eIXiyO+K9kNm8vmNom3e2rA56WqxU+/N9NJlLGXsJQ==": "9995330c5bc5a7bc759caadc9d17748616cdbb983c11062df122a74607614ff0",
       "microsoft.net.test.sdk/18.0.0/bvxj2Asb7nT+tqOFFerrhQeEjUYLwx0Poi0Rznu63WbqN+A4uDn1t5NWXfAOOQsF6lpmK6N2v+Vvgso7KWZS7g==": "f625bef66bcc7998035f04a8474f1b9ef44db0de234fc39559c8eade5704f9cb",
       "microsoft.openapi/2.0.0/GGYLfzV/G/ct80OZ45JxnWP7NvMX1BCugn/lX7TH5o0lcVaviavsLMTxmFV2AybXWjbi3h6FF1vgZiTK6PXndw==": "f1e88cdccc781f1d5eb71e76465733a071b6cfd5c8a5682ed8b42d592b74f3a9",
       "microsoft.testing.extensions.codecoverage/18.1.0/FJUCocHSPSjbeoGE/OojOhVUXwDng3VdNlwqzif9hMS2eFcG0f8RdjLM537aBsjP7zLHvGnWXbnUnc61v/EFCA==": "b30e871a9a09e7595d3de7693f9d7a829631652ed68bdff4f0b15856f239c609",
       "microsoft.testing.extensions.telemetry/1.4.3/dh8jnqWikxQXJ4kWy8B82PtSAlQCnvDKh1128arDmSW5OU5xWA84HwruV3TanXi3ZjIHn1wWFCgtMOhcDNwBow==": "a19f80b3219d8d60e8631fa792f7ae9e2538c81d436776e380e827b9c12d6e77",
       "microsoft.testing.extensions.telemetry/2.0.1/qfzQF/XSjjtcir+wEPdVOIaseQqTqucNWO3uw+dbSflpIC9y9+o+Kq8+Xi0O9AGxukgMz/r4QTdNEK2FauYSCA==": "d2f5e17bf0b4357de1b0704b8ce2b372aa25f9105afed672e62bde2d7dbf2db0",
       "microsoft.testing.extensions.trxreport.abstractions/1.4.3/16sWznD6ZMok/zgW+vrO6zerCFMD9N+ey9bi1iV/e9xxsQb4V4y/aW6cY/Y7E9jA7pc+aZ6ffZby43yxQOoYZA==": "437136b1f4cbe95bee2b55f6250b0da944d2f40b699c7f667f6697323d3d6f3f",
+      "microsoft.testing.extensions.trxreport.abstractions/1.8.4/jDGV5d9K5zeQG6I5ZHZrrXd0sO9up/XLpb5qI5W+FPGJx5JXx5yEiwkw0MIEykH9ydeMASPOmjbY/7jS++gYwA==": "782a4b4a0dc8b004ac1acc74d9d7f05834ea513e0618ec59f6a9f13d3e0d0bae",
       "microsoft.testing.extensions.trxreport.abstractions/2.0.1/GCyRVLdFiOlGkgZItt2kHJRn/NY9zhEF5EQwjFCOl6fwr+uSy0KtwwGHF5uERevjEEBTqRbj4wwrraAqRyq1Zw==": "892ad02e88504e96cdb5799a83c6f737dfc3a9f876e7f7f4cdbef13bbc6a55ed",
       "microsoft.testing.extensions.trxreport/2.0.1/8XsUmt8RfelkKggTZm/HfrTtY3pnT1/Rfmi4xxPbx9ko5fToxnpsDH3uvU6LwxKff41WQAABNN0K/qdLdk5FaQ==": "23882dbf98959ea2fdc8c5b527be4204fdeb5f25eb98b91abf807e064161b863",
       "microsoft.testing.extensions.vstestbridge/1.4.3/xZ6oyNYh2aM5Wb+HJAy1fj2C4CNRVhINXHCjlWs/2C8hEIpdqVSpP3y6HWUN40KpFqyGD4myHGR1Rflm28UpcQ==": "4a3c7b18180b62d5f49e68e65626475951f02199cbf1a8fe8af0cae7c19b03c9",
       "microsoft.testing.extensions.vstestbridge/2.0.1/9AhTlsybBBit+26FwsVFMc8piaNfHtBCqFuwC0sW6LZJfg9fB1SIh/FQLt2jQF98qwasbZ2r8OMYivxZkL3mAg==": "d40bf1422f329b0812c13dd0a8a085f18f29e101be4b9ec99800ae372b97b3fe",
       "microsoft.testing.platform.msbuild/1.4.3/1gGqgHtiZ6tZn/6Tby+qlKpNe5Ye/5LnxlSsyl4XMZ4m4V+Cu1K1m+gD1zxoxHIvLjgX8mCnQRK95MGBBFuumw==": "dbcf6185b954e79903bf36e24900054b13b286dd4c9574f87be6c443242a8a5b",
+      "microsoft.testing.platform.msbuild/1.8.4/RnS7G0eXAopdIf/XPGFNW8HUwZxRq5iGX34rVYhyDUbLS7sF513yosd4P50GtjBKqOay4qb+WHYr4NkWjtUWzQ==": "61a94ccbf49e6055d2d578a71ec0aafcb3ce605ce55e163e29936e6f2d77eca5",
       "microsoft.testing.platform.msbuild/2.0.1/zI8svKM2d1wAu20u+cMRo13oJv4uyPcCmVZixvKk+W34d1F7hH2msEzyQ4zv3NEliE60JMM9cdDxWcA3yU2oAA==": "a5fb783b95395ad3e2ae3db8c4c75571deadd1bc8663bcffb89494624ac25ca1",
       "microsoft.testing.platform/1.4.3/NedIbwl1T7+ZMeg7gwk0Db8/RFLf0siyVpeTcRMMOle6Xl/ujaYOM4Aduo8rEfVqNj3kcQ7blegpyT3dHi+0PA==": "2aa077fae04697479da5a1a5e90ca4b9b6f73ab553b3a21c3d6739f5443f230c",
+      "microsoft.testing.platform/1.8.4/MpYE6A13G9zLZjkDmy2Fm/R0MRkjBR75P0F8B1yLaUshaATixPlk2S2OE6u/rlqtqMkbEyM7F6wxc332gZpBpA==": "50575d9c108ab83e0c2ce842358bb569f6c1669c935f757ad9f6a20f2a8acf38",
       "microsoft.testing.platform/2.0.1/k1k9DV/pzkhiG0LOokmrBf63BBhgUoHcjsOA6C0S26hiO+prcUIw4wpbzrUGrwMmJlo1P0idxJtiFEAZdvNwxQ==": "d1a70bf031a0439aedbc98bf94641a87bc5aebe2287956f81d2f8d698b25f744",
       "microsoft.testplatform.adapterutilities/18.0.0/3D9MrhTGYshzsEORmcA2lTP7nnxkFfbqGnLas5J1E7XgPU2Mtvp57IAKVFLzHUu9sLMjaxBZQOe9A/hYoUWyWw==": "a02c478573392530e502c5d15604808e39d357f93cb59a8c4f83d6c124e96797",
       "microsoft.testplatform.objectmodel/17.11.1/E2jZqAU6JeWEVsyOEOrSW1o1bpHLgb25ypvKNB/moBXPVsFYBPd/Jwi7OrYahG50J83LfHzezYI+GaEkpAotiA==": "e6f5febc2cc56374bbc5f31522ff0e94c305b5d79d5bd50827373458473ebe6e",
+      "microsoft.testplatform.objectmodel/17.14.1/xTP1W6Mi6SWmuxd3a+jj9G9UoC850WGwZUps1Wah9r1ZxgXhdJfj1QqDLJkFjHDCvN42qDL2Ps5KjQYWUU0zcQ==": "40c7fa3bec34213fb5e8caf3a3bc27f8ddb47f72f5fe60e1b3faa3984a35ad8b",
       "microsoft.testplatform.objectmodel/18.0.0/Al/a99ymb8UdEEh6DKNiaoFn5i8fvX5PdM9LfU9Z/Q8NJrlyHHzF+LRHLbR+t89gRsJ2fFMpwYxgEn3eH1BQwA==": "3bf8af1dda083beab59f46f227d3993b8aae3aa002383dcadd09b4d307e1b999",
       "microsoft.testplatform.testhost/17.11.1/DnG+GOqJXO/CkoqlJWeDFTgPhqD/V6VqUIL3vINizCWZ3X+HshCtbbyDdSHQQEjrc2Sl/K3yaxX6s+5LFEdYuw==": "c12918d07d5f400ab41f72dc293e2eed8e51ce10003daeb2b9e54df3883c1f15",
+      "microsoft.testplatform.testhost/17.14.1/d78LPzGKkJwsJXAQwsbJJ7LE7D1wB+rAyhHHAaODF+RDSQ0NgMjDFkSA1Djw18VrxO76GlKAjRUhl+H8NL8Z+Q==": "d5cc4759cbc7443ee8ad0dc41043cfc55184913a71a26d7fce82020bd4889c9b",
       "microsoft.testplatform.testhost/18.0.0/aAxE8Thr9ZHGrljOYaDeLJqitQi75iE4xeEFn6CEGFirlHSn1KwpKPniuEn6zCLZ90Z3XqNlrC3ZJTuvBov45w==": "a80217d91ab1ae7875c5a6118c26e492fbcc9b8d3ba322a286ac958d4457e706",
       "microsoft.visualstudio.threading.analyzers/17.12.19/v3IYeedjoktvZ+GqYmLudxZJngmf/YWIxNT2Uy6QMMN19cvw+nkWoip1Gr1RtnFkUo1MPUVMis4C8Kj8d8DpSQ==": "ec4b5e0467d40ce3a90e285acc9e171ae3c0d9dbdd73b1e4a55f334d597715d4",
+      "microsoft.win32.registry/5.0.0/dDoKi0PnDz31yAyETfRntsLArTlVAVzUzCIvvEDsDsucrl33Dl8pIJG06ePTJTI3tGpeyHS9Cq7Foc/s4EeKcg==": "f64ca53c67ca65ce7cc85a8d29aefbb2da2672836731e1115e8cd62730dc5080",
       "mstest.analyzers/4.0.1/SFYBSnZ2O5n+JZ6dYGig0rV8maAYYSAk8SpYbAvCl8XqJ2H1+Z6Su9AI4llW+RMJtmDDRUZ3JgaGih/MMgQkOw==": "40a00f4f64def5c8fa4dc9edb8d578bf5a717a1820d11c9a285b04638a16d924",
       "mstest.testadapter/3.6.4/YdwseRA+nDhRqD2oPHjCE4KzLEN5B10A61lOslE3N3OvUwHJ6ezyZZjYWf7mrZ8jckCcx/UlBclTzgWUpMpPQw==": "ca669e1fda5813c3b50a195f27886fa55f4a3fd795242126e318461e781aa506",
       "mstest.testadapter/4.0.1/c5a2Dg/rxsB7pWwTMhULlHAmrNZtHC8xFa7LGxBQHdt80vMZ2Ez9PSHvkWAmxZhC5ma9GuJ89KCieRA8cJykPQ==": "89436f7da9eaf6ab9b893e28957dbbe4eb0e1f7301db7c0681c194397427fde8",
@@ -3409,11 +3741,20 @@
       "system.text.json/10.0.0/1Dpjwq9peG/Wt5BNbrzIhTpclfOSqBWZsUO28vVr59yQlkvL5jLBWfpfzRmJ1OY+6DciaY0DUcltyzs4fuZHjw==": "67200c213df240325acd800e6c0957992706b21183f4c55981898ba87c880aad",
       "xunit.abstractions/2.0.3/pot1I4YOxlWjIb5jmwvvQNbTrZ3lJQ+jUGkGjWE3hEFM0l5gOnBWS+H3qsex68s5cO52g+44vpGzhAt+42vwKg==": "d03d72fc2df8880448f7a81bddb00e1bcb5c18f323c7e7cc69b4cfa727469403",
       "xunit.analyzers/1.16.0/hptYM7vGr46GUIgZt21YHO4rfuBAQS2eINbFo16CV/Dqq+24Tp+P5gDCACu1AbFfW4Sp/WRfDPSK8fmUUb8s0Q==": "3f906f97d86f1ef17c298d5858b838b4a898c657d19e61f22f5e237d20020da5",
+      "xunit.analyzers/1.24.0/kxaoMFFZcQ+mJudaKKlt3gCqV6M6Gjbka0NEs8JFDrxn52O7w5OOnYfSYVfqusk8p7pxrGdjgaQHlGINsNZHAQ==": "16740b88c43e4b115d54583776a7a4863fcd30800e9bb3bd1e0490e424a69005",
       "xunit.assert/2.9.2/QkNBAQG4pa66cholm28AxijBjrmki98/vsEh4Sx5iplzotvPgpiotcxqJQMRC8d7RV7nIT8ozh97957hDnZwsQ==": "104eabe76e90e1c1e7d0ebab7f510da57677ecb8ff3f6b8dbe89c782975c9eae",
       "xunit.core/2.9.2/O6RrNSdmZ0xgEn5kT927PNwog5vxTtKrWMihhhrT0Sg9jQ7iBDciYOwzBgP2krBEk5/GBXI18R1lKvmnxGcb4w==": "ce18d5d48e7187444572481310aef6b4890bc5597808f9ad7abd9407efa8c9ef",
       "xunit.extensibility.core/2.9.2/Ol+KlBJz1x8BrdnhN2DeOuLrr1I/cTwtHCggL9BvYqFuVd/TUSzxNT5O0NxCIXth30bsKxgMfdqLTcORtM52yQ==": "310002ff877aecdb2cbb747ea473e1eaf1e2b415d06311046645553065bbdb47",
       "xunit.extensibility.execution/2.9.2/rKMpq4GsIUIJibXuZoZ8lYp5EpROlnYaRpwu9Zr0sRZXE7JqJfEEbCsUriZqB+ByXCLFBJyjkTRULMdC+U566g==": "7fef547e83f22b72480e14125b462ef5ce0f1aa52a642f7a0cc20d0988b68bcd",
       "xunit.runner.visualstudio/2.8.2/vm1tbfXhFmjFMUmS4M0J0ASXz3/U5XvXBa6DOQUL3fEz4Vt6YPhv+ESCarx6M6D+9kJkJYZKCNvJMas1+nVfmQ==": "5257cadf8f2bf2426eadacb07dd0ada492711e4bf4e303cdce951acf850cffad",
+      "xunit.runner.visualstudio/3.1.4/5mj99LvCqrq3CNi06xYdyIAXOEh+5b33F2nErCzI5zWiDdLHXiPXEWFSUAF8zlIv0ZWqjZNCwHTQeAPYbF3pCg==": "5b54674b105a5f2cbd5e6e0e67956a1b67e082d94eaa7fddbc803110e6eff2d4",
+      "xunit.v3.assert/3.1.0/tSNOA4DC5toh9zv8todoQSxp6YBMER2VaH5Ll+FYotqxRei16HLQo7G4KDHNFaqUjnaSGpEcfeYMab+bFI/1kQ==": "38503086f2f5346cc3bc9c93d574e954ab140939ca38ff387fa061725db4cfc3",
+      "xunit.v3.common/3.1.0/3rSyFF6L2wxYKu0MfdDzTD0nVBtNs9oi32ucmU415UTJ6nJ5DzlZAGmmoP7/w0C/vHFNgk/GjUsCyPUlL3/99g==": "113bc2620c998c0e496dfe88ad845b8d05611be80852f62eadaf143c60475ab9",
+      "xunit.v3.core/3.1.0/YYO0+i0QJtcf1f5bPxCX5EQeb3yDypCEbS27Qcgm7Lx7yuXpn5tJOqMRv16PX61g9hBE8c4sc7hmkNS84IO/mA==": "f394f89d8e02eda7d743c6e598dbe5edf786cd7bba18f70dc6b355a7449f993b",
+      "xunit.v3.extensibility.core/3.1.0/oGehqTol13t6pBLS17299+KTTVUarJGt4y3lCpVToEH+o2B8dna3admYoqc2XZRQrNZSOe1ZvWBkjokbI1dVUA==": "4d938a0bcfd7ec2a82de68de0ad095a2a7503388890e5b3e0d3cdb4eb428b365",
+      "xunit.v3.runner.common/3.1.0/8ezzVVYpsrNUWVNfh1uECbgreATn2SOINkNU5H6y6439JLEWdYx3YYJc/jAWrgmOM6bn9l/nM3vxtD398gqQBQ==": "7df8b704b9b06a0b53a287c983c5f107b46b8f7f9957fda5fe9c21b19dfeeca5",
+      "xunit.v3.runner.inproc.console/3.1.0/xoa7bjOv2KwYKwfkJGGrkboZr5GitlQaX3/9FlIz7BFt/rwAVFShZpCcIHj281Vqpo9RNfnG4mwvbhApJykIiw==": "d223cae99251209b3f0c20d271566be7007856b2135ac4a4db79727275943f97",
+      "xunit.v3/3.1.0/fyPBoHfdFr3udiylMo7Soo8j6HO0yHhthZkHT4hlszhXBJPRoSzXesqD8PcGkhnASiOxgjh8jOmJPKBTMItoyA==": "641201f74043f2aff0db8e92f112a19f3dfb0de79e723314a266d2e11fd1ab70",
       "xunit/2.9.2/7LhFS2N9Z6Xgg8aE5lY95cneYivRMfRI8v+4PATa4S64D5Z/Plkg0qa8dTRHSiGRgVZ/CL2gEfJDE5AUhOX+2Q==": "879fb24d37c29a89023f2e25a9d130f111b3425ae5b10016dc09b4261d2aee8a"
     }
   },

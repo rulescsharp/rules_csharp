@@ -253,8 +253,8 @@ def compile(ctx, srcs, deps = [], exports = [], target_framework = "", is_analyz
 def compile_impl(ctx, is_analyzer = False, extra_srcs = [], out_dir = ""):
     return compile_assembly(ctx, ctx.files.srcs, ctx.attr.deps, getattr(ctx.attr, "exports", []), getattr(ctx.attr, "target_framework", ""), is_analyzer = is_analyzer, out_dir = out_dir, extra_srcs = extra_srcs)
 
-def compile_assembly(ctx, srcs, deps, exports, target_framework, is_analyzer = False, out_dir = "", extra_srcs = []):
-    """Implements compile, with the output directory and the sources that go after the synthesized ones."""
+def compile_assembly(ctx, srcs, deps, exports, target_framework, is_analyzer = False, out_dir = "", extra_srcs = [], target_type = None):
+    """Implements compile, with the output directory, the sources that go after the synthesized ones and a target_type that overrides the attribute."""
     toolchain = csharp_toolchain(ctx)
 
     assembly = output_assembly(ctx)
@@ -291,7 +291,7 @@ def compile_assembly(ctx, srcs, deps, exports, target_framework, is_analyzer = F
 
     # Flags shared by the compile and the public reference assembly actions
     args = []
-    target_type = getattr(ctx.attr, "target_type", "library")
+    target_type = target_type or getattr(ctx.attr, "target_type", "library")
     args.append("-target:" + target_type)
 
     # Unconditional architectural invariant flags

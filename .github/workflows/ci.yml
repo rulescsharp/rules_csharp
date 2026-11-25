@@ -41,6 +41,13 @@ jobs:
       - name: Execute all tests
         run: bazel test //...
 
+      - name: Check xUnit v3 coverage
+        run: |
+          bazel coverage //tests/integration/xunit3:xunit3_test --instrument_test_targets --combined_report=lcov
+          awk '/^SF:/ { f = substr($0, 4) }
+            f == "tests/integration/xunit3/XunitV3Test.cs" && /^DA:[0-9]+,[1-9]/ { hit = 1 }
+            END { exit !hit }' bazel-out/_coverage/_coverage_report.dat
+
       - name: Run a Web app from a subpackage
         run: test "$(bazel run //tests/integration/content_root:app | tr -d '\r')" = "from appsettings, from env"
 

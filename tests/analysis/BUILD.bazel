@@ -697,6 +697,33 @@ expect_failure_test(
     target_under_test = ":content_exe_clash_app",
 )
 
+# The second apphost an xUnit v3 library test gets next to its dll counts too.
+csharp_test(
+    name = "content_xunit3_apphost_clash_test_lib",
+    srcs = ["LibA.cs"],
+    copy_to_output = select({
+        "@platforms//os:windows": {"LibA.cs": "xunit3_clash.exe"},
+        "//conditions:default": {"LibA.cs": "xunit3_clash"},
+    }),
+    output_assembly = "xunit3_clash",
+    tags = ["manual"],
+    target_type = "library",
+    deps = [
+        "@xunit3_nuget//:Microsoft.NET.Test.Sdk",
+        "@xunit3_nuget//:xunit.runner.visualstudio",
+        "@xunit3_nuget//:xunit.v3",
+    ],
+)
+
+expect_failure_test(
+    name = "content_xunit3_apphost_clash_test",
+    message = select({
+        "@platforms//os:windows": "content file tests/analysis/LibA.cs and tests/analysis/content_xunit3_apphost_clash_test_lib_/xunit3_clash.exe both land at xunit3_clash.exe",
+        "//conditions:default": "content file tests/analysis/LibA.cs and tests/analysis/content_xunit3_apphost_clash_test_lib_/xunit3_clash both land at xunit3_clash",
+    }),
+    target_under_test = ":content_xunit3_apphost_clash_test_lib",
+)
+
 msbuild_parity_action_test(
     name = "msbuild_parity_action_test",
     target_under_test = ":lib_a",
