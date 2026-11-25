@@ -405,6 +405,11 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
         ctx.actions.symlink(output = declared, target_file = entry.file)
         extra_output_files.append(declared)
 
+    # Without its own testhost, vstest falls back to the SDK's, whose deps.json points into a NuGet
+    # cache the test never sees, so the run aborts on the first testhost dependency it can't find.
+    if launcher_dll and prefix + "testhost.dll" not in runfiles_symlinks:
+        fail("{} is a library test with no testhost.dll next to it. Add Microsoft.NET.Test.Sdk to deps.".format(ctx.label))
+
     coverlet_dll = ""
     coverage_includes = []
     if is_test and ctx.configuration.coverage_enabled:

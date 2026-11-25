@@ -453,6 +453,20 @@ csharp_test(
     ],
 )
 
+# Microsoft.TestPlatform.TestHost on its own also puts testhost.dll next to the test, so it can stand in
+# for Microsoft.NET.Test.Sdk.
+csharp_test(
+    name = "xunit_testhost_only",
+    srcs = ["XunitSuite.cs"],
+    target_type = "library",
+    test_filter = "Category=Unit",
+    deps = [
+        "@nuget//:Microsoft.TestPlatform.TestHost",
+        "@nuget//:xunit",
+        "@nuget//:xunit.runner.visualstudio",
+    ],
+)
+
 # Public //csharp/runfiles resolves data files by canonical and module name (directory or manifest mode).
 csharp_test(
     name = "runfiles_rlocation_test",
