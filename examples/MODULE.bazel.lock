@@ -216,9 +216,10 @@
     },
     "@@rules_csharp+//csharp:extensions.bzl%csharp": {
       "general": {
-        "bzlTransitiveDigest": "U4i9NkoXKQr9Z9xs/hSDIextDmofCVNdPlB2hsnO9m0=",
+        "bzlTransitiveDigest": "tKuxu2KYJLM9eFSv+65bUtJTpy4d85N2wyoCoysK9Fw=",
         "usagesDigest": "c2LakH3bpMum/Zp8SZPnpBf/N2oIYLYoZfAfC9YndJU=",
         "recordedInputs": [
+          "REPO_MAPPING:rules_csharp+,bazel_skylib bazel_skylib+",
           "REPO_MAPPING:rules_csharp+,bazel_tools bazel_tools"
         ],
         "generatedRepoSpecs": {
@@ -680,9 +681,10 @@
     },
     "@@rules_csharp+//csharp:extensions.bzl%nuget": {
       "general": {
-        "bzlTransitiveDigest": "U4i9NkoXKQr9Z9xs/hSDIextDmofCVNdPlB2hsnO9m0=",
+        "bzlTransitiveDigest": "tKuxu2KYJLM9eFSv+65bUtJTpy4d85N2wyoCoysK9Fw=",
         "usagesDigest": "IjoYjMqlvKwm0U72hL5w0nN0kQ+WHbho0yoCZ5qiHgA=",
         "recordedInputs": [
+          "REPO_MAPPING:rules_csharp+,bazel_skylib bazel_skylib+",
           "REPO_MAPPING:rules_csharp+,bazel_tools bazel_tools",
           "FILE:@@//packages.lock.json 50870f26bcf78e16424c0f467e1363e63570e0ca2805aa5cabf413d69467498b"
         ],

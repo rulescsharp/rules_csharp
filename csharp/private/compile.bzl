@@ -1,6 +1,6 @@
 """Compilation rules for rules_csharp."""
 
-load(":common.bzl", "TARGET_FRAMEWORKS", "TARGET_FRAMEWORK_DOC", "target_framework_transition")
+load(":common.bzl", "CSHARP_TOOLCHAIN", "TARGET_FRAMEWORKS", "TARGET_FRAMEWORK_DOC", "TARGET_FRAMEWORK_FLAG_ATTR", "csharp_toolchain", "target_framework_transition")
 load(":providers.bzl", "CSharpAnalyzerInfo", "CSharpInfo", "CSharpToolchainInfo")
 load(":toolchain_impl.bzl", "SEALED_DOTNET_ENV")
 
@@ -171,8 +171,15 @@ def framework_references(ctx, deps):
 def _slash_path(f):
     return f.path.replace("\\", "/")
 
+def _net_version(tfm):
+    """Returns (major, minor) for netX.Y monikers and None for others such as netstandard2.0."""
+    parts = tfm.removeprefix("net").split(".")
+    if not tfm.startswith("net") or len(parts) != 2 or not parts[0].isdigit() or not parts[1].isdigit():
+        return None
+    return (int(parts[0]), int(parts[1]))
+
 def _compile_impl(ctx, is_analyzer = False, extra_srcs = [], out_dir = ""):
-    toolchain = ctx.toolchains["@rules_csharp//csharp:toolchain_type"].csharp_info
+    toolchain = csharp_toolchain(ctx)
 
     assembly = output_assembly(ctx)
     if assembly != ctx.label.name and not out_dir:
@@ -235,6 +242,14 @@ def _compile_impl(ctx, is_analyzer = False, extra_srcs = [], out_dir = ""):
     target_framework = getattr(ctx.attr, "target_framework", "") or toolchain.target_framework
     framework_version = target_framework.removeprefix("net")
     major = int(framework_version.split(".")[0])
+
+    # csc would only report CS1705 here, the same mismatch dotnet restore reports as NU1201.
+    for dep in direct_deps_and_exports:
+        dep_framework = getattr(dep[CSharpInfo], "target_framework", "") if CSharpInfo in dep else ""
+        dep_version = _net_version(dep_framework)
+        if dep_version and dep_version > _net_version(target_framework):
+            fail("""{} targets {} but depends on {}, which targets {}. Lower target_framework on {} or \
+leave it unset so it follows the targets that depend on it.""".format(ctx.label, target_framework, dep.label, dep_framework, dep.label))
     args.append("-define:" + ";".join(
         ["NET", "NET%d_0" % major, "NETCOREAPP"] +
         ["NET%d_0_OR_GREATER" % v for v in range(5, major + 1)] +
@@ -788,6 +803,7 @@ def _csharp_analyzer_import_impl(ctx):
 NATIVE_LIBS_DOC = "Shared libraries for `DllImport`, such as a `cc_shared_library`. They land next to the app's dll, with the shared libraries in their runfiles, for every app that depends on this target. A plain `cc_library` needs a `cc_shared_library` around it."
 
 _COMMON_ATTRS = {
+    "_target_framework_flag": TARGET_FRAMEWORK_FLAG_ATTR,
     "additional_compiler_options": attr.string_list(
         default = [],
         doc = ADDITIONAL_COMPILER_OPTIONS_DOC,
@@ -1004,7 +1020,7 @@ csharp_library = rule(
     implementation = _csharp_library_impl,
     attrs = _COMMON_ATTRS,
     cfg = target_framework_transition,
-    toolchains = ["@rules_csharp//csharp:toolchain_type"],
+    toolchains = [CSHARP_TOOLCHAIN],
 )
 
 csharp_analyzer_library = rule(
@@ -1012,7 +1028,7 @@ csharp_analyzer_library = rule(
     implementation = _csharp_analyzer_library_impl,
     attrs = _COMMON_ATTRS,
     cfg = target_framework_transition,
-    toolchains = ["@rules_csharp//csharp:toolchain_type"],
+    toolchains = [CSHARP_TOOLCHAIN],
 )
 
 csharp_import = rule(

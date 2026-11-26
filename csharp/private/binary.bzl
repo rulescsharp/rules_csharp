@@ -1,6 +1,6 @@
 """Binary and test rules for rules_csharp."""
 
-load(":common.bzl", "TARGET_FRAMEWORKS", "TARGET_FRAMEWORK_DOC", "target_framework_transition")
+load(":common.bzl", "CSHARP_TOOLCHAIN", "TARGET_FRAMEWORKS", "TARGET_FRAMEWORK_DOC", "TARGET_FRAMEWORK_FLAG_ATTR", "csharp_toolchain", "target_framework_transition")
 load(":compile.bzl", "ADDITIONAL_COMPILER_OPTIONS_DOC", "ALLOW_UNSAFE_BLOCKS_DOC", "DATA_DOC", "DEFINES_DOC", "EDITORCONFIG_FILES_DOC", "FRAMEWORK_REFERENCES_DOC", "GENERATE_ASSEMBLY_INFO_DOC", "GENERATE_DOCUMENTATION_FILE_DOC", "INTERNALS_VISIBLE_TO_DOC", "NATIVE_LIBS_DOC", "OUTPUT_ASSEMBLY_DOC", "RESOURCES_DOC", "SDK_DOC", "USINGS_DOC", "WARNING_LEVEL_DOC", "compile_impl", "library_runfiles", "output_assembly")
 load(":providers.bzl", "CSharpAnalyzerInfo", "CSharpInfo", "CSharpToolchainInfo")
 load(":toolchain_impl.bzl", "SEALED_DOTNET_ENV")
@@ -30,7 +30,7 @@ def _runtime_layout(files, frameworks):
     return layout
 
 def _binary_common_impl(ctx, is_test = False):
-    toolchain = ctx.toolchains["@rules_csharp//csharp:toolchain_type"].csharp_info
+    toolchain = csharp_toolchain(ctx)
 
     # The app and everything it loads sit together in their own directory, so the host finds them
     # with or without a runfiles tree (Windows has none by default). The host resolves symlinks on
@@ -791,6 +791,7 @@ def _csharp_test_impl(ctx):
     return _binary_common_impl(ctx, is_test = True)
 
 _BINARY_ATTRS = {
+    "_target_framework_flag": TARGET_FRAMEWORK_FLAG_ATTR,
     "_patcher": attr.label(
         cfg = "exec",
         default = Label("//csharp/private/tools:apphost_patcher"),
@@ -953,7 +954,7 @@ do from a `dotnet publish` folder. A value in `env`, or a content root the app s
     attrs = _BINARY_ATTRS,
     cfg = target_framework_transition,
     executable = True,
-    toolchains = ["@rules_csharp//csharp:toolchain_type"],
+    toolchains = [CSHARP_TOOLCHAIN],
 )
 
 _TEST_ATTRS = dict(_BINARY_ATTRS)
@@ -1015,7 +1016,7 @@ coverage wrapper there.
     cfg = target_framework_transition,
     executable = True,
     test = True,
-    toolchains = ["@rules_csharp//csharp:toolchain_type"],
+    toolchains = [CSHARP_TOOLCHAIN],
 )
 
 
