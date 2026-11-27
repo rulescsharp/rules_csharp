@@ -279,8 +279,10 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
     for f in csharp_info.transitive_runtime_dlls.to_list():
         runfiles_symlinks[prefix + f.basename] = f
 
+    # First wins: a cc_shared_library comes before the _solib_ copy from its runfiles, and in its own
+    # package that copy would shadow the library at the same runfiles path.
     for f in csharp_info.transitive_native_libs.to_list():
-        runfiles_symlinks[prefix + f.basename] = f
+        runfiles_symlinks.setdefault(prefix + f.basename, f)
 
     runfiles_symlinks[prefix + runtimeconfig_json.basename] = runtimeconfig_json
     runfiles_symlinks[prefix + deps_json.basename] = deps_json
