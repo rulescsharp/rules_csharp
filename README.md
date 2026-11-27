@@ -154,7 +154,7 @@ through Bazel's [test environment](https://bazel.build/reference/test-encycloped
 
 ## Supported versions
 
-- Bazel 7, 8 and 9, with Bzlmod only.
+- Bazel 7.2 or newer, including 8 and 9, with Bzlmod only.
 - .NET SDK 8.0.428, 9.0.321 and 10.0.115 by default, which makes `net8.0`, `net9.0` and `net10.0` available.
   Apps built with them ship runtimes 8.0.34, 9.0.23 and 10.0.15. Pinning the earlier defaults 8.0.403,
   9.0.200 or 10.0.100 still works without `sdk_checksums`.
