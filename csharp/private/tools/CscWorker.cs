@@ -39,7 +39,7 @@ namespace RulesCsharp.Tools
                 }
             }
 
-            InitRoslyn(roslynDir, passthroughArgs);
+            InitRoslyn(roslynDir);
 
             if (persistentWorker)
             {
@@ -66,70 +66,14 @@ namespace RulesCsharp.Tools
             }
         }
 
-        private static void InitRoslyn(string? explicitRoslynDir, List<string> args)
+        private static void InitRoslyn(string? explicitRoslynDir)
         {
-            string? roslynDir = explicitRoslynDir;
-
-            if (string.IsNullOrEmpty(roslynDir))
+            if (string.IsNullOrEmpty(explicitRoslynDir) || !Directory.Exists(explicitRoslynDir))
             {
-                roslynDir = Environment.GetEnvironmentVariable("ROSLYN_BINCORE_DIR");
+                throw new InvalidOperationException($"Could not locate Roslyn bincore directory. Checked '{explicitRoslynDir}'.");
             }
-
-            // Look in args for csc.dll
-            if (string.IsNullOrEmpty(roslynDir))
-            {
-                for (int i = 0; i < args.Count; i++)
-                {
-                    if (args[i].EndsWith("csc.dll", StringComparison.OrdinalIgnoreCase))
-                    {
-                        roslynDir = Path.GetDirectoryName(args[i]);
-                        args.RemoveAt(i);
-                        break;
-                    }
-                }
-            }
-
-            // Fallback searches relative to app directory or environment
-            if (string.IsNullOrEmpty(roslynDir) || !Directory.Exists(roslynDir))
-            {
-                string baseDir = AppContext.BaseDirectory;
-                string[] candidates = new[]
-                {
-                    Path.Combine(baseDir, "Roslyn", "bincore"),
-                    Path.Combine(baseDir, "..", "Roslyn", "bincore"),
-                    Path.Combine(baseDir, "..", "..", "Roslyn", "bincore"),
-                };
-                foreach (var c in candidates)
-                {
-                    if (Directory.Exists(c))
-                    {
-                        roslynDir = c;
-                        break;
-                    }
-                }
-
-                if (string.IsNullOrEmpty(roslynDir) || !Directory.Exists(roslynDir))
-                {
-                    string sdkDir = Path.Combine(baseDir, "sdk");
-                    if (Directory.Exists(sdkDir))
-                    {
-                        foreach (var s in Directory.GetDirectories(sdkDir))
-                        {
-                            string r = Path.Combine(s, "Roslyn", "bincore");
-                            if (Directory.Exists(r))
-                            {
-                                roslynDir = r;
-                                break;
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (string.IsNullOrEmpty(roslynDir) || !Directory.Exists(roslynDir))
-            {
-                throw new InvalidOperationException($"Could not locate Roslyn bincore directory. Checked '{roslynDir}'.");
-            }
+            // AssemblyLoadContext only loads absolute paths, and Bazel passes execroot relative ones.
+            string roslynDir = Path.GetFullPath(explicitRoslynDir);
 
             string csharpDll = Path.Combine(roslynDir, "Microsoft.CodeAnalysis.CSharp.dll");
             string cscDll = Path.Combine(roslynDir, "csc.dll");
@@ -227,7 +171,7 @@ namespace RulesCsharp.Tools
                 Console.SetOut(sw);
                 Console.SetError(sw);
 
-                object? result = _compilerEntryPoint.Invoke(null, new object[] { compileArgs });
+                object? result = _compilerEntryPoint!.Invoke(null, new object[] { compileArgs });
                 int exitCode = result is int code ? code : 0;
                 return (exitCode, sw.ToString());
             }

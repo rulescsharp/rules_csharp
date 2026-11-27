@@ -287,15 +287,8 @@ def _compile_impl(ctx, is_analyzer = False, extra_srcs = [], out_dir = ""):
 
     # Packages such as Microsoft.Extensions.Logging.Abstractions ship a pack generator too, and csc fails with CS0102
     # when both copies run. CscWorker keeps the higher assembly version and the first one on a tie, like dotnet build,
-    # so the pack copies go first. A toolchain without CscWorker, like the hub's for an exec platform other than the
-    # host, can't compare versions at analysis time. There a pack generator that a plugin or dep also brings is left
-    # out, so the package copy runs just like it did before pack generators were passed at all.
-    pack_analyzers_depset = depset(transitive = pack_analyzers)
-    other_analyzers = depset(transitive = analyzer_depsets)
-    if not getattr(toolchain, "csc_worker", None):
-        other_analyzer_names = {f.basename: None for f in other_analyzers.to_list()}
-        pack_analyzers_depset = depset([f for f in pack_analyzers_depset.to_list() if f.basename not in other_analyzer_names])
-    analyzers_depset = depset(transitive = [pack_analyzers_depset, other_analyzers])
+    # so the pack copies go first.
+    analyzers_depset = depset(transitive = pack_analyzers + analyzer_depsets)
 
     # Dependency compile references. A library that names this assembly in internals_visible_to gives it the
     # reference assembly with internals in place of the public one every other dependent compiles against.
@@ -439,12 +432,14 @@ implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
     transitive_inputs = [toolchain.ref_pack, analyzers_depset] + transitive_compile_depsets + aspnet_depsets
 
     # Bazel keys a persistent worker on its tools, so a changed CscWorker.dll starts a new worker.
-    csc_worker = getattr(toolchain, "csc_worker", None)
-    worker_tools = getattr(toolchain, "csc_worker_files", None) or depset()
-
-    # Without the worker files, a plain dotnet run of csc.dll still needs the runtime next to dotnet.
-    if not getattr(toolchain, "csc_worker_files", None) and getattr(toolchain, "dotnet_runtime_files", None):
-        transitive_inputs.append(toolchain.dotnet_runtime_files)
+    worker_tools = toolchain.csc_worker_files
+    compiler_executable = toolchain.dotnet_muxer
+    compiler_prefix = ["exec", toolchain.csc_worker.path, "--roslyn-dir=" + toolchain.csc_dll.dirname, "--persistent_worker"]
+    execution_requirements = {
+        "requires-worker-protocol": "proto",
+        # CscWorker handles one request at a time, so Bazel runs one worker per concurrent compile.
+        "supports-workers": "1",
+    }
 
     compile_args = ctx.actions.args()
     compile_args.use_param_file("@%s", use_always = True)
@@ -457,19 +452,6 @@ implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
     compile_args.add_all(args)
     compile_args.add_all(src_dirs, map_each = _slash_path)
     compile_args.add(assembly_info_file.path.replace("\\", "/"))
-
-    if csc_worker:
-        compiler_executable = csc_worker
-        compiler_prefix = ["--persistent_worker"]
-        execution_requirements = {
-            "requires-worker-protocol": "proto",
-            # CscWorker handles one request at a time, so Bazel runs one worker per concurrent compile.
-            "supports-workers": "1",
-        }
-    else:
-        compiler_executable = toolchain.dotnet_muxer
-        compiler_prefix = [toolchain.csc_dll.path.replace("\\", "/")]
-        execution_requirements = {}
     compile_env = dict(toolchain.dotnet_env) if hasattr(toolchain, "dotnet_env") and toolchain.dotnet_env else dict(SEALED_DOTNET_ENV)
     compile_env["DOTNET_ROOT"] = toolchain.dotnet_muxer.dirname
     is_win = "win" in toolchain.host_rid
