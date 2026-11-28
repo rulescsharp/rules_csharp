@@ -173,6 +173,7 @@ def _sdk_exec_impl(repository_ctx):
 
     is_windows = "win" in rid
     dotnet_bin = "dotnet.exe" if is_windows else "dotnet"
+    apphost_name = "apphost.exe" if is_windows else "apphost"
 
     csc_candidates = []
     sdk_dir = repository_ctx.path("sdk")
@@ -265,95 +266,6 @@ filegroup(
 )
 
 filegroup(
-    name = "sdk_files",
-    srcs = glob(["**/*"]),
-)
-""".format(
-        cpu = PLATFORMS[repository_ctx.attr.platform]["cpu"],
-        dotnet_bin = dotnet_bin,
-        os = PLATFORMS[repository_ctx.attr.platform]["os"],
-    )
-
-    repository_ctx.file("BUILD.bazel", build_content)
-
-sdk_exec = repository_rule(
-    doc = "Downloads and extracts host .NET SDK binaries.",
-    implementation = _sdk_exec_impl,
-    attrs = {
-        "archive_ext": attr.string(
-            default = "tar.gz",
-            doc = "Archive file extension string.",
-        ),
-        "auth_patterns": attr.string_dict(
-            doc = "Host to authentication pattern mappings.",
-        ),
-        "dotnet_version": attr.string(
-            doc = ".NET SDK version string.",
-            mandatory = True,
-        ),
-        "integrity": attr.string(
-            doc = "Expected Subresource Integrity hash string.",
-        ),
-        "netrc": attr.label(
-            doc = "Authentication netrc configuration file label.",
-        ),
-        "platform": attr.string(
-            doc = "Platform moniker string.",
-            mandatory = True,
-        ),
-        "rid": attr.string(
-            doc = "Runtime identifier string.",
-            mandatory = True,
-        ),
-        "sha256": attr.string(
-            doc = "Expected SHA-256 integrity hash string.",
-        ),
-        "urls": attr.string_list(
-            doc = "Ordered candidate download URL list.",
-        ),
-    },
-)
-
-def _runtime_pack_impl(repository_ctx):
-    version = repository_ctx.attr.dotnet_version
-    rid = repository_ctx.attr.rid
-    ext = repository_ctx.attr.archive_ext
-    archive = "dotnet-sdk-{}-{}.{}".format(version, rid, ext)
-
-    urls = list(repository_ctx.attr.urls)
-    if not urls:
-        urls = ["https://dotnetcli.azureedge.net/dotnet/Sdk/{}/{}".format(version, archive)]
-
-    auth = _resolve_netrc_auth(repository_ctx, urls)
-    type_ext = "zip" if ext == "zip" else "tar.gz"
-
-    integrity = repository_ctx.attr.integrity if hasattr(repository_ctx.attr, "integrity") and repository_ctx.attr.integrity else ""
-    sha256 = repository_ctx.attr.sha256 if hasattr(repository_ctx.attr, "sha256") and repository_ctx.attr.sha256 else ""
-
-    if not integrity and not sha256:
-        integrity = DOTNET_ARTIFACTS.get(version, {}).get(rid, "")
-
-    if not integrity and not sha256:
-        fail("No checksum for {}. Add it to sdk_checksums on the csharp.toolchain tag.".format(archive))
-
-    download_kwargs = {
-        "auth": auth,
-        "type": type_ext,
-        "url": urls,
-    }
-    if integrity:
-        download_kwargs["integrity"] = integrity
-    elif sha256:
-        download_kwargs["sha256"] = sha256
-
-    repository_ctx.download_and_extract(**download_kwargs)
-
-    is_windows = "win" in rid
-    apphost_name = "apphost.exe" if is_windows else "apphost"
-
-    build_content = """package(default_visibility = ["//visibility:public"])
-
-filegroup(
     name = "ref_pack",
     srcs = glob(["packs/Microsoft.NETCore.App.Ref/*/ref/*/*.dll"]),
 )
@@ -400,16 +312,22 @@ filegroup(
 )
 
 filegroup(
-    name = "all_files",
+    name = "sdk_files",
     srcs = glob(["**/*"]),
 )
-""".format(apphost_name = apphost_name, rid = rid)
+""".format(
+        apphost_name = apphost_name,
+        cpu = PLATFORMS[repository_ctx.attr.platform]["cpu"],
+        dotnet_bin = dotnet_bin,
+        os = PLATFORMS[repository_ctx.attr.platform]["os"],
+        rid = rid,
+    )
 
     repository_ctx.file("BUILD.bazel", build_content)
 
-runtime_pack = repository_rule(
-    doc = "Downloads and extracts target platform reference and runtime packs.",
-    implementation = _runtime_pack_impl,
+sdk_exec = repository_rule(
+    doc = "Downloads and extracts a .NET SDK, which provides both the build tools and the packs for its platform.",
+    implementation = _sdk_exec_impl,
     attrs = {
         "archive_ext": attr.string(
             default = "tar.gz",
@@ -485,12 +403,12 @@ def _csharp_toolchains_hub_impl(repository_ctx):
     csc_worker = "@dotnet_sdk_{v_slug}_{exec_p}//:csc_worker",
     csc_worker_files = ["@dotnet_sdk_{v_slug}_{exec_p}//:csc_worker_files"],
     dotnet_runtime_files = ["@dotnet_sdk_{v_slug}_{exec_p}//:dotnet_runtime_files"],
-    ref_pack = ["@csharp_pack_{v_slug}_{target_p}//:ref_pack"],
-    ref_pack_analyzers = ["@csharp_pack_{v_slug}_{target_p}//:ref_pack_analyzers"],
-    aspnetcore_ref_pack = ["@csharp_pack_{v_slug}_{target_p}//:aspnetcore_ref_pack"],
-    aspnetcore_ref_pack_analyzers = ["@csharp_pack_{v_slug}_{target_p}//:aspnetcore_ref_pack_analyzers"],
-    host_pack = "@csharp_pack_{newest_slug}_{target_p}//:host_pack",
-    runtime_pack = ["@csharp_pack_{v_slug}_{target_p}//:runtime_pack"],
+    ref_pack = ["@dotnet_sdk_{v_slug}_{target_p}//:ref_pack"],
+    ref_pack_analyzers = ["@dotnet_sdk_{v_slug}_{target_p}//:ref_pack_analyzers"],
+    aspnetcore_ref_pack = ["@dotnet_sdk_{v_slug}_{target_p}//:aspnetcore_ref_pack"],
+    aspnetcore_ref_pack_analyzers = ["@dotnet_sdk_{v_slug}_{target_p}//:aspnetcore_ref_pack_analyzers"],
+    host_pack = "@dotnet_sdk_{newest_slug}_{target_p}//:host_pack",
+    runtime_pack = ["@dotnet_sdk_{v_slug}_{target_p}//:runtime_pack"],
     target_framework = "{tfm}",
     target_rid = "{target_rid}",
     host_rid = "{host_rid}",
