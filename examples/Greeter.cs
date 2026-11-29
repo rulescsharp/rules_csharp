@@ -10,6 +10,9 @@ public static class Greeter
         {
             return "Hello!";
         }
-        return $"Hello, {name}!";
+        return Greet("Hello", name);
     }
+
+    /// <summary>Greets <paramref name="name"/> with <paramref name="greeting"/>.</summary>
+    public static string Greet(string greeting, string name) => $"{greeting}, {name}!";
 }
