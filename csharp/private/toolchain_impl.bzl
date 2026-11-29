@@ -25,9 +25,7 @@ def _csharp_toolchain_impl(ctx):
     if ctx.attr.aspnetcore_ref_pack:
         aspnet_files = ctx.files.aspnetcore_ref_pack
 
-    worker_files = []
-    if hasattr(ctx.attr, "csc_worker_files") and ctx.attr.csc_worker_files:
-        worker_files = ctx.files.csc_worker_files
+    worker_files = ctx.files.csc_worker_files + ctx.files.csc_worker + ctx.attr.csc_worker[DefaultInfo].default_runfiles.files.to_list()
 
     runtime_files = []
     if ctx.attr.runtime_pack:
@@ -37,7 +35,7 @@ def _csharp_toolchain_impl(ctx):
         aspnetcore_ref_pack = depset(aspnet_files),
         aspnetcore_ref_pack_analyzers = depset(ctx.files.aspnetcore_ref_pack_analyzers),
         csc_dll = ctx.file.csc_dll,
-        csc_worker = ctx.executable.csc_worker if ctx.attr.csc_worker else None,
+        csc_worker = ctx.file.csc_worker,
         csc_worker_files = depset(worker_files),
         dotnet_env = dict(SEALED_DOTNET_ENV),
         dotnet_muxer = ctx.file.dotnet_muxer,
@@ -83,10 +81,10 @@ csharp_toolchain = rule(
             mandatory = True,
         ),
         "csc_worker": attr.label(
-            allow_single_file = True,
+            allow_single_file = [".dll"],
             cfg = "exec",
-            doc = "Host executable file for the persistent compile worker.",
-            executable = True,
+            doc = "CscWorker.dll, which dotnet runs as the persistent compile worker.",
+            mandatory = True,
         ),
         "csc_worker_files": attr.label_list(
             allow_files = True,

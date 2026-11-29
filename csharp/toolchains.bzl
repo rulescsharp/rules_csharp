@@ -109,17 +109,6 @@ def _resolve_netrc_auth(repository_ctx, urls):
     auth_patterns = repository_ctx.attr.auth_patterns if hasattr(repository_ctx.attr, "auth_patterns") else {}
     return use_netrc(netrc_data, urls, auth_patterns)
 
-def _host_rid(repository_ctx):
-    name = repository_ctx.os.name.lower()
-    if name.startswith("mac") or name.startswith("darwin"):
-        os = "osx"
-    elif name.startswith("windows"):
-        os = "win"
-    else:
-        os = "linux"
-    cpu = "arm64" if repository_ctx.os.arch.lower() in ("aarch64", "arm64") else "x64"
-    return os + "-" + cpu
-
 def _sdk_exec_impl(repository_ctx):
     version = repository_ctx.attr.dotnet_version
     rid = repository_ctx.attr.rid
@@ -156,28 +145,6 @@ def _sdk_exec_impl(repository_ctx):
 
     is_windows = "win" in rid
     dotnet_bin = "dotnet.exe" if is_windows else "dotnet"
-    worker_name = "CscWorker.bat" if is_windows else "CscWorker"
-
-    # Keep CscWorker.dll byte-identical across output bases so CSharpCompile
-    # actions share the remote and disk cache. Absolute -r: paths and an
-    # absolute source path embed the output base into the DLL (PE timestamp
-    # and MVID) even with matching sources.
-    # https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/compiler-options/advanced#deterministic
-    worker_src = repository_ctx.path(Label("//csharp/private/tools:CscWorker.cs"))
-
-    # Refetch when CscWorker.cs changes, such as on a rules_csharp upgrade.
-    repository_ctx.watch(worker_src)
-    repository_ctx.symlink(worker_src, "CscWorker.cs")
-    repository_ctx.file("CscWorker.runtimeconfig.json", """{
-  "runtimeOptions": {
-    "tfm": "net8.0",
-    "rollForward": "LatestMajor",
-    "framework": {
-      "name": "Microsoft.NETCore.App",
-      "version": "8.0.0"
-    }
-  }
-}""")
 
     csc_candidates = []
     sdk_dir = repository_ctx.path("sdk")
@@ -187,127 +154,33 @@ def _sdk_exec_impl(repository_ctx):
             if cand.exists:
                 csc_candidates.append(cand)
 
-    ref_dlls = []
-    packs_dir = repository_ctx.path("packs/Microsoft.NETCore.App.Ref")
-    if packs_dir.exists:
-        for v_dir in packs_dir.readdir():
-            ref_sub = v_dir.get_child("ref")
-            if ref_sub.exists:
-                for tfm_dir in ref_sub.readdir():
-                    for f in tfm_dir.readdir():
-                        if f.basename.endswith(".dll"):
-                            # Repo-relative so the argv (and thus the DLL) does
-                            # not depend on the absolute output path.
-                            rel = "packs/Microsoft.NETCore.App.Ref/{}/{}/{}/{}".format(
-                                v_dir.basename,
-                                "ref",
-                                tfm_dir.basename,
-                                f.basename,
-                            )
-                            ref_dlls.append("-r:" + rel)
-
     if not csc_candidates:
         fail("No sdk/*/Roslyn/bincore/csc.dll in the .NET SDK archive " + archive)
-    csc_path = str(csc_candidates[0])
 
-    # The host can only run its own dotnet, so only the host's SDK builds CscWorker.dll. An exec platform
-    # with another OS or CPU runs remotely, where there is no local worker, and the toolchain hub gives it
-    # no csc_worker. Its wrapper still exists for the exported label and runs csc.dll directly.
-    is_host = rid == _host_rid(repository_ctx)
-    if is_host:
-        if not ref_dlls:
-            fail("No packs/Microsoft.NETCore.App.Ref/*/ref/*/*.dll in the .NET SDK archive " + archive)
-        dotnet_path = str(repository_ctx.path(dotnet_bin))
-        compile_cmd = [
-            dotnet_path,
-            "exec",
-            csc_path,
-            "-target:exe",
-            "-out:CscWorker.dll",
-            "-noconfig",
-            "-nostdlib+",
-            "-deterministic+",
-        ] + ref_dlls + ["CscWorker.cs"]
-        # cwd is the repository root, so relative -r: and CscWorker.cs resolve.
-        result = repository_ctx.execute(compile_cmd)
-        if result.return_code != 0:
-            fail("Compiling CscWorker.cs failed with exit code {}:\n{}{}".format(result.return_code, result.stdout, result.stderr))
-    csc_rel = "sdk/{}/Roslyn/bincore/csc.dll".format(csc_candidates[0].dirname.dirname.dirname.basename)
+    build_content = """load("@rules_csharp//csharp/private:csc_worker.bzl", "csc_worker")
 
-    if is_host:
-        bat_run = '"%SCRIPT_DIR%dotnet.exe" exec "%SCRIPT_DIR%CscWorker.dll" %*'
-        sh_run = 'exec "$SCRIPT_DIR/dotnet" exec "$SCRIPT_DIR/CscWorker.dll" "$@"'
-    else:
-        bat_run = """set ARGS=
-:loop
-if "%~1"=="" goto :run
-if not "%~1"=="--persistent_worker" set ARGS=%ARGS% "%~1"
-shift
-goto :loop
-:run
-"%SCRIPT_DIR%dotnet.exe" exec "%SCRIPT_DIR%{csc}" %ARGS%""".replace("{csc}", csc_rel.replace("/", "\\"))
-        sh_run = """ARGS=()
-for arg in "$@"; do
-    [ "$arg" = "--persistent_worker" ] || ARGS+=("$arg")
-done
-exec "$SCRIPT_DIR/dotnet" exec "$SCRIPT_DIR/{csc}" "${ARGS[@]}\"""".replace("{csc}", csc_rel)
+package(default_visibility = ["//visibility:public"])
 
-    if is_windows:
-        repository_ctx.file(
-            worker_name,
-            content = """@echo off
-setlocal
-set SCRIPT_DIR=%~dp0
-set DOTNET_ROOT=%SCRIPT_DIR%
-set DOTNET_MULTILEVEL_LOOKUP=0
-set DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1
-set DOTNET_CLI_TELEMETRY_OPTOUT=1
-set DOTNET_NOLOGO=1
-set VBCSCOMPILER_TTL=0
-set MSBUILDDISABLENODEREUSE=1
-set DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
-{run}
-exit /b %ERRORLEVEL%
-""".replace("{run}", bat_run),
-            executable = True,
-        )
-    else:
-        repository_ctx.file(
-            worker_name,
-            content = """#!/usr/bin/env bash
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-export DOTNET_ROOT="$SCRIPT_DIR"
-export DOTNET_MULTILEVEL_LOOKUP=0
-export DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1
-export DOTNET_CLI_TELEMETRY_OPTOUT=1
-export DOTNET_NOLOGO=1
-export VBCSCOMPILER_TTL=0
-export MSBUILDDISABLENODEREUSE=1
-export DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
-{run}
-""".replace("{run}", sh_run),
-            executable = True,
-        )
-
-    build_content = """package(default_visibility = ["//visibility:public"])
-
-exports_files(["{dotnet_bin}", "{worker_name}", "CscWorker.dll", "CscWorker.runtimeconfig.json"])
+exports_files(["{dotnet_bin}"])
 
 filegroup(
     name = "dotnet_muxer",
     srcs = ["{dotnet_bin}"],
 )
 
-filegroup(
+# Built by this SDK's csc on this SDK's platform, so an executor of any OS and CPU gets the same worker.
+csc_worker(
     name = "csc_worker",
-    srcs = ["{worker_name}"],
+    compiler_files = [":csc_worker_files"],
+    csc_dll = ":csc_dll",
+    dotnet = "{dotnet_bin}",
+    exec_compatible_with = ["{os}", "{cpu}"],
+    refs = glob(["packs/Microsoft.NETCore.App.Ref/*/ref/*/*.dll"]),
 )
 
 filegroup(
     name = "csc_worker_files",
     srcs = glob([
-        "CscWorker.dll",
-        "CscWorker.runtimeconfig.json",
         "{dotnet_bin}",
         "host/**",
         "shared/**",
@@ -357,7 +230,11 @@ filegroup(
     name = "sdk_files",
     srcs = glob(["**/*"]),
 )
-""".format(dotnet_bin = dotnet_bin, worker_name = worker_name)
+""".format(
+        cpu = PLATFORMS[repository_ctx.attr.platform]["cpu"],
+        dotnet_bin = dotnet_bin,
+        os = PLATFORMS[repository_ctx.attr.platform]["os"],
+    )
 
     repository_ctx.file("BUILD.bazel", build_content)
 
@@ -546,7 +423,6 @@ def _csharp_toolchains_hub_impl(repository_ctx):
     if int(newest.split(".")[0]) < 9:
         fail("csharp.toolchain dotnet_versions needs an SDK of .NET 9 or later, whose apphost csharp_binary stamps for every target_framework. Got: {}.".format(", ".join(versions)))
     newest_slug = newest.replace(".", "_")
-    host_rid = _host_rid(repository_ctx)
     for tfm in [""] + [version_to_tfm(v) for v in versions]:
         lines.append("""config_setting(
     name = "target_framework_{name}",
@@ -560,15 +436,6 @@ def _csharp_toolchains_hub_impl(repository_ctx):
         target_settings = [tfm] + (["default"] if version == default else [])
 
         for exec_p, exec_info in PLATFORMS.items():
-            worker_name = "CscWorker.bat" if "win" in exec_info["rid"] else "CscWorker"
-            # Only the host's SDK repo builds CscWorker.dll. Other exec platforms compile with csc.dll directly,
-            # which still needs the dotnet runtime from csc_worker_files.
-            worker_attr = """
-    csc_worker = "@dotnet_sdk_{v_slug}_{exec_p}//:{worker_name}",""".format(
-                exec_p = exec_p,
-                v_slug = v_slug,
-                worker_name = worker_name,
-            ) if exec_info["rid"] == host_rid else ""
             for target_p, target_info in PLATFORMS.items():
                 impl_name = "csharp_toolchain_{}_{}_{}".format(v_slug, exec_p, target_p)
                 tc_name = "toolchain_{}_{}_{}".format(v_slug, exec_p, target_p)
@@ -576,7 +443,8 @@ def _csharp_toolchains_hub_impl(repository_ctx):
                 lines.append("""csharp_toolchain(
     name = "{impl_name}",
     dotnet_muxer = "@dotnet_sdk_{v_slug}_{exec_p}//:dotnet_muxer",
-    csc_dll = "@dotnet_sdk_{v_slug}_{exec_p}//:csc_dll",{worker_attr}
+    csc_dll = "@dotnet_sdk_{v_slug}_{exec_p}//:csc_dll",
+    csc_worker = "@dotnet_sdk_{v_slug}_{exec_p}//:csc_worker",
     csc_worker_files = ["@dotnet_sdk_{v_slug}_{exec_p}//:csc_worker_files"],
     dotnet_runtime_files = ["@dotnet_sdk_{v_slug}_{exec_p}//:dotnet_runtime_files"],
     ref_pack = ["@csharp_pack_{v_slug}_{target_p}//:ref_pack"],
@@ -600,7 +468,6 @@ def _csharp_toolchains_hub_impl(repository_ctx):
                     target_rid = target_info["rid"],
                     tfm = tfm,
                     v_slug = v_slug,
-                    worker_attr = worker_attr,
                 ))
 
                 for setting in target_settings:

@@ -1,4 +1,3 @@
-load("@bazel_skylib//rules:common_settings.bzl", "bool_flag")
 load("//csharp:defs.bzl", "csharp_binary", "csharp_grpc_library", "csharp_import", "csharp_library", "csharp_proto_library", "csharp_test")
 load(
     ":action_graph_tests.bzl",
@@ -29,7 +28,6 @@ load(
     "web_sdk_action_test",
     "worker_sdk_action_test",
 )
-load(":workerless_toolchain.bzl", "workerless_csharp_toolchain", "workerless_package_generator_action_test")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -539,36 +537,4 @@ csharp_library(
 pack_analyzers_first_action_test(
     name = "pack_analyzers_first_action_test",
     target_under_test = ":aspnetcore_logging_package_lib",
-)
-
-bool_flag(
-    name = "workerless",
-    build_setting_default = False,
-)
-
-config_setting(
-    name = "workerless_on",
-    flag_values = {":workerless": "true"},
-)
-
-workerless_csharp_toolchain(name = "workerless_csharp_toolchain")
-
-toolchain(
-    name = "workerless_toolchain",
-    target_settings = [":workerless_on"],
-    toolchain = ":workerless_csharp_toolchain",
-    toolchain_type = "//csharp:toolchain_type",
-)
-
-csharp_library(
-    name = "net8_aspnetcore_logging_package_lib",
-    srcs = ["LibA.cs"],
-    framework_references = ["Microsoft.AspNetCore.App"],
-    target_framework = "net8.0",
-    deps = ["@nuget//:Microsoft.Extensions.Logging.Abstractions"],
-)
-
-workerless_package_generator_action_test(
-    name = "workerless_package_generator_action_test",
-    target_under_test = ":net8_aspnetcore_logging_package_lib",
 )

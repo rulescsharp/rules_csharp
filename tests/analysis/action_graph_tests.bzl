@@ -186,11 +186,11 @@ def _csc_worker_action_test_impl(ctx):
     asserts.equals(env, 1, len(compile_actions))
     compile_action = compile_actions[0]
 
-    argv0 = compile_action.argv[0]
+    argv = compile_action.argv
     asserts.true(
         env,
-        argv0.endswith("/CscWorker") or argv0.endswith("/CscWorker.bat"),
-        "Expected action.argv[0] to end with CscWorker or, on Windows, CscWorker.bat, got: %s" % argv0,
+        argv[1] == "exec" and argv[2].endswith("/csc_worker/CscWorker.dll"),
+        "Expected dotnet exec of the built CscWorker.dll, got: %s" % argv,
     )
     asserts.true(
         env,
