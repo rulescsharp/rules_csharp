@@ -54,22 +54,26 @@ def _has_files(path):
             return True
     return False
 
-def _has_dlls_iterative(path):
-    if not path.exists:
-        return False
-    if not path.is_dir:
-        return path.basename.lower().endswith(".dll")
-    stack = [path]
-    for _ in range(100):
+def _cs_analyzer_files(path, rel):
+    """Returns the dlls under path that restore passes a C# project, the way the SDK's IsApplicableAnalyzer does.
+
+    That skips resource dlls and anything in a vb folder that is not also in a cs folder.
+    """
+    files = []
+    stack = [(path, rel)]
+    for _ in range(10000):
         if not stack:
             break
-        curr = stack.pop()
+        curr, curr_rel = stack.pop()
         for child in curr.readdir():
-            if not child.is_dir and child.basename.lower().endswith(".dll"):
-                return True
+            child_rel = curr_rel + "/" + child.basename
             if child.is_dir:
-                stack.append(child)
-    return False
+                stack.append((child, child_rel))
+                continue
+            name = child_rel.lower()
+            if name.endswith(".dll") and not name.endswith(".resources.dll") and ("/cs/" in name or "/vb/" not in name):
+                files.append(child_rel)
+    return sorted(files)
 
 def _find_best_tfm_dir(repository_ctx, base_rel, max_tfm = None):
     """Returns the folder under base_rel that restore picks for max_tfm, or the newest when max_tfm is None."""
@@ -100,12 +104,12 @@ def _highest_roslyn_dir(base_path, suffix):
             best = (version, child.basename)
     return best[1] if best else None
 
-def _find_analyzer_dir(repository_ctx):
-    """Returns the one folder of C# analyzer dlls NuGet passes to csc, like restore does.
+def _find_analyzers(repository_ctx):
+    """Returns the C# analyzer dlls NuGet passes to csc, like restore does, as a BUILD expression or None.
 
     Packages ship one copy of a generator per Roslyn version, in analyzers/dotnet/roslynX.Y/cs or
     analyzers/roslynX.Y/dotnet/cs. The compiler takes the highest, and culture subfolders hold only
-    resources.
+    resources. Packages without either layout get every C# dll under analyzers.
     """
     analyzers_path = repository_ctx.path("analyzers")
     if not analyzers_path.exists or not analyzers_path.is_dir:
@@ -115,22 +119,22 @@ def _find_analyzer_dir(repository_ctx):
     if dotnet_path.exists and dotnet_path.is_dir:
         roslyn = _highest_roslyn_dir(dotnet_path, ["cs"])
         if roslyn:
-            return "analyzers/dotnet/" + roslyn + "/cs"
+            return _analyzer_glob(["analyzers/dotnet/" + roslyn + "/cs"])
         if _has_dlls(dotnet_path.get_child("cs")):
-            return "analyzers/dotnet/cs"
+            # dlls directly in analyzers/dotnet apply to every language, like the shared
+            # Microsoft.CodeAnalysis.NetAnalyzers.dll next to analyzers/dotnet/cs.
+            return _analyzer_glob(["analyzers/dotnet", "analyzers/dotnet/cs"])
 
     roslyn = _highest_roslyn_dir(analyzers_path, ["dotnet", "cs"])
     if roslyn:
-        return "analyzers/" + roslyn + "/dotnet/cs"
+        return _analyzer_glob(["analyzers/" + roslyn + "/dotnet/cs"])
 
     for child in analyzers_path.readdir():
         if child.is_dir and _has_dlls(child.get_child("dotnet").get_child("cs")):
-            return "analyzers/" + child.basename + "/dotnet/cs"
+            return _analyzer_glob(["analyzers/" + child.basename + "/dotnet/cs"])
 
-    if _has_dlls_iterative(analyzers_path):
-        return "analyzers"
-
-    return None
+    files = _cs_analyzer_files(analyzers_path, "analyzers")
+    return repr(files) if files else None
 
 def _compile_dir(repository_ctx, tfm):
     return _find_best_tfm_dir(repository_ctx, "ref", tfm) or _find_best_tfm_dir(repository_ctx, "lib", tfm)
@@ -148,6 +152,10 @@ def _rid_runtime_dir(repository_ctx, rid, tfm):
 
 def _glob(d):
     return 'glob(["{}/*.dll"])'.format(d) if d else "[]"
+
+def _analyzer_glob(dirs):
+    """A glob of the analyzer dlls in dirs. The cs folder of a package with localized resources can also be Czech."""
+    return 'glob({}, exclude = ["**/*.resources.dll"], allow_empty = True)'.format(repr(["{}/*.dll".format(d) for d in dirs]))
 
 def _select(cases, default, prune = True):
     """Returns default, or a select() over cases when any differs from it.
@@ -374,9 +382,9 @@ def _nuget_package_repo_impl(repository_ctx):
                 break
 
     # Analyzers, unless the package's targets leave them out by default
-    analyzer_dir = _find_analyzer_dir(repository_ctx)
-    if analyzer_dir and any([_removes_own_analyzers(repository_ctx.read(f), pkg_id) for f in _targets_files(repository_ctx)]):
-        analyzer_dir = None
+    analyzer_dlls = _find_analyzers(repository_ctx)
+    if analyzer_dlls and any([_removes_own_analyzers(repository_ctx.read(f), pkg_id) for f in _targets_files(repository_ctx)]):
+        analyzer_dlls = None
 
     # InterceptorsNamespaces the package's targets always set, which dotnet build passes to csc as a feature.
     interceptors_namespaces = []
@@ -397,17 +405,25 @@ def _nuget_package_repo_impl(repository_ctx):
     # Build file generation
     lines = [
         '"""Generated BUILD.bazel for NuGet package: {}"""'.format(pkg_id),
-        'load("@rules_csharp//csharp:defs.bzl", "csharp_import", "csharp_analyzer_library")',
+        'load("@rules_csharp//csharp:defs.bzl", "csharp_import", "csharp_analyzer_import", "csharp_analyzer_library")',
         'package(default_visibility = ["//visibility:public"])',
         '',
     ]
 
-    has_analyzers = bool(analyzer_dir)
+    has_analyzers = bool(analyzer_dlls)
     if has_analyzers:
-        lines.append('csharp_analyzer_library(')
-        lines.append('    name = "analyzers",')
-        pattern = "analyzers/**/*.dll" if analyzer_dir == "analyzers" else analyzer_dir + "/*.dll"
-        lines.append('    dlls = glob(["{}"]),'.format(pattern))
+        # Microsoft.CodeAnalysis.NetAnalyzers ships an AnalysisLevel config per version in buildTransitive/config,
+        # and its targets pass the one for the project's AnalysisLevel. Other analyzer packages, such as
+        # Microsoft.CodeAnalysis.Analyzers, ship configs there too, which dotnet build leaves alone.
+        if pkg_id.lower() == "microsoft.codeanalysis.netanalyzers" and _has_files(repository_ctx.path("buildTransitive/config")):
+            lines.append('csharp_analyzer_import(')
+            lines.append('    name = "analyzers",')
+            lines.append("    analyzers = {},".format(analyzer_dlls))
+            lines.append('    analysis_level_configs = glob(["buildTransitive/config/analysislevel_*_default.globalconfig"], allow_empty = True),')
+        else:
+            lines.append('csharp_analyzer_library(')
+            lines.append('    name = "analyzers",')
+            lines.append("    dlls = {},".format(analyzer_dlls))
         lines.append(')')
         lines.append('')
 

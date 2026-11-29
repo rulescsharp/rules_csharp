@@ -22,7 +22,7 @@ CSharpInfo = provider(
 CSharpAnalyzerInfo = provider(
     doc = "Propagates Roslyn analyzer and source generator assembly files.",
     fields = {
-        "analyzers": "Depset of Roslyn analyzer and generator assembly Files.",
+        "analyzers": "Depset of Roslyn analyzer and generator assembly Files, plus the AnalysisLevel `.globalconfig` Files of the Microsoft.CodeAnalysis.NetAnalyzers package.",
     },
 )
 
@@ -39,6 +39,8 @@ CSharpToolchainInfo = provider(
         "dotnet_runtime_files": "Depset of the dotnet driver and the runtime files it needs to run an app.",
         "host_pack": "Binary template File for target platform application host.",
         "host_rid": "Host runtime identifier string.",
+        "analysis_level_configs": "Dictionary from file name to the SDK's analysislevel_<N>_default.globalconfig Files.",
+        "net_analyzers": "Depset of the SDK's CA analyzer Files that compiles pass by default, like dotnet build.",
         "ref_pack": "Depset of reference assembly Files for target framework.",
         "ref_pack_analyzers": "Depset of source generator and analyzer Files from the target framework's targeting pack.",
         "runtime_pack": "Depset of runtime assembly Files for target platform.",

@@ -45,8 +45,8 @@ one of them is built from sources."""
 EDITORCONFIG_FILES_DOC = """`.editorconfig` and global analyzer config files passed to the compiler with \
 `-analyzerconfig`, the same as MSBuild `EditorConfigFiles` items. Sections such as `[*.cs]` match source paths \
 under the directory of the file, so keep a `.editorconfig` next to or above the sources it covers. Severity settings \
-such as `dotnet_diagnostic.CS8618.severity = none` apply to compiler warnings. CA and IDE rules come from analyzers, so \
-they take effect only when the analyzer package is in `plugins` or `deps`."""
+such as `dotnet_diagnostic.CS8618.severity = none` apply to compiler warnings and to the SDK's CA analyzers, which every \
+target runs like dotnet build. Other analyzer rules take effect only when their package is in `plugins` or `deps`."""
 
 ADDITIONAL_COMPILER_OPTIONS_DOC = """Extra `csc` tokens appended after the rule's own flags, the same as MSBuild \
 `AdditionalOptions`. Each entry is one token such as `-checked+` or `-highentropyva-`. Prefer the dedicated attributes \
@@ -60,6 +60,13 @@ GENERATE_DOCUMENTATION_FILE_DOC = """Writes the `///` comments to `<assembly>.xm
 `GenerateDocumentationFile`. IDEs read that file to show the docs for anyone who references the assembly. Like \
 MSBuild, the compiler then warns with CS1591 for each public member that has no `///` comment, which fails the build \
 under `warn_as_error` unless `nowarn` lists it."""
+
+WARNING_LEVEL_DOC = """Compiler warning level, the same as MSBuild `WarningLevel`. The default `-1` uses the major \
+version of the target framework like dotnet build, so `net10.0` compiles with `-warn:10` and reports the \
+[warning waves](https://learn.microsoft.com/dotnet/csharp/language-reference/compiler-messages/warning-waves) \
+up to .NET 10. Set `4` to report only the warnings from before warning waves. That drops only the newer CS \
+warning waves. The SDK's CA rules still run, and each one is silenced with \
+`dotnet_diagnostic.<id>.severity = none` in `editorconfig_files`."""
 
 DEFINES_DOC = """Preprocessor symbols to define during compilation, the same as MSBuild `DefineConstants`. Every \
 compilation mode except `-c opt` also defines `DEBUG` and `TRACE`, like the MSBuild Debug configuration. `-c opt` \
@@ -210,8 +217,6 @@ def _compile_impl(ctx, is_analyzer = False, extra_srcs = [], out_dir = ""):
     # Language and diagnostic invariant flags
     langversion = getattr(ctx.attr, "langversion", "latest")
     args.append("-langversion:" + langversion)
-    warning_level = getattr(ctx.attr, "warning_level", 4)
-    args.append("-warn:" + str(warning_level))
     # MSBuild always turns off these assembly version unification warnings.
     args.append("-nowarn:1701,1702")
     if getattr(ctx.attr, "warn_as_error", False):
@@ -235,6 +240,11 @@ def _compile_impl(ctx, is_analyzer = False, extra_srcs = [], out_dir = ""):
         ["NET%d_0_OR_GREATER" % v for v in range(5, major + 1)] +
         ["NETCOREAPP%s_OR_GREATER" % v for v in ["1_0", "1_1", "2_0", "2_1", "2_2", "3_0", "3_1"]],
     ))
+
+    # dotnet build sets WarningLevel to the target framework major version, so net10.0 gets every
+    # warning wave through .NET 10.
+    warning_level = getattr(ctx.attr, "warning_level", -1)
+    args.append("-warn:%d" % (major if warning_level < 0 else warning_level))
 
     for d in getattr(ctx.attr, "defines", []):
         args.append("-define:" + d)
@@ -309,9 +319,39 @@ def _compile_impl(ctx, is_analyzer = False, extra_srcs = [], out_dir = ""):
     for ref in all_compile_refs:
         args.append("-reference:" + ref.path.replace("\\", "/"))
 
-    # Analyzers
-    for analyzer in analyzers_depset.to_list():
+    # Analyzers. dotnet build adds the SDK's CA analyzers and the AnalysisLevel config of the target framework,
+    # unless the Microsoft.CodeAnalysis.NetAnalyzers package already brings its own copy. A package that ships
+    # buildTransitive/config also turns the SDK's config off, and its targets add the config of that level from the
+    # package, or none when it lacks that level. A package without them, like 10.0.100, leaves the SDK's config on.
+    all_analyzers = analyzers_depset.to_list()
+    analyzers = [a for a in all_analyzers if a.extension != "globalconfig"]
+    analysis_level_configs = getattr(toolchain, "analysis_level_configs", None) or {}
+    net_analyzers = getattr(toolchain, "net_analyzers", None) or depset()
+    package_names = {a.basename: True for a in analyzers}
+    if "Microsoft.CodeAnalysis.NetAnalyzers.dll" in package_names or "Microsoft.CodeAnalysis.CSharp.NetAnalyzers.dll" in package_names:
+        # The SDK drops its copy of each analyzer dll the package supplies, matched by file name. The package keeps
+        # Microsoft.CodeAnalysis.NetAnalyzers.dll in analyzers/dotnet and the C# one in analyzers/dotnet/cs, so
+        # a package may bring only one of them.
+        net_analyzers = depset([a for a in net_analyzers.to_list() if a.basename not in package_names])
+        analysis_level_configs = {a.basename: a for a in all_analyzers if a.extension == "globalconfig"} or analysis_level_configs
+    analysis_level_config = analysis_level_configs.get("analysislevel_%d_default.globalconfig" % major)
+    for analyzer in net_analyzers.to_list() + analyzers:
         args.append("-analyzer:" + analyzer.path.replace("\\", "/"))
+    if analysis_level_config:
+        args.append("-analyzerconfig:" + analysis_level_config.path.replace("\\", "/"))
+
+    # The build properties dotnet build gives analyzers, such as the platforms CA1416 checks calls against.
+    global_configs = [analysis_level_config] if analysis_level_config else []
+    if analyzers or net_analyzers.to_list():
+        build_properties = ctx.actions.declare_file(ctx.label.name + ".GeneratedMSBuildEditorConfig.editorconfig")
+        ctx.actions.write(build_properties, """is_global = true
+build_property.TargetFramework = {tfm}
+build_property.TargetFrameworkIdentifier = .NETCoreApp
+build_property.TargetFrameworkVersion = v{version}
+build_property._SupportedPlatformList = Linux,macOS,Windows
+""".format(tfm = target_framework, version = framework_version))
+        args.append("-analyzerconfig:" + build_properties.path.replace("\\", "/"))
+        global_configs.append(build_properties)
 
     editorconfig_files = getattr(ctx.files, "editorconfig_files", [])
     for f in editorconfig_files:
@@ -428,8 +468,8 @@ implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
             args.append(s.path.replace("\\", "/"))
 
     # Inputs strictly limited to srcs, resources, toolchain ref_pack, analyzers, and transitive_compile_refs
-    direct_inputs = [toolchain.csc_dll] + shared_srcs + resource_files + editorconfig_files + internal_refs.values()
-    transitive_inputs = [toolchain.ref_pack, analyzers_depset] + transitive_compile_depsets + aspnet_depsets
+    direct_inputs = [toolchain.csc_dll] + shared_srcs + resource_files + editorconfig_files + internal_refs.values() + global_configs
+    transitive_inputs = [toolchain.ref_pack, net_analyzers, analyzers_depset] + transitive_compile_depsets + aspnet_depsets
 
     # Bazel keys a persistent worker on its tools, so a changed CscWorker.dll starts a new worker.
     worker_tools = toolchain.csc_worker_files
@@ -493,8 +533,8 @@ implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
         public_args.add_all(args)
         public_args.add_all(src_dirs, map_each = _slash_path)
 
-        # The compile action already reports every warning.
-        public_args.add_all(["-warn:0", "-warnaserror-"])
+        # The compile action already reports every warning and runs the analyzers. Generators still run.
+        public_args.add_all(["-warn:0", "-warnaserror-", "-skipanalyzers+"])
         public_args.add(public_info_file.path.replace("\\", "/"))
         ctx.actions.run(
             toolchain = Label("//csharp:toolchain_type"),
@@ -741,7 +781,7 @@ def _csharp_analyzer_library_impl(ctx):
 def _csharp_analyzer_import_impl(ctx):
     dlls = list(ctx.files.dlls) + list(ctx.files.analyzers)
     return [
-        CSharpAnalyzerInfo(analyzers = depset(dlls)),
+        CSharpAnalyzerInfo(analyzers = depset(dlls + ctx.files.analysis_level_configs)),
         DefaultInfo(files = depset(dlls)),
     ]
 
@@ -868,8 +908,8 @@ _COMMON_ATTRS = {
               "`nowarn` suppresses, and CS1701 and CS1702, never fail the build.",
     ),
     "warning_level": attr.int(
-        default = 4,
-        doc = "Compiler diagnostic severity level.",
+        default = -1,
+        doc = WARNING_LEVEL_DOC,
     ),
     "sdk": attr.string(
         default = "Microsoft.NET.Sdk",
@@ -985,6 +1025,11 @@ csharp_analyzer_import = rule(
     doc = "Imports precompiled Roslyn analyzer and source generator assemblies.",
     implementation = _csharp_analyzer_import_impl,
     attrs = {
+        "analysis_level_configs": attr.label_list(
+            allow_files = [".globalconfig"],
+            default = [],
+            doc = "The `analysislevel_<N>_default.globalconfig` files of the Microsoft.CodeAnalysis.NetAnalyzers package. A compile passes the one for its target framework, like the package's targets in dotnet build.",
+        ),
         "analyzers": attr.label_list(
             allow_files = [".dll"],
             default = [],

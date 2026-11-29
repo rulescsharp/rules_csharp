@@ -72,6 +72,12 @@ jobs:
           if bazel build //tests/integration/resx:typed_resx_lib $flags > typed.log 2>&1; then exit 1; fi
           grep "entry 'Logo' is not a string" typed.log
 
+      - name: Check the SDK's CA analyzers run
+        # dotnet build fails this library under TreatWarningsAsErrors, so the compile has to fail with the same rule.
+        run: |
+          if bazel build //tests/integration/net_analyzers:rethrow_lib > ca.log 2>&1; then exit 1; fi
+          grep 'error CA2200' ca.log
+
       - name: Analyze for an exec platform that is not the host
         # The SDK repo of a foreign exec platform has to fetch without running its dotnet on the host, and its
         # compile still runs CscWorker, built there by that platform's csc, with that platform's dotnet runtime.

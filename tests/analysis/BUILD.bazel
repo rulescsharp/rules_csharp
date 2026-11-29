@@ -1,4 +1,5 @@
-load("//csharp:defs.bzl", "csharp_binary", "csharp_grpc_library", "csharp_import", "csharp_library", "csharp_proto_library", "csharp_test")
+load("@bazel_skylib//rules:write_file.bzl", "write_file")
+load("//csharp:defs.bzl", "csharp_analyzer_import", "csharp_binary", "csharp_grpc_library", "csharp_import", "csharp_library", "csharp_proto_library", "csharp_test")
 load(
     ":action_graph_tests.bzl",
     "abi_refout_action_test",
@@ -16,13 +17,18 @@ load(
     "hermetic_sandbox_action_test",
     "interceptors_namespaces_action_test",
     "msbuild_parity_action_test",
+    "net_analyzers_real_package_action_test",
     "older_csharp_info",
     "older_csharp_info_dep_test",
     "opt_compilation_mode_action_test",
     "output_assembly_action_test",
     "pack_analyzers_first_action_test",
+    "package_analyzer_language_action_test",
     "proto_moved_test",
     "runtimeconfig_action_test",
+    "sdk_ca_analyzers_action_test",
+    "sdk_ca_analyzers_package_action_test",
+    "sdk_ca_analyzers_package_cs_only_action_test",
     "target_framework_action_test",
     "usings_action_test",
     "web_sdk_action_test",
@@ -457,6 +463,34 @@ target_framework_action_test(
     target_under_test = ":lib_a",
 )
 
+# Like dotnet build, the warning level follows the target framework unless warning_level sets it.
+compilation_mode_action_test(
+    name = "default_warning_level_action_test",
+    expected_flags = ["-warn:10"],
+    target_under_test = ":lib_a",
+    unexpected_flags = ["-warn:4"],
+)
+
+compilation_mode_action_test(
+    name = "net8_warning_level_action_test",
+    expected_flags = ["-warn:8"],
+    target_under_test = ":net8_lib",
+    unexpected_flags = ["-warn:4"],
+)
+
+csharp_library(
+    name = "warning_level_4_lib",
+    srcs = ["LibA.cs"],
+    warning_level = 4,
+)
+
+compilation_mode_action_test(
+    name = "explicit_warning_level_action_test",
+    expected_flags = ["-warn:4"],
+    target_under_test = ":warning_level_4_lib",
+    unexpected_flags = ["-warn:10"],
+)
+
 
 
 csharp_library(
@@ -537,4 +571,120 @@ csharp_library(
 pack_analyzers_first_action_test(
     name = "pack_analyzers_first_action_test",
     target_under_test = ":aspnetcore_logging_package_lib",
+)
+
+csharp_library(
+    name = "threading_analyzers_lib",
+    srcs = ["LibA.cs"],
+    deps = ["@nuget//:Microsoft.VisualStudio.Threading.Analyzers"],
+)
+
+package_analyzer_language_action_test(
+    name = "package_analyzer_language_action_test",
+    target_under_test = ":threading_analyzers_lib",
+)
+
+# dotnet build runs the SDK's CA analyzers on every project by default.
+sdk_ca_analyzers_action_test(
+    name = "sdk_ca_analyzers_action_test",
+    target_under_test = ":lib_a",
+)
+
+# A target that brings the Microsoft.CodeAnalysis.NetAnalyzers package drops the SDK copy, like dotnet build.
+write_file(
+    name = "net_analyzers_package_dll",
+    out = "net_analyzers_package/Microsoft.CodeAnalysis.NetAnalyzers.dll",
+    tags = ["manual"],
+)
+
+write_file(
+    name = "net_analyzers_package_cs_dll",
+    out = "net_analyzers_package/Microsoft.CodeAnalysis.CSharp.NetAnalyzers.dll",
+    tags = ["manual"],
+)
+
+[write_file(
+    name = "net_analyzers_package_config_%d" % level,
+    out = "net_analyzers_package/config/analysislevel_%d_default.globalconfig" % level,
+    content = ["is_global = true"],
+    tags = ["manual"],
+) for level in [9, 10]]
+
+csharp_analyzer_import(
+    name = "net_analyzers_package",
+    analysis_level_configs = [":net_analyzers_package_config_9", ":net_analyzers_package_config_10"],
+    analyzers = [":net_analyzers_package_dll", ":net_analyzers_package_cs_dll"],
+    tags = ["manual"],
+)
+
+csharp_library(
+    name = "lib_with_net_analyzers_package",
+    srcs = ["LibA.cs"],
+    plugins = [":net_analyzers_package"],
+    tags = ["manual"],
+)
+
+sdk_ca_analyzers_package_action_test(
+    name = "sdk_ca_analyzers_package_action_test",
+    expected_config = "net_analyzers_package/config/analysislevel_10_default.globalconfig",
+    target_under_test = ":lib_with_net_analyzers_package",
+)
+
+# An older package with no config for net10.0, like 8.0.0 that ships levels 5 to 9. Its targets then add no
+# AnalysisLevel config, and the SDK's stay off with the SDK analyzers.
+csharp_analyzer_import(
+    name = "net_analyzers_package_9",
+    analysis_level_configs = [":net_analyzers_package_config_9"],
+    analyzers = [":net_analyzers_package_dll", ":net_analyzers_package_cs_dll"],
+    tags = ["manual"],
+)
+
+csharp_library(
+    name = "lib_with_net_analyzers_package_9",
+    srcs = ["LibA.cs"],
+    plugins = [":net_analyzers_package_9"],
+    tags = ["manual"],
+)
+
+sdk_ca_analyzers_package_action_test(
+    name = "sdk_ca_analyzers_older_package_action_test",
+    target_under_test = ":lib_with_net_analyzers_package_9",
+)
+
+# A package that supplies only the C# dll. The SDK drops its copy of that file and keeps the other.
+write_file(
+    name = "net_analyzers_cs_package_dll",
+    out = "net_analyzers_cs_package/Microsoft.CodeAnalysis.CSharp.NetAnalyzers.dll",
+    tags = ["manual"],
+)
+
+csharp_analyzer_import(
+    name = "net_analyzers_cs_package",
+    analyzers = [":net_analyzers_cs_package_dll"],
+    tags = ["manual"],
+)
+
+csharp_library(
+    name = "lib_with_net_analyzers_cs_package",
+    srcs = ["LibA.cs"],
+    plugins = [":net_analyzers_cs_package"],
+    tags = ["manual"],
+)
+
+sdk_ca_analyzers_package_cs_only_action_test(
+    name = "sdk_ca_analyzers_package_cs_only_action_test",
+    target_under_test = ":lib_with_net_analyzers_cs_package",
+)
+
+# The real package, 10.0.10x, has the shared dll in analyzers/dotnet and the C# dll in analyzers/dotnet/cs.
+csharp_library(
+    name = "net_analyzers_real_package_lib",
+    srcs = ["LibA.cs"],
+    deps = ["@nuget//:Microsoft.CodeAnalysis.NetAnalyzers"],
+    tags = ["manual"],
+)
+
+net_analyzers_real_package_action_test(
+    name = "net_analyzers_real_package_action_test",
+    target_under_test = ":net_analyzers_real_package_lib",
 )
