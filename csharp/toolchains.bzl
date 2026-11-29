@@ -203,6 +203,16 @@ filegroup(
     srcs = glob(["sdk/*/Roslyn/bincore/csc.dll"]),
 )
 
+# The CA analyzers and their AnalysisLevel configs that dotnet build passes to every .NET project.
+filegroup(
+    name = "net_analyzers",
+    srcs = glob([
+        "sdk/*/Sdks/Microsoft.NET.Sdk/analyzers/Microsoft.CodeAnalysis.NetAnalyzers.dll",
+        "sdk/*/Sdks/Microsoft.NET.Sdk/analyzers/Microsoft.CodeAnalysis.CSharp.NetAnalyzers.dll",
+        "sdk/*/Sdks/Microsoft.NET.Sdk/analyzers/build/config/analysislevel_*_default.globalconfig",
+    ], allow_empty = True),
+)
+
 filegroup(
     name = "vstest_dll",
     srcs = glob(["sdk/*/vstest.console.dll"]),
@@ -456,6 +466,7 @@ def _csharp_toolchains_hub_impl(repository_ctx):
     target_framework = "{tfm}",
     target_rid = "{target_rid}",
     host_rid = "{host_rid}",
+    net_analyzers = ["@dotnet_sdk_{v_slug}_{exec_p}//:net_analyzers"],
     vstest_dll = "@dotnet_sdk_{v_slug}_{exec_p}//:vstest_dll",
     vstest_files = ["@dotnet_sdk_{v_slug}_{exec_p}//:vstest_files"],
 )

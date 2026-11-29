@@ -13,6 +13,13 @@ namespace RulesCsharp.Tools
     {
         private static MethodInfo? _compilerEntryPoint;
 
+        // csc Main builds a new analyzer loader per call, and loaded analyzers are never freed, so a persistent
+        // worker grew a few MB per compile. Program.Run takes the loader, so the worker keeps them, as VBCSCompiler does.
+        private static MethodInfo? _compilerRun;
+        private static ConstructorInfo? _analyzerLoaderCtor;
+        private const int MaxAnalyzerLoaders = 8;
+        private static readonly LinkedList<(string Key, object Loader)> _analyzerLoaders = new LinkedList<(string, object)>();
+
         public static int Main(string[] args)
         {
             bool persistentWorker = false;
@@ -109,6 +116,68 @@ namespace RulesCsharp.Tools
             {
                 throw new InvalidOperationException("Could not find compiler entry point in csc.dll");
             }
+
+            // Run(args, clientDir, workingDir, sdkDir, [tempDir,] textWriter, analyzerLoader) is public on every SDK we
+            // support. The loader type is internal, so fall back to Main when either is missing.
+            foreach (var m in programType?.GetMethods(BindingFlags.Public | BindingFlags.Static) ?? Array.Empty<MethodInfo>())
+            {
+                var ps = m.GetParameters();
+                if (m.Name == "Run" && (ps.Length == 6 || ps.Length == 7) && ps[0].ParameterType == typeof(string[])
+                    && ps[ps.Length - 2].ParameterType == typeof(TextWriter) && ps[ps.Length - 1].ParameterType.Name == "IAnalyzerAssemblyLoader")
+                {
+                    var codeAnalysis = ps[ps.Length - 1].ParameterType.Assembly;
+                    var loaderType = codeAnalysis.GetType("Microsoft.CodeAnalysis.DefaultAnalyzerAssemblyLoader")
+                                     ?? codeAnalysis.GetType("Microsoft.CodeAnalysis.AnalyzerAssemblyLoader");
+                    _analyzerLoaderCtor = loaderType is { IsAbstract: false }
+                        ? loaderType.GetConstructor(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, Type.EmptyTypes, null)
+                        : null;
+                    _compilerRun = _analyzerLoaderCtor != null ? m : null;
+                    break;
+                }
+            }
+            // csc Main registers this before it compiles, so code page encodings keep working on the Run path.
+            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+        }
+
+        // A loader binds each assembly identity to the first path it saw, so two requests that bring the same identity
+        // from different paths must not share one. Key loaders on the request's analyzer paths and their stamps, which
+        // also gives a new loader when a file changed on disk, and keep the few most recently used.
+        private static object AnalyzerLoader(string[] compileArgs)
+        {
+            var paths = new List<string>();
+            foreach (var arg in compileArgs)
+            {
+                if (!arg.StartsWith("-analyzer:") && !arg.StartsWith("/analyzer:"))
+                {
+                    continue;
+                }
+                foreach (var path in arg.Substring("-analyzer:".Length).Split(',', ';'))
+                {
+                    var info = new FileInfo(path.Trim('"'));
+                    var stamp = info.Exists ? $"{info.LastWriteTimeUtc.Ticks}:{info.Length}" : "-";
+                    paths.Add($"{info.FullName}|{stamp}");
+                }
+            }
+            paths.Sort(StringComparer.Ordinal);
+            var key = string.Join("\n", paths);
+
+            for (var node = _analyzerLoaders.First; node != null; node = node.Next)
+            {
+                if (node.Value.Key == key)
+                {
+                    _analyzerLoaders.Remove(node);
+                    _analyzerLoaders.AddFirst(node);
+                    return node.Value.Loader;
+                }
+            }
+            if (_analyzerLoaders.Count == MaxAnalyzerLoaders)
+            {
+                (_analyzerLoaders.Last!.Value.Loader as IDisposable)?.Dispose();
+                _analyzerLoaders.RemoveLast();
+            }
+            var loader = _analyzerLoaderCtor!.Invoke(null);
+            _analyzerLoaders.AddFirst((key, loader));
+            return loader;
         }
 
         private static int RunWorkerLoop()
@@ -171,7 +240,24 @@ namespace RulesCsharp.Tools
                 Console.SetOut(sw);
                 Console.SetError(sw);
 
-                object? result = _compilerEntryPoint!.Invoke(null, new object[] { compileArgs });
+                object? result;
+                if (_compilerRun != null)
+                {
+                    // Main's own values: clientDir is the app directory, so no csc.rsp is picked up, and sdkDir is null on .NET.
+                    var runArgs = new List<object?> { compileArgs, AppContext.BaseDirectory, Directory.GetCurrentDirectory(), null };
+                    if (_compilerRun.GetParameters().Length == 7)
+                    {
+                        runArgs.Add(Path.GetTempPath());
+                    }
+                    // Console.Out, as Main passes, since -utf8output refuses any other writer.
+                    runArgs.Add(Console.Out);
+                    runArgs.Add(AnalyzerLoader(compileArgs));
+                    result = _compilerRun.Invoke(null, runArgs.ToArray());
+                }
+                else
+                {
+                    result = _compilerEntryPoint!.Invoke(null, new object[] { compileArgs });
+                }
                 int exitCode = result is int code ? code : 0;
                 return (exitCode, sw.ToString());
             }

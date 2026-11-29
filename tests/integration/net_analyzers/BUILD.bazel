@@ -1,0 +1,31 @@
+load("//csharp:defs.bzl", "csharp_library", "csharp_test")
+load(":worker_files.bzl", "worker_files")
+
+# Fails to build: the SDK's CA analyzers run, and Rethrows.cs triggers CA2200 under warn_as_error.
+csharp_library(
+    name = "rethrow_lib",
+    srcs = ["Rethrows.cs"],
+    tags = ["manual"],
+    warn_as_error = True,
+)
+
+worker_files(name = "worker_files")
+
+# One persistent CscWorker compiles with the SDK's CA analyzers a few hundred times and its memory stays flat.
+csharp_test(
+    name = "worker_memory_test",
+    srcs = ["WorkerMemoryTest.cs"],
+    data = [
+        "Rethrows.cs",
+        ":worker_files",
+    ],
+    deps = ["//tests/support:runfiles"],
+)
+
+# Two requests to one CscWorker bring the same analyzer dependency identity from two paths, and each gets its own.
+csharp_test(
+    name = "worker_analyzer_identity_test",
+    srcs = ["WorkerAnalyzerIdentityTest.cs"],
+    data = [":worker_files"],
+    deps = ["//tests/support:runfiles"],
+)

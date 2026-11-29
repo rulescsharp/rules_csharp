@@ -73,7 +73,14 @@ These attributes do the same job as the MSBuild items and properties of a `.cspr
 | `<GenerateDocumentationFile>true</GenerateDocumentationFile>` | `generate_documentation_file = True` |
 | `<DefineConstants>` | `defines` |
 | `<Using Include="Xunit" />` | `usings = ["Xunit"]` |
+| `<WarningLevel>4</WarningLevel>` | `warning_level = 4` |
 | `dotnet build -c Release` | `bazel build -c opt` |
+
+Like dotnet build, every compile runs the SDK's CA analyzers with the `AnalysisLevel` defaults of its target
+framework, so `catch (Exception e) { throw e; }` warns CA2200 and fails under `warn_as_error`. To silence a rule, set
+`dotnet_diagnostic.CA2200.severity = none` in a file listed in `editorconfig_files`. `warning_level = 4` drops only the
+newer CS warning waves and leaves the CA rules on. A target that brings the
+`Microsoft.CodeAnalysis.NetAnalyzers` package through `plugins` or `deps` runs that version instead of the SDK's.
 
 ## Testing with MSTest or xUnit
 

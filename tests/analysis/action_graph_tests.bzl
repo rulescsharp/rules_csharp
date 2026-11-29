@@ -597,3 +597,157 @@ def _pack_analyzers_first_action_test_impl(ctx):
     return analysistest.end(env)
 
 pack_analyzers_first_action_test = analysistest.make(_pack_analyzers_first_action_test_impl)
+
+def _sdk_ca_analyzers_action_test_impl(ctx):
+    env = analysistest.begin(ctx)
+
+    compile_actions = [a for a in analysistest.target_actions(env) if a.mnemonic == "CSharpCompile"]
+    asserts.equals(env, 1, len(compile_actions))
+    compile_action = compile_actions[0]
+    inputs = [f.basename for f in compile_action.inputs.to_list()]
+
+    # dotnet build passes these from the SDK's Sdks/Microsoft.NET.Sdk/analyzers folder.
+    for dll in ["Microsoft.CodeAnalysis.NetAnalyzers.dll", "Microsoft.CodeAnalysis.CSharp.NetAnalyzers.dll"]:
+        asserts.true(
+            env,
+            len([a for a in compile_action.argv if a.startswith("-analyzer:") and a.endswith("/" + dll)]) == 1,
+            "Expected -analyzer:.../%s, got: %s" % (dll, compile_action.argv),
+        )
+        asserts.true(env, dll in inputs, "Expected %s in compile inputs" % dll)
+
+    config = "analysislevel_10_default.globalconfig"
+    asserts.true(
+        env,
+        len([a for a in compile_action.argv if a.startswith("-analyzerconfig:") and a.endswith("/" + config)]) == 1,
+        "Expected -analyzerconfig:.../%s, got: %s" % (config, compile_action.argv),
+    )
+    asserts.true(env, config in inputs, "Expected %s in compile inputs" % config)
+
+    # The build properties CA1416 reads, written per target like MSBuild's generated editorconfig.
+    props = "lib_a.GeneratedMSBuildEditorConfig.editorconfig"
+    asserts.true(env, props in inputs, "Expected %s in compile inputs" % props)
+    asserts.true(
+        env,
+        len([a for a in compile_action.argv if a.startswith("-analyzerconfig:") and a.endswith("/" + props)]) == 1,
+        "Expected -analyzerconfig:.../%s, got: %s" % (props, compile_action.argv),
+    )
+
+    return analysistest.end(env)
+
+sdk_ca_analyzers_action_test = analysistest.make(_sdk_ca_analyzers_action_test_impl)
+
+def _sdk_ca_analyzers_package_action_test_impl(ctx):
+    env = analysistest.begin(ctx)
+
+    compile_actions = [a for a in analysistest.target_actions(env) if a.mnemonic == "CSharpCompile"]
+    asserts.equals(env, 1, len(compile_actions))
+    compile_action = compile_actions[0]
+    inputs = [f.path for f in compile_action.inputs.to_list()]
+
+    # The package's analyzer replaces the SDK copy, as in dotnet build. Targeting pack generators still run.
+    analyzer_args = [a for a in compile_action.argv if a.startswith("-analyzer:") and "NetAnalyzers" in a]
+    asserts.equals(env, 2, len(analyzer_args), "Expected only the two package CA analyzers, got: %s" % analyzer_args)
+    asserts.equals(env, [], [a for a in analyzer_args if "/net_analyzers_package/" not in a], "Expected no SDK copy, got: %s" % analyzer_args)
+
+    # The package's targets pass its own AnalysisLevel config for the target framework in place of the SDK's, and
+    # none when the package has no config for that level.
+    config = ctx.attr.expected_config
+    level_configs = [a for a in compile_action.argv if a.startswith("-analyzerconfig:") and "analysislevel_" in a]
+    if config:
+        asserts.equals(env, 1, len(level_configs), "Expected only the package analysislevel config, got: %s" % level_configs)
+        asserts.true(env, level_configs and level_configs[0].endswith("/" + config), "Expected -analyzerconfig:.../%s, got: %s" % (config, level_configs))
+        asserts.true(env, [p for p in inputs if p.endswith("/" + config)], "Expected %s in compile inputs" % config)
+    else:
+        asserts.equals(env, [], level_configs, "Expected no analysislevel config")
+    asserts.false(
+        env,
+        [p for p in inputs if "/analyzers/" in p and ("NetAnalyzers" in p or "analysislevel_" in p)],
+        "Expected no SDK analyzer files in compile inputs",
+    )
+
+    return analysistest.end(env)
+
+sdk_ca_analyzers_package_action_test = analysistest.make(
+    _sdk_ca_analyzers_package_action_test_impl,
+    attrs = {"expected_config": attr.string()},
+)
+
+def _sdk_ca_analyzers_package_cs_only_action_test_impl(ctx):
+    env = analysistest.begin(ctx)
+
+    compile_actions = [a for a in analysistest.target_actions(env) if a.mnemonic == "CSharpCompile"]
+    asserts.equals(env, 1, len(compile_actions))
+    analyzer_args = [a for a in compile_actions[0].argv if a.startswith("-analyzer:") and "NetAnalyzers" in a]
+    csharp_args = [a for a in analyzer_args if a.endswith("/Microsoft.CodeAnalysis.CSharp.NetAnalyzers.dll")]
+    shared_args = [a for a in analyzer_args if a.endswith("/Microsoft.CodeAnalysis.NetAnalyzers.dll")]
+
+    # Each dll comes from one place only, the package for the file it supplies and the SDK for the rest.
+    asserts.equals(env, 1, len(csharp_args), "Expected one C# CA analyzer, got: %s" % analyzer_args)
+    asserts.true(env, csharp_args and "/net_analyzers_cs_package/" in csharp_args[0], "Expected the package copy, got: %s" % csharp_args)
+    asserts.equals(env, 1, len(shared_args), "Expected one shared CA analyzer, got: %s" % analyzer_args)
+    asserts.true(env, shared_args and "/Sdks/Microsoft.NET.Sdk/analyzers/" in shared_args[0], "Expected the SDK copy, got: %s" % shared_args)
+
+    return analysistest.end(env)
+
+sdk_ca_analyzers_package_cs_only_action_test = analysistest.make(_sdk_ca_analyzers_package_cs_only_action_test_impl)
+
+def _net_analyzers_real_package_action_test_impl(ctx):
+    env = analysistest.begin(ctx)
+
+    compile_actions = [a for a in analysistest.target_actions(env) if a.mnemonic == "CSharpCompile"]
+    asserts.equals(env, 1, len(compile_actions))
+    analyzer_args = [a for a in compile_actions[0].argv if a.startswith("-analyzer:") and "NetAnalyzers" in a]
+
+    # The package has Microsoft.CodeAnalysis.NetAnalyzers.dll in analyzers/dotnet, the C# dll in analyzers/dotnet/cs
+    # and the Visual Basic dll in analyzers/dotnet/vb. The cs folder also holds the Czech resources dll. Restore passes
+    # the first two, and both replace the SDK copies.
+    asserts.equals(
+        env,
+        [
+            "analyzers/dotnet/Microsoft.CodeAnalysis.NetAnalyzers.dll",
+            "analyzers/dotnet/cs/Microsoft.CodeAnalysis.CSharp.NetAnalyzers.dll",
+        ],
+        sorted(["analyzers/dotnet/" + a.partition("/analyzers/dotnet/")[2] for a in analyzer_args]),
+        "Expected only the package's two CA analyzers, got: %s" % analyzer_args,
+    )
+    asserts.equals(env, [], [a for a in analyzer_args if "/Sdks/Microsoft.NET.Sdk/" in a], "Expected no SDK copy, got: %s" % analyzer_args)
+
+    # The package ships no AnalysisLevel configs, so the SDK's stays on.
+    level_configs = [a for a in compile_actions[0].argv if a.startswith("-analyzerconfig:") and "analysislevel_" in a]
+    asserts.equals(env, 1, len(level_configs), "Expected one analysislevel config, got: %s" % level_configs)
+    asserts.true(
+        env,
+        level_configs and "/Sdks/Microsoft.NET.Sdk/analyzers/" in level_configs[0] and level_configs[0].endswith("/analysislevel_10_default.globalconfig"),
+        "Expected the SDK's analysislevel_10_default.globalconfig, got: %s" % level_configs,
+    )
+
+    return analysistest.end(env)
+
+net_analyzers_real_package_action_test = analysistest.make(_net_analyzers_real_package_action_test_impl)
+
+def _package_analyzer_language_action_test_impl(ctx):
+    env = analysistest.begin(ctx)
+
+    compile_actions = [a for a in analysistest.target_actions(env) if a.mnemonic == "CSharpCompile"]
+    asserts.equals(env, 1, len(compile_actions))
+
+    # The package ships analyzers/cs and analyzers/vb, each with culture folders of resource dlls. Restore gives a C#
+    # project only the analyzers/cs dlls.
+    analyzers = sorted([
+        a.partition("/analyzers/")[2]
+        for a in compile_actions[0].argv
+        if a.startswith("-analyzer:") and "microsoft.visualstudio.threading.analyzers" in a.lower()
+    ])
+    asserts.equals(
+        env,
+        [
+            "cs/Microsoft.VisualStudio.Threading.Analyzers.CSharp.dll",
+            "cs/Microsoft.VisualStudio.Threading.Analyzers.CodeFixes.dll",
+            "cs/Microsoft.VisualStudio.Threading.Analyzers.dll",
+        ],
+        analyzers,
+    )
+
+    return analysistest.end(env)
+
+package_analyzer_language_action_test = analysistest.make(_package_analyzer_language_action_test_impl)

@@ -42,6 +42,8 @@ def _csharp_toolchain_impl(ctx):
         dotnet_runtime_files = depset(ctx.files.dotnet_runtime_files),
         host_pack = ctx.file.host_pack,
         host_rid = ctx.attr.host_rid,
+        net_analyzers = depset([f for f in ctx.files.net_analyzers if f.extension == "dll"]),
+        analysis_level_configs = {f.basename: f for f in ctx.files.net_analyzers if f.extension == "globalconfig"},
         ref_pack = depset(ref_files),
         ref_pack_analyzers = depset(ctx.files.ref_pack_analyzers),
         runtime_pack = depset(runtime_files),
@@ -133,6 +135,11 @@ csharp_toolchain = rule(
         "target_rid": attr.string(
             doc = "Target runtime identifier string.",
             mandatory = True,
+        ),
+        "net_analyzers": attr.label_list(
+            allow_files = True,
+            cfg = "exec",
+            doc = "The SDK's CA analyzer dlls and their analysislevel_<N>_default.globalconfig files.",
         ),
         "vstest_dll": attr.label(
             allow_single_file = True,

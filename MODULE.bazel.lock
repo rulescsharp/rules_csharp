@@ -190,7 +190,7 @@
   "moduleExtensions": {
     "//csharp:extensions.bzl%csharp": {
       "general": {
-        "bzlTransitiveDigest": "UxVR3G+x16JvdKCf0guVlhNzSraAs9zVNU0um5uWG6Q=",
+        "bzlTransitiveDigest": "U4i9NkoXKQr9Z9xs/hSDIextDmofCVNdPlB2hsnO9m0=",
         "usagesDigest": "acU/OxyYj1q0Lyu2X8jZdG2FbOsNFuz1PzaKu075ojQ=",
         "recordedInputs": [
           "REPO_MAPPING:,bazel_tools bazel_tools"
@@ -654,11 +654,11 @@
     },
     "//csharp:extensions.bzl%nuget": {
       "general": {
-        "bzlTransitiveDigest": "UxVR3G+x16JvdKCf0guVlhNzSraAs9zVNU0um5uWG6Q=",
+        "bzlTransitiveDigest": "U4i9NkoXKQr9Z9xs/hSDIextDmofCVNdPlB2hsnO9m0=",
         "usagesDigest": "Svl5qT7KevSERT8tzsjJixzTXzynzTcWstxWpAOVu24=",
         "recordedInputs": [
           "REPO_MAPPING:,bazel_tools bazel_tools",
-          "FILE:@@//tests/integration/packages.lock.json bdfa5dc8dc7669141b48e845e5fc6ed67e99d4615ddb0eb737dc1722f5723319",
+          "FILE:@@//tests/integration/packages.lock.json d5cb1d747bc45b6a331eac9337759b794d6952409c80a0d3af0816d917b970d9",
           "FILE:@@//tests/integration/second_hub/packages.lock.json 6248083f575ff89b0612321b3ce74c4a10ccee154807dc024ef29c4533e7407b",
           "FILE:@@//tests/integration/mstest4/packages.lock.json e585c44e3444d4424164c35404f6f5aae2d5b542c45208c4e1b25d2ae3c6110e"
         ],
@@ -714,6 +714,34 @@
               "sha256": "b58d20ea50b2db2169ac4f8d9ab8a253a1469b0a73c55f0ba84d1914d288c2e3",
               "use_public_sources": true,
               "version": "10.0.0"
+            }
+          },
+          "nuget_microsoft_codeanalysis_netanalyzers": {
+            "repoRuleId": "@@//csharp/private:nuget_repo.bzl%nuget_package_repo",
+            "attributes": {
+              "auth_patterns": {},
+              "dependencies": [],
+              "feeds": [],
+              "hub": "nuget",
+              "local_package_dirs": [],
+              "package_id": "Microsoft.CodeAnalysis.NetAnalyzers",
+              "sha256": "fbc2f245ac68c41b7654dffc236b1b2b9b18bc957ca5288117aee71ca29effd9",
+              "use_public_sources": true,
+              "version": "10.0.102"
+            }
+          },
+          "nuget_microsoft_visualstudio_threading_analyzers": {
+            "repoRuleId": "@@//csharp/private:nuget_repo.bzl%nuget_package_repo",
+            "attributes": {
+              "auth_patterns": {},
+              "dependencies": [],
+              "feeds": [],
+              "hub": "nuget",
+              "local_package_dirs": [],
+              "package_id": "Microsoft.VisualStudio.Threading.Analyzers",
+              "sha256": "ec4b5e0467d40ce3a90e285acc9e171ae3c0d9dbdd73b1e4a55f334d597715d4",
+              "use_public_sources": true,
+              "version": "17.12.19"
             }
           },
           "nuget_system_collections_immutable": {
@@ -1761,6 +1789,8 @@
               "packages": {
                 "Microsoft.AspNetCore.OpenApi": "nuget_microsoft_aspnetcore_openapi",
                 "Microsoft.Extensions.Hosting": "nuget_microsoft_extensions_hosting",
+                "Microsoft.CodeAnalysis.NetAnalyzers": "nuget_microsoft_codeanalysis_netanalyzers",
+                "Microsoft.VisualStudio.Threading.Analyzers": "nuget_microsoft_visualstudio_threading_analyzers",
                 "System.Collections.Immutable": "nuget_system_collections_immutable",
                 "System.Text.Json": "nuget_system_text_json",
                 "Microsoft.Extensions.Configuration": "nuget_microsoft_extensions_configuration",
