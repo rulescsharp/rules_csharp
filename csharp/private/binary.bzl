@@ -639,6 +639,11 @@ if [ -n "${{APP_DIR:-}}" ]; then
             for (s in srcs) if (length(s) > length(best) && (p == s || substr(p, length(p) - length(s)) == "/" s)) best = s
             if (best != "") $0 = "SF:" best
         }}
+        # Bazel splits FN and FNDA at every comma, so keep only the one before the method name.
+        /^FN(DA)?:[^,]*,/ {{
+            i = index($0, ","); name = substr($0, i + 1); gsub(/,/, ";", name)
+            $0 = substr($0, 1, i) name
+        }}
         {{ print }}' "$COVERAGE_MANIFEST" "$SCRATCH/coverlet.info" > "$COVERAGE_DIR/coverlet.dat"
 else
     "$TEST_BIN" "$@" || EXIT_CODE=$?
@@ -777,6 +782,10 @@ $lines = foreach ($line in [System.IO.File]::ReadAllLines($info)) {
             if ($s.Length -gt $best.Length -and ($p -eq $s -or $p.EndsWith("/" + $s))) { $best = $s }
         }
         if ($best) { $line = "SF:" + $best }
+    } elseif ($line -match "^FN(DA)?:[^,]*,") {
+        # Bazel splits FN and FNDA at every comma, so keep only the one before the method name.
+        $i = $line.IndexOf(",")
+        $line = $line.Substring(0, $i + 1) + $line.Substring($i + 1).Replace(",", ";")
     }
     $line
 }
