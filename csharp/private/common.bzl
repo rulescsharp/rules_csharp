@@ -8,7 +8,7 @@ DLL_EXTENSION = ".dll"
 PDB_EXTENSION = ".pdb"
 REFOUT_EXTENSION = ".ref.dll"
 
-TARGET_FRAMEWORKS = [version_to_tfm(v) for v in DOTNET_ARTIFACTS]
+TARGET_FRAMEWORKS = list({version_to_tfm(v): None for v in DOTNET_ARTIFACTS}.keys())
 
 TARGET_FRAMEWORK_DOC = """Target framework moniker, one of {}. Picks the SDK, reference pack, and runtime the target \
 builds and runs against, so its .NET version must be listed in `dotnet_versions` of `csharp.toolchain`. When unset, the \

@@ -111,11 +111,11 @@ csharp_test(
     data = [
         "//csharp:sync",
     ] + select({
-        "//csharp/constraints:linux_x64": ["@dotnet_sdk_10_0_100_linux_x86_64//:sdk_files"],
-        "//csharp/constraints:linux_arm64": ["@dotnet_sdk_10_0_100_linux_arm64//:sdk_files"],
-        "//csharp/constraints:osx_x64": ["@dotnet_sdk_10_0_100_darwin_x86_64//:sdk_files"],
-        "//csharp/constraints:osx_arm64": ["@dotnet_sdk_10_0_100_darwin_arm64//:sdk_files"],
-        "//csharp/constraints:win_x64": ["@dotnet_sdk_10_0_100_windows_x86_64//:sdk_files"],
+        "//csharp/constraints:linux_x64": ["@dotnet_sdk_10_0_115_linux_x86_64//:sdk_files"],
+        "//csharp/constraints:linux_arm64": ["@dotnet_sdk_10_0_115_linux_arm64//:sdk_files"],
+        "//csharp/constraints:osx_x64": ["@dotnet_sdk_10_0_115_darwin_x86_64//:sdk_files"],
+        "//csharp/constraints:osx_arm64": ["@dotnet_sdk_10_0_115_darwin_arm64//:sdk_files"],
+        "//csharp/constraints:win_x64": ["@dotnet_sdk_10_0_115_windows_x86_64//:sdk_files"],
     }),
     deps = ["//tests/support:runfiles"],
 )
@@ -230,6 +230,12 @@ csharp_test(
 # A package newer than the framework's copy of an assembly replaces it at compile and run time, and one
 # at the framework's version leaves the framework copy in place. An extern alias reference to the same
 # dll still compiles.
+csharp_test(
+    name = "runtime_patch_test",
+    srcs = ["RuntimePatchTest.cs"],
+    target_framework = "net10.0",
+)
+
 csharp_test(
     name = "package_newer_than_framework_test",
     srcs = ["PackageNewerThanFrameworkTest.cs"],
