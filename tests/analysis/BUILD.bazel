@@ -6,6 +6,7 @@ load(
     "additional_compiler_options_action_test",
     "analyzes_test",
     "compilation_mode_action_test",
+    "coverage_includes_action_test",
     "cross_linux_action_test",
     "cross_windows_action_test",
     "default_outputs_test",
@@ -687,4 +688,24 @@ csharp_library(
 net_analyzers_real_package_action_test(
     name = "net_analyzers_real_package_action_test",
     target_under_test = ":net_analyzers_real_package_lib",
+)
+
+# Coverlet ignores an include filter with a '-' in it, so the runner widens it to a wildcard.
+csharp_library(
+    name = "coverage-lib",
+    srcs = ["LibB.cs"],
+    tags = ["manual"],
+    deps = [":lib_a"],
+)
+
+csharp_test(
+    name = "coverage_includes_test",
+    srcs = ["CrossApp.cs"],
+    tags = ["manual"],
+    deps = [":coverage-lib"],
+)
+
+coverage_includes_action_test(
+    name = "coverage_includes_action_test",
+    target_under_test = ":coverage_includes_test",
 )

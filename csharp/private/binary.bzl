@@ -410,8 +410,12 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
             runfiles_symlinks[prefix + pdb.basename] = pdb
             coverage_includes.append(pdb.basename[:-len(".pdb")])
         # Instrument only Bazel-built assemblies, never the test frameworks that ship pdbs.
-        # An empty list would mean every assembly, so match none instead.
-        coverage_includes = ["[%s]*" % n for n in {n: None for n in coverage_includes}] or ["[__none__]*"]
+        # An empty list would mean every assembly, so match none instead. Coverlet drops a filter with
+        # any character outside [A-Za-z0-9_.], and '?' is a regex quantifier there, so those become '*'.
+        coverage_includes = [
+            "[%s]*" % "".join([c if c.isalnum() or c in "._" else "*" for c in n.elems()])
+            for n in {n: None for n in coverage_includes}
+        ] or ["[__none__]*"]
         for dest, f in coverage_files.items():
             runfiles_symlinks[prefix + dest] = f
             if dest not in app_files:
@@ -781,7 +785,7 @@ $coverlet = @(
     "--exclude-assemblies-without-sources", "None", "--include-test-assembly",
     "--format", "lcov", "--output", $info
 )
-foreach ($i in @(@INCLUDES@)) { $coverlet += @("--include", $i) }
+foreach ($include in @(@INCLUDES@)) { $coverlet += @("--include", $include) }
 $psi = New-Object System.Diagnostics.ProcessStartInfo $Dotnet
 $psi.Arguments = ($coverlet | ForEach-Object { Quote $_ }) -join " "
 $psi.UseShellExecute = $false
