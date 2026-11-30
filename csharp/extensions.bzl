@@ -20,11 +20,11 @@ download only from the mirrors.
             doc = "Host to authentication pattern mappings.",
         ),
         "dotnet_versions": attr.string_list(
-            default = ["8.0.403", "9.0.200", "10.0.100"],
+            default = ["8.0.428", "9.0.321", "10.0.115"],
             doc = """Supported .NET SDK version strings.
 
-rules_csharp knows the checksums of the default versions. Any other version
-needs its archives in `sdk_checksums`.
+rules_csharp knows the checksums of the default versions and of 11.0.100.
+Any other version needs its archives in `sdk_checksums`.
 
 The root module's list is the one that counts. A dependency module can add an
 SDK for a target framework the root doesn't list, and when several ask for
@@ -83,7 +83,7 @@ False, other tags can't turn it back on.""",
 )
 
 def _csharp_impl(module_ctx):
-    root_versions = ["8.0.403", "9.0.200", "10.0.100"]
+    root_versions = ["8.0.428", "9.0.321", "10.0.115"]
     dep_versions = []
     mirror_urls = []
     url_templates = [

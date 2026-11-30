@@ -78,7 +78,8 @@ Expect(Sync("--check") == 0, "--check failed after resync.");
 
 // 5. A real restore of a generated project leaves the workspace lock file and props alone
 var dotnetName = OperatingSystem.IsWindows() ? "dotnet.exe" : "dotnet";
-var dotnet = Runfiles.Find("the SDK dotnet", key => Regex.IsMatch(key, @"^\+csharp\+dotnet_sdk_[^/]+/" + Regex.Escape(dotnetName) + "$"));
+// The test's own runtime can bring another SDK's dotnet into runfiles, so pick the 10.0.115 SDK from data.
+var dotnet = Runfiles.Find("the 10.0.115 SDK dotnet", key => Regex.IsMatch(key, @"^\+csharp\+dotnet_sdk_10_0_115_[^/]+/" + Regex.Escape(dotnetName) + "$"));
 
 var restoreRoot = Path.Combine(Path.GetDirectoryName(workspace)!, "restore_ws");
 Directory.CreateDirectory(restoreRoot);

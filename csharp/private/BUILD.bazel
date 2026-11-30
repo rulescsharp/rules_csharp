@@ -29,7 +29,10 @@ filegroup(
 bzl_library(
     name = "common_bzl",
     srcs = ["common.bzl"],
-    deps = ["//csharp:toolchains_bzl"],
+    deps = [
+        "//csharp:toolchains_bzl",
+        "@bazel_skylib//rules:common_settings",
+    ],
 )
 
 bzl_library(

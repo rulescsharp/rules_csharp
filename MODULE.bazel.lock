@@ -190,429 +190,570 @@
   "moduleExtensions": {
     "//csharp:extensions.bzl%csharp": {
       "general": {
-        "bzlTransitiveDigest": "U4i9NkoXKQr9Z9xs/hSDIextDmofCVNdPlB2hsnO9m0=",
-        "usagesDigest": "acU/OxyYj1q0Lyu2X8jZdG2FbOsNFuz1PzaKu075ojQ=",
+        "bzlTransitiveDigest": "ND2e/BFy8PizPp1LHUpxkmArKEbNitBFMZJdYjsyxSA=",
+        "usagesDigest": "G4599j+MFb/iiuqCqxZuGeV3sZIQkZ2KkifoBk2g3VU=",
         "recordedInputs": [
+          "REPO_MAPPING:,bazel_skylib bazel_skylib+",
           "REPO_MAPPING:,bazel_tools bazel_tools"
         ],
         "generatedRepoSpecs": {
-          "dotnet_sdk_8_0_403_darwin_arm64": {
+          "dotnet_sdk_8_0_428_darwin_arm64": {
             "repoRuleId": "@@//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "tar.gz",
               "auth_patterns": {},
-              "dotnet_version": "8.0.403",
-              "integrity": "sha256-8iVXW0Sx9JrMDFi+kq0/T/bnuPT0NJeUR4wrJtdRywU=",
+              "dotnet_version": "8.0.428",
+              "integrity": "sha512-wpMM5jY0FxZRQuVhCZLfFDCxz5P0tawxAn2mEaa8CJpz5wYu7QIAvj5KMtuJOpLIb8J4FqU1IeWwQar7oKoSFQ==",
               "platform": "darwin_arm64",
               "rid": "osx-arm64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/8.0.403/dotnet-sdk-8.0.403-osx-arm64.tar.gz"
+                "https://dotnetcli.azureedge.net/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-osx-arm64.tar.gz"
               ]
             }
           },
-          "csharp_pack_8_0_403_darwin_arm64": {
+          "csharp_pack_8_0_428_darwin_arm64": {
             "repoRuleId": "@@//csharp:toolchains.bzl%runtime_pack",
             "attributes": {
               "archive_ext": "tar.gz",
               "auth_patterns": {},
-              "dotnet_version": "8.0.403",
-              "integrity": "sha256-8iVXW0Sx9JrMDFi+kq0/T/bnuPT0NJeUR4wrJtdRywU=",
+              "dotnet_version": "8.0.428",
+              "integrity": "sha512-wpMM5jY0FxZRQuVhCZLfFDCxz5P0tawxAn2mEaa8CJpz5wYu7QIAvj5KMtuJOpLIb8J4FqU1IeWwQar7oKoSFQ==",
               "platform": "darwin_arm64",
               "rid": "osx-arm64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/8.0.403/dotnet-sdk-8.0.403-osx-arm64.tar.gz"
+                "https://dotnetcli.azureedge.net/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-osx-arm64.tar.gz"
               ]
             }
           },
-          "dotnet_sdk_8_0_403_darwin_x86_64": {
+          "dotnet_sdk_8_0_428_darwin_x86_64": {
             "repoRuleId": "@@//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "tar.gz",
               "auth_patterns": {},
-              "dotnet_version": "8.0.403",
-              "integrity": "sha256-dMsEfqhP1xfQN5a0nmry4Z5Y2Xb65hVxCYURBs/pnF4=",
+              "dotnet_version": "8.0.428",
+              "integrity": "sha512-Jzv8ofW1AZ1NvsR9zjVD6+glUQk04vuG9UM8oy4GkKgkJh0eVhqdMUC4+AYEjcGigMl5BY3gqWbBrMZyq/fAuw==",
               "platform": "darwin_x86_64",
               "rid": "osx-x64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/8.0.403/dotnet-sdk-8.0.403-osx-x64.tar.gz"
+                "https://dotnetcli.azureedge.net/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-osx-x64.tar.gz"
               ]
             }
           },
-          "csharp_pack_8_0_403_darwin_x86_64": {
+          "csharp_pack_8_0_428_darwin_x86_64": {
             "repoRuleId": "@@//csharp:toolchains.bzl%runtime_pack",
             "attributes": {
               "archive_ext": "tar.gz",
               "auth_patterns": {},
-              "dotnet_version": "8.0.403",
-              "integrity": "sha256-dMsEfqhP1xfQN5a0nmry4Z5Y2Xb65hVxCYURBs/pnF4=",
+              "dotnet_version": "8.0.428",
+              "integrity": "sha512-Jzv8ofW1AZ1NvsR9zjVD6+glUQk04vuG9UM8oy4GkKgkJh0eVhqdMUC4+AYEjcGigMl5BY3gqWbBrMZyq/fAuw==",
               "platform": "darwin_x86_64",
               "rid": "osx-x64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/8.0.403/dotnet-sdk-8.0.403-osx-x64.tar.gz"
+                "https://dotnetcli.azureedge.net/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-osx-x64.tar.gz"
               ]
             }
           },
-          "dotnet_sdk_8_0_403_linux_arm64": {
+          "dotnet_sdk_8_0_428_linux_arm64": {
             "repoRuleId": "@@//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "tar.gz",
               "auth_patterns": {},
-              "dotnet_version": "8.0.403",
-              "integrity": "sha256-5rU53mNLXEDYZjHl41SIr22+aCIp42c3UmHGNa1ejLA=",
+              "dotnet_version": "8.0.428",
+              "integrity": "sha512-vMEAkeQEuq7AHVOL6L1xJaM6gzhZSmp5WxA2EorOdHpFDT8UgvFiELan7pN7kRSIZ2EJFW7CyQXOMQMLrbGw8g==",
               "platform": "linux_arm64",
               "rid": "linux-arm64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/8.0.403/dotnet-sdk-8.0.403-linux-arm64.tar.gz"
+                "https://dotnetcli.azureedge.net/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-linux-arm64.tar.gz"
               ]
             }
           },
-          "csharp_pack_8_0_403_linux_arm64": {
+          "csharp_pack_8_0_428_linux_arm64": {
             "repoRuleId": "@@//csharp:toolchains.bzl%runtime_pack",
             "attributes": {
               "archive_ext": "tar.gz",
               "auth_patterns": {},
-              "dotnet_version": "8.0.403",
-              "integrity": "sha256-5rU53mNLXEDYZjHl41SIr22+aCIp42c3UmHGNa1ejLA=",
+              "dotnet_version": "8.0.428",
+              "integrity": "sha512-vMEAkeQEuq7AHVOL6L1xJaM6gzhZSmp5WxA2EorOdHpFDT8UgvFiELan7pN7kRSIZ2EJFW7CyQXOMQMLrbGw8g==",
               "platform": "linux_arm64",
               "rid": "linux-arm64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/8.0.403/dotnet-sdk-8.0.403-linux-arm64.tar.gz"
+                "https://dotnetcli.azureedge.net/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-linux-arm64.tar.gz"
               ]
             }
           },
-          "dotnet_sdk_8_0_403_linux_x86_64": {
+          "dotnet_sdk_8_0_428_linux_x86_64": {
             "repoRuleId": "@@//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "tar.gz",
               "auth_patterns": {},
-              "dotnet_version": "8.0.403",
-              "integrity": "sha256-98MfE5dESquRr7742KRuNlMUQ/rO1g+p1AcM8VqBslY=",
+              "dotnet_version": "8.0.428",
+              "integrity": "sha512-MyEruZor8AOXPUEQbH6P6UIIoSlY/2AdSkdr43lAPIWn3JGDpuxk37RN7XECllvgnzWt0XWOaOklG654kde3vw==",
               "platform": "linux_x86_64",
               "rid": "linux-x64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/8.0.403/dotnet-sdk-8.0.403-linux-x64.tar.gz"
+                "https://dotnetcli.azureedge.net/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-linux-x64.tar.gz"
               ]
             }
           },
-          "csharp_pack_8_0_403_linux_x86_64": {
+          "csharp_pack_8_0_428_linux_x86_64": {
             "repoRuleId": "@@//csharp:toolchains.bzl%runtime_pack",
             "attributes": {
               "archive_ext": "tar.gz",
               "auth_patterns": {},
-              "dotnet_version": "8.0.403",
-              "integrity": "sha256-98MfE5dESquRr7742KRuNlMUQ/rO1g+p1AcM8VqBslY=",
+              "dotnet_version": "8.0.428",
+              "integrity": "sha512-MyEruZor8AOXPUEQbH6P6UIIoSlY/2AdSkdr43lAPIWn3JGDpuxk37RN7XECllvgnzWt0XWOaOklG654kde3vw==",
               "platform": "linux_x86_64",
               "rid": "linux-x64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/8.0.403/dotnet-sdk-8.0.403-linux-x64.tar.gz"
+                "https://dotnetcli.azureedge.net/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-linux-x64.tar.gz"
               ]
             }
           },
-          "dotnet_sdk_8_0_403_windows_x86_64": {
+          "dotnet_sdk_8_0_428_windows_x86_64": {
             "repoRuleId": "@@//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "zip",
               "auth_patterns": {},
-              "dotnet_version": "8.0.403",
-              "integrity": "sha256-xFlVCj3Hfjoq821b+INnRmA/cvyg5sFCy/JT1LwfC8c=",
+              "dotnet_version": "8.0.428",
+              "integrity": "sha512-zOHcXPssW3Pd2dNlj2AJ3rhb46WNvsRKbf45ELsysEStL8a7KMd63tcMcycKIE0gf+eQ3Lgv/KbHtCwTNbUcIQ==",
               "platform": "windows_x86_64",
               "rid": "win-x64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/8.0.403/dotnet-sdk-8.0.403-win-x64.zip"
+                "https://dotnetcli.azureedge.net/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-win-x64.zip"
               ]
             }
           },
-          "csharp_pack_8_0_403_windows_x86_64": {
+          "csharp_pack_8_0_428_windows_x86_64": {
             "repoRuleId": "@@//csharp:toolchains.bzl%runtime_pack",
             "attributes": {
               "archive_ext": "zip",
               "auth_patterns": {},
-              "dotnet_version": "8.0.403",
-              "integrity": "sha256-xFlVCj3Hfjoq821b+INnRmA/cvyg5sFCy/JT1LwfC8c=",
+              "dotnet_version": "8.0.428",
+              "integrity": "sha512-zOHcXPssW3Pd2dNlj2AJ3rhb46WNvsRKbf45ELsysEStL8a7KMd63tcMcycKIE0gf+eQ3Lgv/KbHtCwTNbUcIQ==",
               "platform": "windows_x86_64",
               "rid": "win-x64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/8.0.403/dotnet-sdk-8.0.403-win-x64.zip"
+                "https://dotnetcli.azureedge.net/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-win-x64.zip"
               ]
             }
           },
-          "dotnet_sdk_9_0_200_darwin_arm64": {
+          "dotnet_sdk_9_0_321_darwin_arm64": {
             "repoRuleId": "@@//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "tar.gz",
               "auth_patterns": {},
-              "dotnet_version": "9.0.200",
-              "integrity": "sha256-Pz7z60V/QIUozjYkwQg6NdMtMKQ+Vw4uzbXyGIw6NXY=",
+              "dotnet_version": "9.0.321",
+              "integrity": "sha512-K0//Wocs4hT/vhwAG4iauRo3yMVJWa2zfX8g9sssTDAxbjkmvPu5XlbNxUGrA5PsxVufBwCyTyQwVswYbzgIEg==",
               "platform": "darwin_arm64",
               "rid": "osx-arm64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/9.0.200/dotnet-sdk-9.0.200-osx-arm64.tar.gz"
+                "https://dotnetcli.azureedge.net/dotnet/Sdk/9.0.321/dotnet-sdk-9.0.321-osx-arm64.tar.gz"
               ]
             }
           },
-          "csharp_pack_9_0_200_darwin_arm64": {
+          "csharp_pack_9_0_321_darwin_arm64": {
             "repoRuleId": "@@//csharp:toolchains.bzl%runtime_pack",
             "attributes": {
               "archive_ext": "tar.gz",
               "auth_patterns": {},
-              "dotnet_version": "9.0.200",
-              "integrity": "sha256-Pz7z60V/QIUozjYkwQg6NdMtMKQ+Vw4uzbXyGIw6NXY=",
+              "dotnet_version": "9.0.321",
+              "integrity": "sha512-K0//Wocs4hT/vhwAG4iauRo3yMVJWa2zfX8g9sssTDAxbjkmvPu5XlbNxUGrA5PsxVufBwCyTyQwVswYbzgIEg==",
               "platform": "darwin_arm64",
               "rid": "osx-arm64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/9.0.200/dotnet-sdk-9.0.200-osx-arm64.tar.gz"
+                "https://dotnetcli.azureedge.net/dotnet/Sdk/9.0.321/dotnet-sdk-9.0.321-osx-arm64.tar.gz"
               ]
             }
           },
-          "dotnet_sdk_9_0_200_darwin_x86_64": {
+          "dotnet_sdk_9_0_321_darwin_x86_64": {
             "repoRuleId": "@@//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "tar.gz",
               "auth_patterns": {},
-              "dotnet_version": "9.0.200",
-              "integrity": "sha256-nHHaP/zJviknMHLK44J8Aci4FCr2oTIvyODhHAky0sQ=",
+              "dotnet_version": "9.0.321",
+              "integrity": "sha512-dCRqIkO6l1qYrhmpXehrmjHmVNfW38K+dGTs8RUdO90vySWt1OHjW9yCmsr/lSkSwsqBMnXjxSyfATu1dbheWg==",
               "platform": "darwin_x86_64",
               "rid": "osx-x64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/9.0.200/dotnet-sdk-9.0.200-osx-x64.tar.gz"
+                "https://dotnetcli.azureedge.net/dotnet/Sdk/9.0.321/dotnet-sdk-9.0.321-osx-x64.tar.gz"
               ]
             }
           },
-          "csharp_pack_9_0_200_darwin_x86_64": {
+          "csharp_pack_9_0_321_darwin_x86_64": {
             "repoRuleId": "@@//csharp:toolchains.bzl%runtime_pack",
             "attributes": {
               "archive_ext": "tar.gz",
               "auth_patterns": {},
-              "dotnet_version": "9.0.200",
-              "integrity": "sha256-nHHaP/zJviknMHLK44J8Aci4FCr2oTIvyODhHAky0sQ=",
+              "dotnet_version": "9.0.321",
+              "integrity": "sha512-dCRqIkO6l1qYrhmpXehrmjHmVNfW38K+dGTs8RUdO90vySWt1OHjW9yCmsr/lSkSwsqBMnXjxSyfATu1dbheWg==",
               "platform": "darwin_x86_64",
               "rid": "osx-x64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/9.0.200/dotnet-sdk-9.0.200-osx-x64.tar.gz"
+                "https://dotnetcli.azureedge.net/dotnet/Sdk/9.0.321/dotnet-sdk-9.0.321-osx-x64.tar.gz"
               ]
             }
           },
-          "dotnet_sdk_9_0_200_linux_arm64": {
+          "dotnet_sdk_9_0_321_linux_arm64": {
             "repoRuleId": "@@//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "tar.gz",
               "auth_patterns": {},
-              "dotnet_version": "9.0.200",
-              "integrity": "sha256-MmYEWpuKU2LcoOFIomM4XprpSSDW8vVoAq0tWZaYi6s=",
+              "dotnet_version": "9.0.321",
+              "integrity": "sha512-W0fl+FxYQdHRiaJk4TOGDXQwf0hTcjKgOsO9OdK6QUE6h78n16dFeeF110VpMsCEFxgQPWnh689lOc9GPA8U7w==",
               "platform": "linux_arm64",
               "rid": "linux-arm64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/9.0.200/dotnet-sdk-9.0.200-linux-arm64.tar.gz"
+                "https://dotnetcli.azureedge.net/dotnet/Sdk/9.0.321/dotnet-sdk-9.0.321-linux-arm64.tar.gz"
               ]
             }
           },
-          "csharp_pack_9_0_200_linux_arm64": {
+          "csharp_pack_9_0_321_linux_arm64": {
             "repoRuleId": "@@//csharp:toolchains.bzl%runtime_pack",
             "attributes": {
               "archive_ext": "tar.gz",
               "auth_patterns": {},
-              "dotnet_version": "9.0.200",
-              "integrity": "sha256-MmYEWpuKU2LcoOFIomM4XprpSSDW8vVoAq0tWZaYi6s=",
+              "dotnet_version": "9.0.321",
+              "integrity": "sha512-W0fl+FxYQdHRiaJk4TOGDXQwf0hTcjKgOsO9OdK6QUE6h78n16dFeeF110VpMsCEFxgQPWnh689lOc9GPA8U7w==",
               "platform": "linux_arm64",
               "rid": "linux-arm64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/9.0.200/dotnet-sdk-9.0.200-linux-arm64.tar.gz"
+                "https://dotnetcli.azureedge.net/dotnet/Sdk/9.0.321/dotnet-sdk-9.0.321-linux-arm64.tar.gz"
               ]
             }
           },
-          "dotnet_sdk_9_0_200_linux_x86_64": {
+          "dotnet_sdk_9_0_321_linux_x86_64": {
             "repoRuleId": "@@//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "tar.gz",
               "auth_patterns": {},
-              "dotnet_version": "9.0.200",
-              "integrity": "sha256-wHKBoKu9LDIA5w/JTTdLrq37tDycP+kMYDglNVW4QzU=",
+              "dotnet_version": "9.0.321",
+              "integrity": "sha512-YSuujpC+bmm2W5BGR7iKKNDYxNee1LII2f36Yas0vlfm/QGKtGw4l9wIqtIDOAEw5q8+dI90KgmqEfjxicq36A==",
               "platform": "linux_x86_64",
               "rid": "linux-x64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/9.0.200/dotnet-sdk-9.0.200-linux-x64.tar.gz"
+                "https://dotnetcli.azureedge.net/dotnet/Sdk/9.0.321/dotnet-sdk-9.0.321-linux-x64.tar.gz"
               ]
             }
           },
-          "csharp_pack_9_0_200_linux_x86_64": {
+          "csharp_pack_9_0_321_linux_x86_64": {
             "repoRuleId": "@@//csharp:toolchains.bzl%runtime_pack",
             "attributes": {
               "archive_ext": "tar.gz",
               "auth_patterns": {},
-              "dotnet_version": "9.0.200",
-              "integrity": "sha256-wHKBoKu9LDIA5w/JTTdLrq37tDycP+kMYDglNVW4QzU=",
+              "dotnet_version": "9.0.321",
+              "integrity": "sha512-YSuujpC+bmm2W5BGR7iKKNDYxNee1LII2f36Yas0vlfm/QGKtGw4l9wIqtIDOAEw5q8+dI90KgmqEfjxicq36A==",
               "platform": "linux_x86_64",
               "rid": "linux-x64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/9.0.200/dotnet-sdk-9.0.200-linux-x64.tar.gz"
+                "https://dotnetcli.azureedge.net/dotnet/Sdk/9.0.321/dotnet-sdk-9.0.321-linux-x64.tar.gz"
               ]
             }
           },
-          "dotnet_sdk_9_0_200_windows_x86_64": {
+          "dotnet_sdk_9_0_321_windows_x86_64": {
             "repoRuleId": "@@//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "zip",
               "auth_patterns": {},
-              "dotnet_version": "9.0.200",
-              "integrity": "sha256-5JPKfoBRdyyrR6++1TgbVe1QAZ0ET5ERyEv26DAGLYg=",
+              "dotnet_version": "9.0.321",
+              "integrity": "sha512-utSBiSe4DPg2w7WGXl6cvHfCu+5oz89RMHot3mRFRnGeiKd+v5Zku8sYSKDWBthiaYKvEXsVc0S2xdqTNp8c8w==",
               "platform": "windows_x86_64",
               "rid": "win-x64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/9.0.200/dotnet-sdk-9.0.200-win-x64.zip"
+                "https://dotnetcli.azureedge.net/dotnet/Sdk/9.0.321/dotnet-sdk-9.0.321-win-x64.zip"
               ]
             }
           },
-          "csharp_pack_9_0_200_windows_x86_64": {
+          "csharp_pack_9_0_321_windows_x86_64": {
             "repoRuleId": "@@//csharp:toolchains.bzl%runtime_pack",
             "attributes": {
               "archive_ext": "zip",
               "auth_patterns": {},
-              "dotnet_version": "9.0.200",
-              "integrity": "sha256-5JPKfoBRdyyrR6++1TgbVe1QAZ0ET5ERyEv26DAGLYg=",
+              "dotnet_version": "9.0.321",
+              "integrity": "sha512-utSBiSe4DPg2w7WGXl6cvHfCu+5oz89RMHot3mRFRnGeiKd+v5Zku8sYSKDWBthiaYKvEXsVc0S2xdqTNp8c8w==",
               "platform": "windows_x86_64",
               "rid": "win-x64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/9.0.200/dotnet-sdk-9.0.200-win-x64.zip"
+                "https://dotnetcli.azureedge.net/dotnet/Sdk/9.0.321/dotnet-sdk-9.0.321-win-x64.zip"
               ]
             }
           },
-          "dotnet_sdk_10_0_100_darwin_arm64": {
+          "dotnet_sdk_10_0_115_darwin_arm64": {
             "repoRuleId": "@@//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "tar.gz",
               "auth_patterns": {},
-              "dotnet_version": "10.0.100",
-              "integrity": "sha256-cbOBXvjYOmu+v4YnpWY5YAGT8i1OpqbeL3GFXEs+Y/0=",
+              "dotnet_version": "10.0.115",
+              "integrity": "sha512-om4EkynKLgkSiCu10tI0K3jeibQDA99Gokl3R0WiZanv8F5PNOaGmitht8j8YoLpPQBtEE9pQz4gjcjHyXkeHQ==",
               "platform": "darwin_arm64",
               "rid": "osx-arm64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/10.0.100/dotnet-sdk-10.0.100-osx-arm64.tar.gz"
+                "https://dotnetcli.azureedge.net/dotnet/Sdk/10.0.115/dotnet-sdk-10.0.115-osx-arm64.tar.gz"
               ]
             }
           },
-          "csharp_pack_10_0_100_darwin_arm64": {
+          "csharp_pack_10_0_115_darwin_arm64": {
             "repoRuleId": "@@//csharp:toolchains.bzl%runtime_pack",
             "attributes": {
               "archive_ext": "tar.gz",
               "auth_patterns": {},
-              "dotnet_version": "10.0.100",
-              "integrity": "sha256-cbOBXvjYOmu+v4YnpWY5YAGT8i1OpqbeL3GFXEs+Y/0=",
+              "dotnet_version": "10.0.115",
+              "integrity": "sha512-om4EkynKLgkSiCu10tI0K3jeibQDA99Gokl3R0WiZanv8F5PNOaGmitht8j8YoLpPQBtEE9pQz4gjcjHyXkeHQ==",
               "platform": "darwin_arm64",
               "rid": "osx-arm64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/10.0.100/dotnet-sdk-10.0.100-osx-arm64.tar.gz"
+                "https://dotnetcli.azureedge.net/dotnet/Sdk/10.0.115/dotnet-sdk-10.0.115-osx-arm64.tar.gz"
               ]
             }
           },
-          "dotnet_sdk_10_0_100_darwin_x86_64": {
+          "dotnet_sdk_10_0_115_darwin_x86_64": {
             "repoRuleId": "@@//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "tar.gz",
               "auth_patterns": {},
-              "dotnet_version": "10.0.100",
-              "integrity": "sha256-2P1uPy45PK0wB5TUOuJtAfnbMTVslTgbz7nT1/ZtGH4=",
+              "dotnet_version": "10.0.115",
+              "integrity": "sha512-GTWqAqUrFgRZbAo2OB3IdzMIb8ilk1dI0QvH/lg8k66joW64BubVRFPq4gLIKybO7CxbOcTHGmdN3aDRI0OYxA==",
               "platform": "darwin_x86_64",
               "rid": "osx-x64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/10.0.100/dotnet-sdk-10.0.100-osx-x64.tar.gz"
+                "https://dotnetcli.azureedge.net/dotnet/Sdk/10.0.115/dotnet-sdk-10.0.115-osx-x64.tar.gz"
               ]
             }
           },
-          "csharp_pack_10_0_100_darwin_x86_64": {
+          "csharp_pack_10_0_115_darwin_x86_64": {
             "repoRuleId": "@@//csharp:toolchains.bzl%runtime_pack",
             "attributes": {
               "archive_ext": "tar.gz",
               "auth_patterns": {},
-              "dotnet_version": "10.0.100",
-              "integrity": "sha256-2P1uPy45PK0wB5TUOuJtAfnbMTVslTgbz7nT1/ZtGH4=",
+              "dotnet_version": "10.0.115",
+              "integrity": "sha512-GTWqAqUrFgRZbAo2OB3IdzMIb8ilk1dI0QvH/lg8k66joW64BubVRFPq4gLIKybO7CxbOcTHGmdN3aDRI0OYxA==",
               "platform": "darwin_x86_64",
               "rid": "osx-x64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/10.0.100/dotnet-sdk-10.0.100-osx-x64.tar.gz"
+                "https://dotnetcli.azureedge.net/dotnet/Sdk/10.0.115/dotnet-sdk-10.0.115-osx-x64.tar.gz"
               ]
             }
           },
-          "dotnet_sdk_10_0_100_linux_arm64": {
+          "dotnet_sdk_10_0_115_linux_arm64": {
             "repoRuleId": "@@//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "tar.gz",
               "auth_patterns": {},
-              "dotnet_version": "10.0.100",
-              "integrity": "sha256-tkJa7vYAmi1Ce/YAos0C+d1qxgjmutAh/S+C9oWRR5M=",
+              "dotnet_version": "10.0.115",
+              "integrity": "sha512-PS/GGjkT47pl8cYYjwoZPFjrIZwx/dGaDQerL07GY/w8UzjtM4KUG6xF9mbGybWNkIKnRkIjJE48pLGCldFkoA==",
               "platform": "linux_arm64",
               "rid": "linux-arm64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/10.0.100/dotnet-sdk-10.0.100-linux-arm64.tar.gz"
+                "https://dotnetcli.azureedge.net/dotnet/Sdk/10.0.115/dotnet-sdk-10.0.115-linux-arm64.tar.gz"
               ]
             }
           },
-          "csharp_pack_10_0_100_linux_arm64": {
+          "csharp_pack_10_0_115_linux_arm64": {
             "repoRuleId": "@@//csharp:toolchains.bzl%runtime_pack",
             "attributes": {
               "archive_ext": "tar.gz",
               "auth_patterns": {},
-              "dotnet_version": "10.0.100",
-              "integrity": "sha256-tkJa7vYAmi1Ce/YAos0C+d1qxgjmutAh/S+C9oWRR5M=",
+              "dotnet_version": "10.0.115",
+              "integrity": "sha512-PS/GGjkT47pl8cYYjwoZPFjrIZwx/dGaDQerL07GY/w8UzjtM4KUG6xF9mbGybWNkIKnRkIjJE48pLGCldFkoA==",
               "platform": "linux_arm64",
               "rid": "linux-arm64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/10.0.100/dotnet-sdk-10.0.100-linux-arm64.tar.gz"
+                "https://dotnetcli.azureedge.net/dotnet/Sdk/10.0.115/dotnet-sdk-10.0.115-linux-arm64.tar.gz"
               ]
             }
           },
-          "dotnet_sdk_10_0_100_linux_x86_64": {
+          "dotnet_sdk_10_0_115_linux_x86_64": {
             "repoRuleId": "@@//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "tar.gz",
               "auth_patterns": {},
-              "dotnet_version": "10.0.100",
-              "integrity": "sha256-qWMcxr+tDvFnODrGVLVCVLrZWm+0tvQwn6ePVYBV5jc=",
+              "dotnet_version": "10.0.115",
+              "integrity": "sha512-Ab8EjPBJWnzna+B7liPThcnZ8XIjfQJn3tJcMfSxlgTXTx0yjQ7l/mvPsjyyDEH7ByybhPzmWCwg7bHj2T6gEg==",
               "platform": "linux_x86_64",
               "rid": "linux-x64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/10.0.100/dotnet-sdk-10.0.100-linux-x64.tar.gz"
+                "https://dotnetcli.azureedge.net/dotnet/Sdk/10.0.115/dotnet-sdk-10.0.115-linux-x64.tar.gz"
               ]
             }
           },
-          "csharp_pack_10_0_100_linux_x86_64": {
+          "csharp_pack_10_0_115_linux_x86_64": {
             "repoRuleId": "@@//csharp:toolchains.bzl%runtime_pack",
             "attributes": {
               "archive_ext": "tar.gz",
               "auth_patterns": {},
-              "dotnet_version": "10.0.100",
-              "integrity": "sha256-qWMcxr+tDvFnODrGVLVCVLrZWm+0tvQwn6ePVYBV5jc=",
+              "dotnet_version": "10.0.115",
+              "integrity": "sha512-Ab8EjPBJWnzna+B7liPThcnZ8XIjfQJn3tJcMfSxlgTXTx0yjQ7l/mvPsjyyDEH7ByybhPzmWCwg7bHj2T6gEg==",
               "platform": "linux_x86_64",
               "rid": "linux-x64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/10.0.100/dotnet-sdk-10.0.100-linux-x64.tar.gz"
+                "https://dotnetcli.azureedge.net/dotnet/Sdk/10.0.115/dotnet-sdk-10.0.115-linux-x64.tar.gz"
               ]
             }
           },
-          "dotnet_sdk_10_0_100_windows_x86_64": {
+          "dotnet_sdk_10_0_115_windows_x86_64": {
             "repoRuleId": "@@//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "zip",
               "auth_patterns": {},
-              "dotnet_version": "10.0.100",
-              "integrity": "sha256-zgm2BjfFJaXM0zaJYtyTbfEBQdOX4wX1QGMY9h2mZwk=",
+              "dotnet_version": "10.0.115",
+              "integrity": "sha512-+VR+0hnHuwhgOtwe6ovZLyGgK2hN1AiBMfic7eZ3MmvPqElgoCfQHgxRCR6vJ9T0GqOKUf8Vq8JxwQJbxd8Zjg==",
               "platform": "windows_x86_64",
               "rid": "win-x64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/10.0.100/dotnet-sdk-10.0.100-win-x64.zip"
+                "https://dotnetcli.azureedge.net/dotnet/Sdk/10.0.115/dotnet-sdk-10.0.115-win-x64.zip"
               ]
             }
           },
-          "csharp_pack_10_0_100_windows_x86_64": {
+          "csharp_pack_10_0_115_windows_x86_64": {
             "repoRuleId": "@@//csharp:toolchains.bzl%runtime_pack",
             "attributes": {
               "archive_ext": "zip",
               "auth_patterns": {},
-              "dotnet_version": "10.0.100",
-              "integrity": "sha256-zgm2BjfFJaXM0zaJYtyTbfEBQdOX4wX1QGMY9h2mZwk=",
+              "dotnet_version": "10.0.115",
+              "integrity": "sha512-+VR+0hnHuwhgOtwe6ovZLyGgK2hN1AiBMfic7eZ3MmvPqElgoCfQHgxRCR6vJ9T0GqOKUf8Vq8JxwQJbxd8Zjg==",
               "platform": "windows_x86_64",
               "rid": "win-x64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/10.0.100/dotnet-sdk-10.0.100-win-x64.zip"
+                "https://dotnetcli.azureedge.net/dotnet/Sdk/10.0.115/dotnet-sdk-10.0.115-win-x64.zip"
+              ]
+            }
+          },
+          "dotnet_sdk_11_0_100_darwin_arm64": {
+            "repoRuleId": "@@//csharp:toolchains.bzl%sdk_exec",
+            "attributes": {
+              "archive_ext": "tar.gz",
+              "auth_patterns": {},
+              "dotnet_version": "11.0.100",
+              "integrity": "sha512-bIl44KjySgS2mlOf4p7fDGjjJH5G4kr7SSDuR54s4SVrF/3wYm+INbnHQ3hMCLQOyyWr3Y3Un8mdBA2vHdtN4g==",
+              "platform": "darwin_arm64",
+              "rid": "osx-arm64",
+              "urls": [
+                "https://dotnetcli.azureedge.net/dotnet/Sdk/11.0.100/dotnet-sdk-11.0.100-osx-arm64.tar.gz"
+              ]
+            }
+          },
+          "csharp_pack_11_0_100_darwin_arm64": {
+            "repoRuleId": "@@//csharp:toolchains.bzl%runtime_pack",
+            "attributes": {
+              "archive_ext": "tar.gz",
+              "auth_patterns": {},
+              "dotnet_version": "11.0.100",
+              "integrity": "sha512-bIl44KjySgS2mlOf4p7fDGjjJH5G4kr7SSDuR54s4SVrF/3wYm+INbnHQ3hMCLQOyyWr3Y3Un8mdBA2vHdtN4g==",
+              "platform": "darwin_arm64",
+              "rid": "osx-arm64",
+              "urls": [
+                "https://dotnetcli.azureedge.net/dotnet/Sdk/11.0.100/dotnet-sdk-11.0.100-osx-arm64.tar.gz"
+              ]
+            }
+          },
+          "dotnet_sdk_11_0_100_darwin_x86_64": {
+            "repoRuleId": "@@//csharp:toolchains.bzl%sdk_exec",
+            "attributes": {
+              "archive_ext": "tar.gz",
+              "auth_patterns": {},
+              "dotnet_version": "11.0.100",
+              "integrity": "sha512-jpyINcTR7Y4wRfGgDlgxsCj7CQFh0ay+tuiyaILLeD/xirBPR4E0v1G1OPK+y7+ZlzfBjxfFaO83+5SpGgPWpQ==",
+              "platform": "darwin_x86_64",
+              "rid": "osx-x64",
+              "urls": [
+                "https://dotnetcli.azureedge.net/dotnet/Sdk/11.0.100/dotnet-sdk-11.0.100-osx-x64.tar.gz"
+              ]
+            }
+          },
+          "csharp_pack_11_0_100_darwin_x86_64": {
+            "repoRuleId": "@@//csharp:toolchains.bzl%runtime_pack",
+            "attributes": {
+              "archive_ext": "tar.gz",
+              "auth_patterns": {},
+              "dotnet_version": "11.0.100",
+              "integrity": "sha512-jpyINcTR7Y4wRfGgDlgxsCj7CQFh0ay+tuiyaILLeD/xirBPR4E0v1G1OPK+y7+ZlzfBjxfFaO83+5SpGgPWpQ==",
+              "platform": "darwin_x86_64",
+              "rid": "osx-x64",
+              "urls": [
+                "https://dotnetcli.azureedge.net/dotnet/Sdk/11.0.100/dotnet-sdk-11.0.100-osx-x64.tar.gz"
+              ]
+            }
+          },
+          "dotnet_sdk_11_0_100_linux_arm64": {
+            "repoRuleId": "@@//csharp:toolchains.bzl%sdk_exec",
+            "attributes": {
+              "archive_ext": "tar.gz",
+              "auth_patterns": {},
+              "dotnet_version": "11.0.100",
+              "integrity": "sha512-z6JIuxN3YG6GhgL7W01m+ha3VGFWWTk30ZgvfyFC5t7XbXHEom79q5n4fEarQMPGcqsbV+9/olRJ7+WxQKVa9A==",
+              "platform": "linux_arm64",
+              "rid": "linux-arm64",
+              "urls": [
+                "https://dotnetcli.azureedge.net/dotnet/Sdk/11.0.100/dotnet-sdk-11.0.100-linux-arm64.tar.gz"
+              ]
+            }
+          },
+          "csharp_pack_11_0_100_linux_arm64": {
+            "repoRuleId": "@@//csharp:toolchains.bzl%runtime_pack",
+            "attributes": {
+              "archive_ext": "tar.gz",
+              "auth_patterns": {},
+              "dotnet_version": "11.0.100",
+              "integrity": "sha512-z6JIuxN3YG6GhgL7W01m+ha3VGFWWTk30ZgvfyFC5t7XbXHEom79q5n4fEarQMPGcqsbV+9/olRJ7+WxQKVa9A==",
+              "platform": "linux_arm64",
+              "rid": "linux-arm64",
+              "urls": [
+                "https://dotnetcli.azureedge.net/dotnet/Sdk/11.0.100/dotnet-sdk-11.0.100-linux-arm64.tar.gz"
+              ]
+            }
+          },
+          "dotnet_sdk_11_0_100_linux_x86_64": {
+            "repoRuleId": "@@//csharp:toolchains.bzl%sdk_exec",
+            "attributes": {
+              "archive_ext": "tar.gz",
+              "auth_patterns": {},
+              "dotnet_version": "11.0.100",
+              "integrity": "sha512-G+ycyi7GibHoAkW4TytTyUQdGqbazPLOsnSQdov/qVlU+lhb0nXe8xBp2HTVQ9m6nmWR/preLb2fNOxcD9AFDA==",
+              "platform": "linux_x86_64",
+              "rid": "linux-x64",
+              "urls": [
+                "https://dotnetcli.azureedge.net/dotnet/Sdk/11.0.100/dotnet-sdk-11.0.100-linux-x64.tar.gz"
+              ]
+            }
+          },
+          "csharp_pack_11_0_100_linux_x86_64": {
+            "repoRuleId": "@@//csharp:toolchains.bzl%runtime_pack",
+            "attributes": {
+              "archive_ext": "tar.gz",
+              "auth_patterns": {},
+              "dotnet_version": "11.0.100",
+              "integrity": "sha512-G+ycyi7GibHoAkW4TytTyUQdGqbazPLOsnSQdov/qVlU+lhb0nXe8xBp2HTVQ9m6nmWR/preLb2fNOxcD9AFDA==",
+              "platform": "linux_x86_64",
+              "rid": "linux-x64",
+              "urls": [
+                "https://dotnetcli.azureedge.net/dotnet/Sdk/11.0.100/dotnet-sdk-11.0.100-linux-x64.tar.gz"
+              ]
+            }
+          },
+          "dotnet_sdk_11_0_100_windows_x86_64": {
+            "repoRuleId": "@@//csharp:toolchains.bzl%sdk_exec",
+            "attributes": {
+              "archive_ext": "zip",
+              "auth_patterns": {},
+              "dotnet_version": "11.0.100",
+              "integrity": "sha512-XN2RIshIc/CQA4VI6+ikeG5cUKaxuXksosbauC/XSg1/HWzfWefc0l5JA91E83r11+1z7NO8pNDM6Ui1VyRSww==",
+              "platform": "windows_x86_64",
+              "rid": "win-x64",
+              "urls": [
+                "https://dotnetcli.azureedge.net/dotnet/Sdk/11.0.100/dotnet-sdk-11.0.100-win-x64.zip"
+              ]
+            }
+          },
+          "csharp_pack_11_0_100_windows_x86_64": {
+            "repoRuleId": "@@//csharp:toolchains.bzl%runtime_pack",
+            "attributes": {
+              "archive_ext": "zip",
+              "auth_patterns": {},
+              "dotnet_version": "11.0.100",
+              "integrity": "sha512-XN2RIshIc/CQA4VI6+ikeG5cUKaxuXksosbauC/XSg1/HWzfWefc0l5JA91E83r11+1z7NO8pNDM6Ui1VyRSww==",
+              "platform": "windows_x86_64",
+              "rid": "win-x64",
+              "urls": [
+                "https://dotnetcli.azureedge.net/dotnet/Sdk/11.0.100/dotnet-sdk-11.0.100-win-x64.zip"
               ]
             }
           },
@@ -630,22 +771,24 @@
           "dotnet_toolchains": {
             "repoRuleId": "@@//csharp:toolchains.bzl%csharp_toolchains_hub",
             "attributes": {
-              "default_version": "10.0.100",
+              "default_version": "11.0.100",
               "dotnet_versions": [
-                "8.0.403",
-                "9.0.200",
-                "10.0.100"
+                "8.0.428",
+                "9.0.321",
+                "10.0.115",
+                "11.0.100"
               ]
             }
           },
           "csharp_toolchains": {
             "repoRuleId": "@@//csharp:toolchains.bzl%csharp_toolchains_hub",
             "attributes": {
-              "default_version": "10.0.100",
+              "default_version": "11.0.100",
               "dotnet_versions": [
-                "8.0.403",
-                "9.0.200",
-                "10.0.100"
+                "8.0.428",
+                "9.0.321",
+                "10.0.115",
+                "11.0.100"
               ]
             }
           }
@@ -654,12 +797,13 @@
     },
     "//csharp:extensions.bzl%nuget": {
       "general": {
-        "bzlTransitiveDigest": "U4i9NkoXKQr9Z9xs/hSDIextDmofCVNdPlB2hsnO9m0=",
+        "bzlTransitiveDigest": "ND2e/BFy8PizPp1LHUpxkmArKEbNitBFMZJdYjsyxSA=",
         "usagesDigest": "Svl5qT7KevSERT8tzsjJixzTXzynzTcWstxWpAOVu24=",
         "recordedInputs": [
+          "REPO_MAPPING:,bazel_skylib bazel_skylib+",
           "REPO_MAPPING:,bazel_tools bazel_tools",
           "FILE:@@//tests/integration/packages.lock.json d5cb1d747bc45b6a331eac9337759b794d6952409c80a0d3af0816d917b970d9",
-          "FILE:@@//tests/integration/second_hub/packages.lock.json 6248083f575ff89b0612321b3ce74c4a10ccee154807dc024ef29c4533e7407b",
+          "FILE:@@//tests/integration/second_hub/packages.lock.json fe4d107826c887d907b01408f64cba937e3398230e1c53909dae1cabb5a9f5a5",
           "FILE:@@//tests/integration/mstest4/packages.lock.json e585c44e3444d4424164c35404f6f5aae2d5b542c45208c4e1b25d2ae3c6110e"
         ],
         "generatedRepoSpecs": {
@@ -1888,12 +2032,27 @@
               "version": "1.0.2"
             }
           },
+          "pinned_nuget_microsoft_extensions_primitives": {
+            "repoRuleId": "@@//csharp/private:nuget_repo.bzl%nuget_package_repo",
+            "attributes": {
+              "auth_patterns": {},
+              "dependencies": [],
+              "feeds": [],
+              "hub": "pinned_nuget",
+              "local_package_dirs": [],
+              "package_id": "Microsoft.Extensions.Primitives",
+              "sha256": "9a50d36b575222def721c36babaeace2b0af6f6007671fae0ec9008a5ada3913",
+              "use_public_sources": true,
+              "version": "11.0.0"
+            }
+          },
           "pinned_nuget": {
             "repoRuleId": "@@//csharp/private:nuget_repo.bzl%nuget_hub_repo",
             "attributes": {
               "packages": {
                 "Newtonsoft.Json": "pinned_nuget_newtonsoft_json",
-                "Newtonsoft.Json.Bson": "pinned_nuget_newtonsoft_json_bson"
+                "Newtonsoft.Json.Bson": "pinned_nuget_newtonsoft_json_bson",
+                "Microsoft.Extensions.Primitives": "pinned_nuget_microsoft_extensions_primitives"
               }
             }
           },

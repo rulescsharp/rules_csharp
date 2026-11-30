@@ -155,10 +155,22 @@ through Bazel's [test environment](https://bazel.build/reference/test-encycloped
 ## Supported versions
 
 - Bazel 7, 8 and 9, with Bzlmod only.
-- .NET SDK 8.0.403, 9.0.200 and 10.0.100 by default, which makes `net8.0`, `net9.0` and `net10.0` available.
+- .NET SDK 8.0.428, 9.0.321 and 10.0.115 by default, which makes `net8.0`, `net9.0` and `net10.0` available.
+  Apps built with them ship runtimes 8.0.34, 9.0.23 and 10.0.15. Pinning the earlier defaults 8.0.403,
+  9.0.200 or 10.0.100 still works without `sdk_checksums`.
   A target without `target_framework` gets the framework of the target that depends on it, or the newest
-  configured one.
-  Set `dotnet_versions` on the `csharp.toolchain` tag to pick other SDKs.
+  configured one. A dependency can't target a newer framework than the target that uses it, the same
+  rule `dotnet restore` enforces with NU1201.
+  Set `dotnet_versions` on the `csharp.toolchain` tag to pick other SDKs. rules_csharp also knows the
+  checksums of SDK 11.0.100, so this is all `net11.0` needs:
+
+  ```starlark
+  csharp.toolchain(dotnet_versions = ["8.0.428", "9.0.321", "10.0.115", "11.0.100"])
+  ```
+
+  With 11.0.100 listed, targets without `target_framework` build on `net11.0`. Other versions need
+  `sdk_checksums`. A target whose framework has no configured SDK fails with an error that names the
+  framework.
 - Linux, macOS and Windows.
 - NuGet packages get their `runtimes/` files for `linux-x64`, `linux-arm64`, `osx-arm64`, `osx-x64`
   and `win-x64`. Like `dotnet restore`, each RID falls back along the

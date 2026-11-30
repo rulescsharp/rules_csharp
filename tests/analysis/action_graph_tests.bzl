@@ -435,6 +435,27 @@ expect_failure_test = analysistest.make(
     expect_failure = True,
 )
 
+# Windows on Arm64 has no .NET SDK toolchain.
+no_sdk_platform_failure_test = analysistest.make(
+    _expect_failure_test_impl,
+    attrs = {"message": attr.string(mandatory = True)},
+    config_settings = {
+        "//command_line_option:platforms": str(Label("//tests/analysis:windows_arm64_platform")),
+        str(Label("//csharp/settings:target_framework")): "net10.0",
+    },
+    expect_failure = True,
+)
+
+# net7.0 has no SDK in DOTNET_ARTIFACTS, so no toolchain matches it.
+no_sdk_framework_failure_test = analysistest.make(
+    _expect_failure_test_impl,
+    attrs = {"message": attr.string(mandatory = True)},
+    config_settings = {
+        str(Label("//csharp/settings:target_framework")): "net7.0",
+    },
+    expect_failure = True,
+)
+
 def _analyzes_test_impl(ctx):
     env = analysistest.begin(ctx)
     return analysistest.end(env)
@@ -615,7 +636,7 @@ def _sdk_ca_analyzers_action_test_impl(ctx):
         )
         asserts.true(env, dll in inputs, "Expected %s in compile inputs" % dll)
 
-    config = "analysislevel_10_default.globalconfig"
+    config = "analysislevel_11_default.globalconfig"
     asserts.true(
         env,
         len([a for a in compile_action.argv if a.startswith("-analyzerconfig:") and a.endswith("/" + config)]) == 1,

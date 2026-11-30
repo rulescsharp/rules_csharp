@@ -19,6 +19,8 @@ load(
     "interceptors_namespaces_action_test",
     "msbuild_parity_action_test",
     "net_analyzers_real_package_action_test",
+    "no_sdk_framework_failure_test",
+    "no_sdk_platform_failure_test",
     "older_csharp_info",
     "older_csharp_info_dep_test",
     "opt_compilation_mode_action_test",
@@ -325,6 +327,53 @@ expect_failure_test(
     target_under_test = ":unknown_framework_lib",
 )
 
+platform(
+    name = "windows_arm64_platform",
+    constraint_values = [
+        "@platforms//os:windows",
+        "@platforms//cpu:aarch64",
+    ],
+)
+
+no_sdk_platform_failure_test(
+    name = "no_sdk_platform_test",
+    message = "tests/analysis:lib_a has no .NET SDK for target_framework net10.0 on this platform",
+    target_under_test = ":lib_a",
+)
+
+no_sdk_framework_failure_test(
+    name = "no_sdk_framework_test",
+    message = "tests/analysis:lib_a has no .NET SDK for target_framework net7.0 on this platform. Add its .NET version to csharp.toolchain(dotnet_versions = [...])",
+    target_under_test = ":lib_a",
+)
+
+csharp_library(
+    name = "net10_lib",
+    srcs = ["LibA.cs"],
+    tags = ["manual"],
+    target_framework = "net10.0",
+)
+
+csharp_library(
+    name = "net8_on_net10_lib",
+    srcs = ["LibB.cs"],
+    tags = ["manual"],
+    target_framework = "net8.0",
+    deps = [":net10_lib"],
+)
+
+expect_failure_test(
+    name = "newer_framework_dep_test",
+    message = "net10_lib, which targets net10.0. Lower target_framework on",
+    target_under_test = ":net8_on_net10_lib",
+)
+
+expect_failure_test(
+    name = "newer_framework_dependent_test",
+    message = "tests/analysis:net8_on_net10_lib targets net8.0 but depends on",
+    target_under_test = ":net8_on_net10_lib",
+)
+
 output_assembly_action_test(
     name = "output_assembly_action_test",
     target_under_test = ":renamed_app",
@@ -458,16 +507,28 @@ target_framework_action_test(
     target_under_test = ":net8_lib",
 )
 
+csharp_library(
+    name = "net11_lib",
+    srcs = ["LibA.cs"],
+    target_framework = "net11.0",
+)
+
+target_framework_action_test(
+    name = "net11_target_framework_action_test",
+    expected_tfm = "net11.0",
+    target_under_test = ":net11_lib",
+)
+
 target_framework_action_test(
     name = "default_target_framework_action_test",
-    expected_tfm = "net10.0",
+    expected_tfm = "net11.0",
     target_under_test = ":lib_a",
 )
 
 # Like dotnet build, the warning level follows the target framework unless warning_level sets it.
 compilation_mode_action_test(
     name = "default_warning_level_action_test",
-    expected_flags = ["-warn:10"],
+    expected_flags = ["-warn:11"],
     target_under_test = ":lib_a",
     unexpected_flags = ["-warn:4"],
 )
@@ -623,6 +684,7 @@ csharp_library(
     srcs = ["LibA.cs"],
     plugins = [":net_analyzers_package"],
     tags = ["manual"],
+    target_framework = "net10.0",
 )
 
 sdk_ca_analyzers_package_action_test(
@@ -645,6 +707,7 @@ csharp_library(
     srcs = ["LibA.cs"],
     plugins = [":net_analyzers_package_9"],
     tags = ["manual"],
+    target_framework = "net10.0",
 )
 
 sdk_ca_analyzers_package_action_test(
@@ -681,8 +744,9 @@ sdk_ca_analyzers_package_cs_only_action_test(
 csharp_library(
     name = "net_analyzers_real_package_lib",
     srcs = ["LibA.cs"],
-    deps = ["@nuget//:Microsoft.CodeAnalysis.NetAnalyzers"],
     tags = ["manual"],
+    target_framework = "net10.0",
+    deps = ["@nuget//:Microsoft.CodeAnalysis.NetAnalyzers"],
 )
 
 net_analyzers_real_package_action_test(

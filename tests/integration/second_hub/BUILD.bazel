@@ -11,3 +11,14 @@ csharp_test(
     target_framework = "net8.0",
     deps = ["@pinned_nuget//:Newtonsoft.Json.Bson"],
 )
+
+
+# Microsoft.Extensions.Primitives 11.0.0 ships lib/net10.0 and lib/net11.0.
+# A net10.0 target has to get the net10.0 assembly, since the net11.0 one
+# references System.Runtime 11.0.0.0 and fails the compile with CS1705.
+csharp_test(
+    name = "lib_folder_test",
+    srcs = ["LibFolderTest.cs"],
+    target_framework = "net10.0",
+    deps = ["@pinned_nuget//:Microsoft.Extensions.Primitives"],
+)
