@@ -292,6 +292,10 @@ Call `Runfiles.Create()` then `Rlocation("_main/path/to/file")` (or the module n
 and falls back to the runfiles directory otherwise. File names with spaces resolve in both, and a
 data directory resolves whenever the runfiles tree exists. See [examples/web](examples/web/).
 
+A binary in `data` has no runfiles of its own, since its files are in the runfiles of the program
+that starts it. Copy `Runfiles.EnvVars()` into `ProcessStartInfo.Environment` before starting it so
+its own `Runfiles.Create()` finds them.
+
 A library that other modules depend on should pass its own assembly, as in
 `Rlocation("my_dep/path/to/file", typeof(MyClass).Assembly)`. Then the first segment is read the
 way that library's module sees it, so it can name its own `bazel_dep`s by their `repo_name` even when the

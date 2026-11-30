@@ -429,6 +429,22 @@ csharp_test(
     deps = ["//csharp/runfiles"],
 )
 
+# A binary in data finds its own data through the runfiles variables its parent hands it.
+csharp_binary(
+    name = "runfiles_child",
+    srcs = ["RunfilesChild.cs"],
+    data = ["runfiles_payload.txt"],
+    deps = ["//csharp/runfiles"],
+)
+
+csharp_test(
+    name = "runfiles_env_vars_test",
+    srcs = ["RunfilesEnvVarsTest.cs"],
+    data = [":runfiles_child"],
+    env = {"CHILD": "$(rlocationpath :runfiles_child)"},
+    deps = ["//csharp/runfiles"],
+)
+
 # A library in another module resolves its own dependency's data by the repo_name it gives it.
 csharp_test(
     name = "runfiles_source_repo_test",
