@@ -751,3 +751,27 @@ def _package_analyzer_language_action_test_impl(ctx):
     return analysistest.end(env)
 
 package_analyzer_language_action_test = analysistest.make(_package_analyzer_language_action_test_impl)
+
+def _coverage_includes_action_test_impl(ctx):
+    env = analysistest.begin(ctx)
+
+    # The bash runner or, on Windows, the PowerShell coverage script passes the filters to Coverlet.
+    scripts = [
+        a.content
+        for a in analysistest.target_actions(env)
+        if a.mnemonic == "FileWrite" and a.outputs.to_list()[0].basename.endswith(("_runner.sh", "_coverage.ps1"))
+    ]
+    script = "".join(scripts)
+    for include in ["'[lib_a]*'", "'[coverage*lib]*'"]:
+        asserts.true(env, include in script, "Expected Coverlet filter %s, got: %s" % (include, scripts))
+    asserts.false(env, "[coverage-lib]" in script, "Coverlet drops a filter with '-', got: %s" % scripts)
+
+    return analysistest.end(env)
+
+coverage_includes_action_test = analysistest.make(
+    _coverage_includes_action_test_impl,
+    config_settings = {
+        "//command_line_option:collect_code_coverage": True,
+        "//command_line_option:instrumentation_filter": "^//tests/analysis[/:]",
+    },
+)

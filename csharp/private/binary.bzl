@@ -388,6 +388,7 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
             runfiles_symlinks[prefix + dest] = f
 
     coverlet_dll = ""
+    coverage_includes = []
     if is_test and ctx.configuration.coverage_enabled:
         # Coverlet finds symbols next to each assembly. Only instrumented targets carry a pdb here.
         # The app dir gets them too, since Windows runs tests without a runfiles tree by default.
@@ -396,6 +397,8 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
             if InstrumentedFilesInfo in dep:
                 for f in dep[InstrumentedFilesInfo].metadata_files.to_list():
                     coverage_files[f.basename] = f
+                    if f.extension == "pdb":
+                        coverage_includes.append(f.basename[:-len(".pdb")])
         for f in ctx.files._coverlet:
             # Keep the package layout so runtimes/<rid> copies never shadow the portable ones.
             coverage_files["coverlet/" + f.short_path.split("tools/net8.0/any/", 1)[1]] = f
@@ -405,6 +408,14 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
             # With --instrument_test_targets the test's own pdb goes next to its dll in runfiles too.
             # The app dir already holds it.
             runfiles_symlinks[prefix + pdb.basename] = pdb
+            coverage_includes.append(pdb.basename[:-len(".pdb")])
+        # Instrument only Bazel-built assemblies, never the test frameworks that ship pdbs.
+        # An empty list would mean every assembly, so match none instead. Coverlet drops a filter with
+        # any character outside [A-Za-z0-9_.], and '?' is a regex quantifier there, so those become '*'.
+        coverage_includes = [
+            "[%s]*" % "".join([c if c.isalnum() or c in "._" else "*" for c in n.elems()])
+            for n in {n: None for n in coverage_includes}
+        ] or ["[__none__]*"]
         for dest, f in coverage_files.items():
             runfiles_symlinks[prefix + dest] = f
             if dest not in app_files:
@@ -430,7 +441,13 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
         if is_windows and coverlet_dll:
             # cmd can't rewrite the LCOV paths, so a PowerShell script next to the runner runs Coverlet.
             coverage_script = ctx.actions.declare_file(ctx.label.name + "_coverage.ps1")
-            ctx.actions.write(output = coverage_script, content = _WINDOWS_COVERAGE_PS1)
+            ctx.actions.write(
+                output = coverage_script,
+                content = _WINDOWS_COVERAGE_PS1.replace(
+                    "@INCLUDES@",
+                    ", ".join(["'%s'" % i.replace("'", "''") for i in coverage_includes]),
+                ),
+            )
             runfiles_files.append(coverage_script)
             extra_output_files.append(coverage_script)
 
@@ -630,6 +647,7 @@ if [ -n "${{APP_DIR:-}}" ]; then
     "$DOTNET_BIN" exec --roll-forward LatestMajor "$COVERLET_DLL" "$MAIN_DLL_PATH" \\
         --target "$TEST_BIN" --targetargs "$TARGET_ARGS" \\
         --exclude-assemblies-without-sources None \\
+        {coverage_includes} \\
         --include-test-assembly \\
         --format lcov --output "$SCRATCH/coverlet.info" || EXIT_CODE=$?
     # Coverlet reports the absolute paths the compiler saw. Map each to its exec path in the manifest.
@@ -639,6 +657,11 @@ if [ -n "${{APP_DIR:-}}" ]; then
             for (s in srcs) if (length(s) > length(best) && (p == s || substr(p, length(p) - length(s)) == "/" s)) best = s
             if (best != "") $0 = "SF:" best
         }}
+        # Bazel splits FN and FNDA at every comma, so keep only the one before the method name.
+        /^FN(DA)?:[^,]*,/ {{
+            i = index($0, ","); name = substr($0, i + 1); gsub(/,/, ";", name)
+            $0 = substr($0, 1, i) name
+        }}
         {{ print }}' "$COVERAGE_MANIFEST" "$SCRATCH/coverlet.info" > "$COVERAGE_DIR/coverlet.dat"
 else
     "$TEST_BIN" "$@" || EXIT_CODE=$?
@@ -647,6 +670,7 @@ fi
 rm -rf "$SCRATCH"
 exit $EXIT_CODE
 """.format(
+                coverage_includes = " ".join(["--include '%s'" % i.replace("'", "'\\''") for i in coverage_includes]),
                 coverlet_dll = coverlet_dll,
                 dotnet_bin = toolchain.dotnet_muxer.basename,
                 dotnet_path = dotnet_path,
@@ -761,6 +785,7 @@ $coverlet = @(
     "--exclude-assemblies-without-sources", "None", "--include-test-assembly",
     "--format", "lcov", "--output", $info
 )
+foreach ($include in @(@INCLUDES@)) { $coverlet += @("--include", $include) }
 $psi = New-Object System.Diagnostics.ProcessStartInfo $Dotnet
 $psi.Arguments = ($coverlet | ForEach-Object { Quote $_ }) -join " "
 $psi.UseShellExecute = $false
@@ -777,6 +802,10 @@ $lines = foreach ($line in [System.IO.File]::ReadAllLines($info)) {
             if ($s.Length -gt $best.Length -and ($p -eq $s -or $p.EndsWith("/" + $s))) { $best = $s }
         }
         if ($best) { $line = "SF:" + $best }
+    } elseif ($line -match "^FN(DA)?:[^,]*,") {
+        # Bazel splits FN and FNDA at every comma, so keep only the one before the method name.
+        $i = $line.IndexOf(",")
+        $line = $line.Substring(0, $i + 1) + $line.Substring($i + 1).Replace(",", ";")
     }
     $line
 }
@@ -1006,7 +1035,8 @@ A test runs in one of two ways, picked by `target_type`:
 
 `bazel coverage` reports line, branch, and method coverage of instrumented C# sources, collected with
 [Coverlet](https://github.com/coverlet-coverage/coverlet) and merged by Bazel into LCOV. That's the code a
-test depends on, in both modes. Add `--instrument_test_targets` to count the test's own sources too. CI
+test depends on, in both modes. Add `--instrument_test_targets` to count the test's own sources too. NuGet
+packages and the test frameworks are never instrumented, so their pdbs don't slow coverage down. CI
 checks coverage on Linux, macOS and Windows. On Windows it needs Bazel 9 or later, since older Bazel can't start its
 coverage wrapper there.
 """,

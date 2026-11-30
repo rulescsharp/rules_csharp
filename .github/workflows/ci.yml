@@ -201,7 +201,8 @@ jobs:
           bazel coverage //:greeter_mstest --combined_report=lcov
           awk '/^SF:/ { f = substr($0, 4) }
             f == "Greeter.cs" && /^DA:[0-9]+,[1-9]/ { hit = 1 }
-            END { exit !hit }' bazel-out/_coverage/_coverage_report.dat
+            f == "Greeter.cs" && /^FNDA:[1-9][0-9]*,.*::Greet\(System.String;System.String\)$/ { fn = 1 }
+            END { exit !(hit && fn) }' bazel-out/_coverage/_coverage_report.dat
 
       - name: Execute examples tests twice with a disk cache
         # The second run takes its actions from the cache, which Bazel leaves undownloaded.
