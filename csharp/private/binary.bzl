@@ -558,6 +558,8 @@ export DOTNET_CLI_HOME="$SCRATCH"
 export HOME="$SCRATCH"
 export USERPROFILE="$SCRATCH"
 export APPDATA="$SCRATCH"
+# .NET 8.0.32, 9.0.21 and 10.0.13 keep named mutexes under XDG_RUNTIME_DIR or HOME, and Bazel unsets the former.
+export XDG_RUNTIME_DIR="$SCRATCH"
 
 FILTER="${{TESTBRIDGE_TEST_ONLY:-{test_filter}}}"
 
