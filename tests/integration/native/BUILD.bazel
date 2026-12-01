@@ -1,6 +1,7 @@
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load("@rules_cc//cc:cc_shared_library.bzl", "cc_shared_library")
 load("//csharp:defs.bzl", "csharp_library", "csharp_test")
+load("//tests/analysis:action_graph_tests.bzl", "runfiles_no_shadow_test")
 
 cc_library(
     name = "add_impl",
@@ -57,4 +58,9 @@ csharp_test(
     allow_unsafe_blocks = True,
     native_libs = [":muladd_shared"],
     deps = [":native_lib"],
+)
+
+runfiles_no_shadow_test(
+    name = "native_runfiles_test",
+    target_under_test = ":native_test",
 )

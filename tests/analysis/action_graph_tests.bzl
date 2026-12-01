@@ -796,3 +796,16 @@ coverage_includes_action_test = analysistest.make(
         "//command_line_option:instrumentation_filter": "^//tests/analysis[/:]",
     },
 )
+
+def _runfiles_no_shadow_test_impl(ctx):
+    env = analysistest.begin(ctx)
+
+    # Bazel 7 reports a runfiles symlink that lands on an artifact's own path as an ERROR
+    runfiles = analysistest.target_under_test(env)[DefaultInfo].default_runfiles
+    files = {f.short_path: f for f in runfiles.files.to_list()}
+    shadowed = ["%s -> %s" % (s.path, s.target_file.path) for s in runfiles.symlinks.to_list() if s.path in files and files[s.path] != s.target_file]
+    asserts.equals(env, [], shadowed, "Expected no runfiles symlink over another file at the same path")
+
+    return analysistest.end(env)
+
+runfiles_no_shadow_test = analysistest.make(_runfiles_no_shadow_test_impl)
