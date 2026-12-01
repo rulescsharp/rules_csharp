@@ -121,8 +121,8 @@ def _cross_windows_action_test_impl(ctx):
     up = ctx.workspace_name + "/" + "../" * (len(exe.path.split("/")) + 1)
     asserts.true(
         env,
-        dotnet_root.startswith(up + "external/") and "csharp_pack_" in dotnet_root,
-        "Expected DOTNET_ROOT to go from the run directory up to the runtime pack, got: %s" % dotnet_root,
+        dotnet_root.startswith(up + "external/") and "dotnet_sdk_" in dotnet_root and "windows" in dotnet_root,
+        "Expected DOTNET_ROOT to go from the run directory up to the Windows SDK, got: %s" % dotnet_root,
     )
 
     return analysistest.end(env)
