@@ -205,7 +205,7 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
         executable = toolchain.dotnet_muxer,
         # DOTNET_ROOT is the directory of the exec SDK's dotnet, so its host/fxr and shared runtime are inputs.
         inputs = depset(
-            [toolchain.host_pack, patcher_dll, patcher_runtimeconfig],
+            [toolchain.host_pack, patcher_dll, patcher_runtimeconfig] + ([toolchain.host_model] if toolchain.host_model else []),
             transitive = [toolchain.ref_pack, toolchain.runtime_pack] + ([toolchain.dotnet_runtime_files] if toolchain.dotnet_runtime_files else []),
         ),
         arguments = [
@@ -217,7 +217,7 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
             "--output=" + exe_file.path,
             "--assembly-name=" + (local_app_dir.replace("/", "\\") if is_windows else local_app_dir) + main_dll.basename,
             "--app-relative-dotnet=dotnet",
-        ],
+        ] + (["--host-model=" + toolchain.host_model.path] if toolchain.host_model else []),
         outputs = [exe_file],
         env = patch_env,
         mnemonic = "CSharpAppHostPatch",

@@ -395,10 +395,10 @@ Propagates compilation references, runtime assemblies, and unmanaged libraries.
 load("@rules_csharp//csharp:defs.bzl", "CSharpToolchainInfo")
 
 CSharpToolchainInfo(*, <a href="#CSharpToolchainInfo-aspnetcore_ref_pack">aspnetcore_ref_pack</a>, <a href="#CSharpToolchainInfo-aspnetcore_ref_pack_analyzers">aspnetcore_ref_pack_analyzers</a>, <a href="#CSharpToolchainInfo-csc_dll">csc_dll</a>, <a href="#CSharpToolchainInfo-csc_worker">csc_worker</a>,
-                    <a href="#CSharpToolchainInfo-csc_worker_files">csc_worker_files</a>, <a href="#CSharpToolchainInfo-dotnet_env">dotnet_env</a>, <a href="#CSharpToolchainInfo-dotnet_muxer">dotnet_muxer</a>, <a href="#CSharpToolchainInfo-dotnet_runtime_files">dotnet_runtime_files</a>, <a href="#CSharpToolchainInfo-host_pack">host_pack</a>,
-                    <a href="#CSharpToolchainInfo-host_rid">host_rid</a>, <a href="#CSharpToolchainInfo-analysis_level_configs">analysis_level_configs</a>, <a href="#CSharpToolchainInfo-net_analyzers">net_analyzers</a>, <a href="#CSharpToolchainInfo-ref_pack">ref_pack</a>, <a href="#CSharpToolchainInfo-ref_pack_analyzers">ref_pack_analyzers</a>,
-                    <a href="#CSharpToolchainInfo-runtime_muxer">runtime_muxer</a>, <a href="#CSharpToolchainInfo-runtime_pack">runtime_pack</a>, <a href="#CSharpToolchainInfo-sdk_files">sdk_files</a>, <a href="#CSharpToolchainInfo-supports_path_mapping">supports_path_mapping</a>, <a href="#CSharpToolchainInfo-target_framework">target_framework</a>,
-                    <a href="#CSharpToolchainInfo-target_rid">target_rid</a>, <a href="#CSharpToolchainInfo-vstest_dll">vstest_dll</a>, <a href="#CSharpToolchainInfo-vstest_files">vstest_files</a>)
+                    <a href="#CSharpToolchainInfo-csc_worker_files">csc_worker_files</a>, <a href="#CSharpToolchainInfo-dotnet_env">dotnet_env</a>, <a href="#CSharpToolchainInfo-dotnet_muxer">dotnet_muxer</a>, <a href="#CSharpToolchainInfo-dotnet_runtime_files">dotnet_runtime_files</a>, <a href="#CSharpToolchainInfo-host_model">host_model</a>,
+                    <a href="#CSharpToolchainInfo-host_pack">host_pack</a>, <a href="#CSharpToolchainInfo-host_rid">host_rid</a>, <a href="#CSharpToolchainInfo-analysis_level_configs">analysis_level_configs</a>, <a href="#CSharpToolchainInfo-net_analyzers">net_analyzers</a>, <a href="#CSharpToolchainInfo-ref_pack">ref_pack</a>,
+                    <a href="#CSharpToolchainInfo-ref_pack_analyzers">ref_pack_analyzers</a>, <a href="#CSharpToolchainInfo-runtime_muxer">runtime_muxer</a>, <a href="#CSharpToolchainInfo-runtime_pack">runtime_pack</a>, <a href="#CSharpToolchainInfo-sdk_files">sdk_files</a>, <a href="#CSharpToolchainInfo-supports_path_mapping">supports_path_mapping</a>,
+                    <a href="#CSharpToolchainInfo-target_framework">target_framework</a>, <a href="#CSharpToolchainInfo-target_rid">target_rid</a>, <a href="#CSharpToolchainInfo-vstest_dll">vstest_dll</a>, <a href="#CSharpToolchainInfo-vstest_files">vstest_files</a>)
 </pre>
 
 Defines resolved C# SDK tools, packs, and target monikers.
@@ -415,6 +415,7 @@ Defines resolved C# SDK tools, packs, and target monikers.
 | <a id="CSharpToolchainInfo-dotnet_env"></a>dotnet_env | Dictionary of sealed environment variables for hermetic dotnet execution. | `None` |
 | <a id="CSharpToolchainInfo-dotnet_muxer"></a>dotnet_muxer | Host executable File for dotnet driver. | `None` |
 | <a id="CSharpToolchainInfo-dotnet_runtime_files"></a>dotnet_runtime_files | Depset of the dotnet driver and the runtime files it needs to run an app. | `None` |
+| <a id="CSharpToolchainInfo-host_model"></a>host_model | Host File for the newest SDK's Microsoft.NET.HostModel.dll. | `None` |
 | <a id="CSharpToolchainInfo-host_pack"></a>host_pack | Binary template File for target platform application host. | `None` |
 | <a id="CSharpToolchainInfo-host_rid"></a>host_rid | Host runtime identifier string. | `None` |
 | <a id="CSharpToolchainInfo-analysis_level_configs"></a>analysis_level_configs | Dictionary from file name to the SDK's analysislevel_<N>_default.globalconfig Files. | `None` |

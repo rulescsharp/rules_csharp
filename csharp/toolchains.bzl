@@ -459,6 +459,12 @@ filegroup(
     srcs = glob(["sdk/*/Roslyn/bincore/csc.dll"]),
 )
 
+# Writes and signs a macOS apphost the way dotnet build does.
+filegroup(
+    name = "host_model",
+    srcs = glob(["sdk/*/Microsoft.NET.HostModel.dll"]),
+)
+
 # The CA analyzers and their AnalysisLevel configs that dotnet build passes to every .NET project.
 filegroup(
     name = "net_analyzers",
@@ -693,6 +699,7 @@ def _csharp_toolchains_hub_impl(repository_ctx):
     ref_pack_analyzers = ["@{ref}//:ref_pack_analyzers"],
     aspnetcore_ref_pack = ["@{aspnetcore_ref}//:aspnetcore_ref_pack"],
     aspnetcore_ref_pack_analyzers = ["@{aspnetcore_ref}//:aspnetcore_ref_pack_analyzers"],
+    host_model = "@dotnet_exec_{newest_slug}_{exec_p}//:host_model",
     host_pack = "@{apphost_repo}//:host_pack",
     runtime_muxer = "@{runtime_repo}//:dotnet_muxer",
     runtime_pack = ["@{runtime_repo}//:runtime_pack"],

@@ -3,7 +3,7 @@ using System.IO;
 using System.Text;
 using RulesCsharp.Tests;
 
-var bin = Runfiles.Find("linux_arm64_app", key => key.EndsWith("tests/integration/linux_arm64_app_linux_arm64", StringComparison.Ordinal));
+var bin = Runfiles.Find("linux_arm64_app", key => key.EndsWith("tests/integration/linux_arm64_app_bin", StringComparison.Ordinal));
 Console.WriteLine($"Examining cross-compiled binary: {bin}");
 var bytes = File.ReadAllBytes(bin);
 

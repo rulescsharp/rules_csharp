@@ -1,6 +1,6 @@
 load("//csharp:defs.bzl", "csharp_binary", "csharp_library", "csharp_test")
+load(":cross_transition.bzl", "cross_binary")
 load(":ide_descriptions.bzl", "ide_descriptions", "ide_descriptions_by_configuration")
-load(":linux_cross_transition.bzl", "linux_binary_collector")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -101,15 +101,47 @@ csharp_test(
 )
 
 # A binary cross-compiled for Linux ARM64 is an ELF apphost.
-linux_binary_collector(
+cross_binary(
     name = "linux_arm64_app",
     binary = ":app",
+    platform = "//csharp/constraints:linux_arm64_platform",
 )
 
 csharp_test(
     name = "linux_elf_test",
     srcs = ["LinuxElfTest.cs"],
     data = [":linux_arm64_app"],
+    deps = ["//tests/support:runfiles"],
+)
+
+# A binary built for macOS arm64 on any host carries a valid ad hoc signature, since Apple Silicon
+# kills an app whose code pages don't match their signed hashes.
+cross_binary(
+    name = "osx_arm64_app",
+    binary = ":app",
+    platform = "//csharp/constraints:osx_arm64_platform",
+)
+
+csharp_binary(
+    name = "net8_app",
+    srcs = ["Net10App.cs"],
+    target_framework = "net8.0",
+    deps = [":lib"],
+)
+
+cross_binary(
+    name = "osx_arm64_net8_app",
+    binary = ":net8_app",
+    platform = "//csharp/constraints:osx_arm64_platform",
+)
+
+csharp_test(
+    name = "macos_signature_test",
+    srcs = ["MacSignatureTest.cs"],
+    data = [
+        ":osx_arm64_app",
+        ":osx_arm64_net8_app",
+    ],
     deps = ["//tests/support:runfiles"],
 )
 

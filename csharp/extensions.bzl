@@ -172,6 +172,7 @@ _SDK_TARGETS = [
     "csc_worker_files",
     "dotnet_muxer",
     "dotnet_runtime_files",
+    "host_model",
     "host_pack",
     "net_analyzers",
     "ref_pack",

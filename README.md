@@ -196,7 +196,10 @@ through Bazel's [test environment](https://bazel.build/reference/test-encycloped
   With 11.0.101 listed, targets without `target_framework` build on `net11.0`. Other versions need
   `sdk_checksums`. A target whose framework has no configured SDK fails with an error that names the
   framework.
-- Linux and macOS on x86_64 and arm64, and Windows on x64 and Arm64.
+- Linux and macOS on x86_64 and arm64, and Windows on x64 and Arm64. A binary built for macOS gets an
+  ad hoc code signature like one from `dotnet build`, so it launches on Apple Silicon. Every framework
+  signs with the newest configured SDK, so building one on Linux or Windows needs a .NET 10 or later SDK
+  in `dotnet_versions`, since older SDKs can only sign on a Mac. net8.0 apps sign fine next to 10.0.
 - NuGet packages get their `runtimes/` files for `linux-x64`, `linux-arm64`, `osx-arm64`, `osx-x64`,
   `win-x64` and `win-arm64`. Like `dotnet restore`, each RID falls back along the
   [RID graph](https://learn.microsoft.com/en-us/dotnet/core/rid-catalog) to the first match:
