@@ -59,3 +59,36 @@ diff_test(
     file1 = ":generated_nested",
     file2 = "expected.txt",
 )
+
+csharp_binary(
+    name = "mutex_gen",
+    srcs = ["MutexGen.cs"],
+)
+
+# On Linux a tool that opens a named mutex needs a writable XDG_RUNTIME_DIR in its action.
+run_binary(
+    name = "generated_with_mutex",
+    outs = ["generated_with_mutex.txt"],
+    args = ["$(execpath generated_with_mutex.txt)"],
+    env = {"XDG_RUNTIME_DIR": "/tmp"},
+    tool = ":mutex_gen",
+)
+
+diff_test(
+    name = "build_tool_mutex_test",
+    file1 = ":generated_with_mutex",
+    file2 = "mutex_expected.txt",
+)
+
+genrule(
+    name = "generated_with_mutex_genrule",
+    outs = ["generated_with_mutex_genrule.txt"],
+    cmd = "XDG_RUNTIME_DIR=$${TMPDIR:-/tmp} $(execpath :mutex_gen) $@",
+    tools = [":mutex_gen"],
+)
+
+diff_test(
+    name = "build_tool_mutex_genrule_test",
+    file1 = ":generated_with_mutex_genrule",
+    file2 = "mutex_expected.txt",
+)
