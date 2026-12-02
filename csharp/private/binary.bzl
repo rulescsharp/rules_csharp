@@ -271,14 +271,6 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
     prefix = pkg + "/" if pkg else ""
 
     runfiles_symlinks = {}
-    for f in toolchain.runtime_pack.to_list():
-        if "shared/" in f.path:
-            idx = f.path.find("shared/")
-            runfiles_symlinks[prefix + f.path[idx:]] = f
-        elif "host/fxr/" in f.path:
-            runfiles_symlinks[prefix + f.basename] = f
-            idx = f.path.find("host/fxr/")
-            runfiles_symlinks[prefix + f.path[idx:]] = f
 
     # One copy of each dll, the first in dependency order.
     runtime_dlls = {}
@@ -294,7 +286,6 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
 
     runfiles_symlinks[prefix + runtimeconfig_json.basename] = runtimeconfig_json
     runfiles_symlinks[prefix + deps_json.basename] = deps_json
-    runfiles_symlinks[prefix + toolchain.dotnet_muxer.basename] = toolchain.dotnet_muxer
 
     # The runtime laid out as a .NET root next to the app, in one directory output so a build lists
     # one path. Each link holds the real path of its file, since a link through execroot/external
@@ -305,6 +296,9 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
     # The patcher makes the links, so the action needs no shell on any exec platform.
     extra_output_files = []
     layout = _runtime_layout(toolchain.runtime_pack.to_list(), ["Microsoft.NETCore.App"] + frameworks)
+
+    # A library test runs vstest on this muxer. Next to the app it would collide with a target named dotnet.
+    layout[toolchain.dotnet_muxer.basename] = toolchain.dotnet_muxer
     dotnet_tree = ctx.actions.declare_directory(app_dir + "dotnet")
     link_list = ctx.actions.args()
     link_list.set_param_file_format("multiline")
@@ -447,6 +441,7 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
         to_root = "../" * (len(pkg.split("/")) + 1 if pkg else 1)
         vstest_rlocation = _rlocation_path(ctx, toolchain.vstest_dll) if vstest_path else ""
         dotnet_path = toolchain.dotnet_muxer.path
+        dotnet_bin = app_dir + "dotnet/" + toolchain.dotnet_muxer.basename
         test_filter = getattr(ctx.attr, "test_filter", "")
 
         coverage_script = None
@@ -486,7 +481,7 @@ set HOME=%SCRATCH%
 set USERPROFILE=%SCRATCH%
 set APPDATA=%SCRATCH%
 
-set DOTNET_BIN=%SCRIPT_DIR%{dotnet_bin}
+set DOTNET_BIN=%SCRIPT_DIR%{dotnet_bin_win}
 set VSTEST_DLL=%SCRIPT_DIR%{vstest_runfile}
 set EXE_PATH=%SCRIPT_DIR%{exe_name}
 set MAIN_DLL_PATH=%SCRIPT_DIR%{main_dll_name}
@@ -499,6 +494,9 @@ if not exist "!DOTNET_BIN!" (
             set "R_KEY=%%A"
             if "!R_KEY:~-{dotnet_bin_len}!"=="{dotnet_bin}" (
                 if exist "%%B" set "DOTNET_BIN=%%B"
+            )
+            if "!R_KEY:~-{dotnet_dir_len}!"=="{dotnet_dir}" (
+                if exist "%%B\\{muxer}" set "DOTNET_BIN=%%B\\{muxer}"
             )
             if "!R_KEY:~-18!"=="vstest.console.dll" (
                 if exist "%%B" set "VSTEST_DLL=%%B"
@@ -551,8 +549,11 @@ exit /b %EXIT_CODE%
 """.format(
                 coverage_script = coverage_script.basename if coverage_script else "",
                 coverlet_dll = coverlet_dll,
-                dotnet_bin = toolchain.dotnet_muxer.basename,
-                dotnet_bin_len = len(toolchain.dotnet_muxer.basename),
+                dotnet_bin = dotnet_bin,
+                dotnet_bin_len = len(dotnet_bin),
+                dotnet_bin_win = dotnet_bin.replace("/", "\\"),
+                dotnet_dir = app_dir + "dotnet",
+                dotnet_dir_len = len(app_dir + "dotnet"),
                 dotnet_path = dotnet_path,
                 exe_name = exe_file.basename,
                 exe_name_len = len(exe_file.basename),
@@ -560,6 +561,7 @@ exit /b %EXIT_CODE%
                 launcher_name = ctx.attr._vstest_launcher[CSharpInfo].runtime_dll.basename,
                 main_dll_len = len(main_dll.basename),
                 main_dll_name = main_dll.basename,
+                muxer = toolchain.dotnet_muxer.basename,
                 runtimeconfig_len = len(runtimeconfig_json.basename),
                 runtimeconfig_name = runtimeconfig_json.basename,
                 target_type = target_type,
@@ -573,7 +575,7 @@ exit /b %EXIT_CODE%
 set -e
 
 DIR="$(cd "$(dirname "${{BASH_SOURCE[0]}}")" && pwd)"
-export DOTNET_ROOT="$(cd "$DIR" && pwd)"
+export DOTNET_ROOT="$DIR/{app_dir}dotnet"
 export DOTNET_MULTILEVEL_LOOKUP=0
 export DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1
 export DOTNET_CLI_TELEMETRY_OPTOUT=1
@@ -603,6 +605,7 @@ if [ ! -f "$DOTNET_BIN" ] && [ -n "${{RUNFILES_MANIFEST_FILE:-}}" ] && [ -f "$RU
     while read -r rpath target; do
         case "$rpath" in
             *{dotnet_bin}) [ -f "$target" ] && DOTNET_BIN="$target" ;;
+            *{app_dir}dotnet) [ -f "$target/{muxer}" ] && DOTNET_BIN="$target/{muxer}" ;;
             *vstest.console.dll) [ -f "$target" ] && VSTEST_DLL="$target" ;;
             *{exe_name}) [ -f "$target" ] && EXE_PATH="$target" ;;
             *{main_dll_name}) [ -f "$target" ] && MAIN_DLL_PATH="$target" ;;
@@ -684,13 +687,15 @@ fi
 rm -rf "$SCRATCH"
 exit $EXIT_CODE
 """.format(
+                app_dir = app_dir,
                 coverage_includes = " ".join(["--include '%s'" % i.replace("'", "'\\''") for i in coverage_includes]),
                 coverlet_dll = coverlet_dll,
-                dotnet_bin = toolchain.dotnet_muxer.basename,
+                dotnet_bin = dotnet_bin,
                 dotnet_path = dotnet_path,
                 exe_name = exe_file.basename,
                 launcher_name = ctx.attr._vstest_launcher[CSharpInfo].runtime_dll.basename,
                 main_dll_name = main_dll.basename,
+                muxer = toolchain.dotnet_muxer.basename,
                 runtimeconfig_name = runtimeconfig_json.basename,
                 target_type = target_type,
                 test_filter = test_filter,
