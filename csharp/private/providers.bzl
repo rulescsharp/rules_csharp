@@ -10,6 +10,7 @@ CSharpInfo = provider(
         "pdb": "Portable program database symbol File.",
         "runtime_dll": "Implementation assembly File.",
         "target_framework": "Target framework moniker string (for example net8.0).",
+        "transitive_assemblies": "Preorder depset of structs with the `target_framework`, `runtime_dll`, `pdb` and `compile_refs` of each library built from source here and in its dependencies, so a dependent keeps one copy of a library built for two frameworks. Providers created before this field existed lack it, so read it with getattr.",
         "transitive_compile_refs": "Depset of reference assembly Files for compilation.",
         "transitive_native_libs": "Depset of target platform unmanaged shared libraries.",
         "transitive_runtime_dlls": "Depset of runtime assembly Files for execution.",

@@ -797,13 +797,49 @@ coverage_includes_action_test = analysistest.make(
     },
 )
 
+def _one_copy_test_impl(ctx):
+    env = analysistest.begin(ctx)
+
+    # csc, the app dir and the runfiles tree must all use the same copy of a library built for two
+    # frameworks, or the app compiles against one and loads the other.
+    name = ctx.attr.assembly
+    compile_actions = [a for a in analysistest.target_actions(env) if a.mnemonic == "CSharpCompile"]
+    asserts.equals(env, 1, len(compile_actions))
+    refs = [f.dirname for f in compile_actions[0].inputs.to_list() if f.basename == name + ".ref.dll"]
+    asserts.equals(env, 1, len(refs), "Expected one %s reference passed to csc, got: %s" % (name, refs))
+
+    app_dlls = [
+        a.inputs.to_list()[0].dirname
+        for a in analysistest.target_actions(env)
+        if a.mnemonic == "Symlink" and [o for o in a.outputs.to_list() if o.basename == name + ".dll" and o.dirname.endswith("_")]
+    ]
+    target = analysistest.target_under_test(env)
+    path = target.label.package + "/" + name + ".dll"
+    runfiles = target[DefaultInfo].default_runfiles
+    linked = [s.target_file.dirname for s in runfiles.symlinks.to_list() if s.path == path]
+    runfiles_dlls = linked or [f.dirname for f in runfiles.files.to_list() if f.short_path == path]
+    asserts.equals(env, refs[:1], app_dlls, "Expected app dir %s.dll from the compiled reference's directory" % name)
+    asserts.equals(env, refs[:1], runfiles_dlls, "Expected runfiles %s from the compiled reference's directory" % path)
+
+    return analysistest.end(env)
+
+one_copy_test = analysistest.make(
+    _one_copy_test_impl,
+    attrs = {"assembly": attr.string(mandatory = True)},
+)
+
 def _runfiles_no_shadow_test_impl(ctx):
     env = analysistest.begin(ctx)
 
-    # Bazel 7 reports a runfiles symlink that lands on an artifact's own path as an ERROR
+    # Bazel 7 reports two artifacts at one runfiles path as an ERROR, whether a symlink lands on an
+    # artifact's own path or one target built in two configurations puts both copies there.
     runfiles = analysistest.target_under_test(env)[DefaultInfo].default_runfiles
-    files = {f.short_path: f for f in runfiles.files.to_list()}
-    shadowed = ["%s -> %s" % (s.path, s.target_file.path) for s in runfiles.symlinks.to_list() if s.path in files and files[s.path] != s.target_file]
+    files = {}
+    for f in runfiles.files.to_list():
+        files.setdefault(f.short_path, []).append(f)
+    clashes = ["%s: %s" % (p, [f.path for f in fs]) for p, fs in files.items() if len(fs) > 1]
+    asserts.equals(env, [], clashes, "Expected one file per runfiles path")
+    shadowed = ["%s -> %s" % (s.path, s.target_file.path) for s in runfiles.symlinks.to_list() if s.path in files and files[s.path][0] != s.target_file]
     asserts.equals(env, [], shadowed, "Expected no runfiles symlink over another file at the same path")
 
     return analysistest.end(env)

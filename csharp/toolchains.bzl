@@ -365,8 +365,11 @@ sdk_exec = repository_rule(
 
 def _csharp_toolchains_hub_impl(repository_ctx):
     lines = [
+        "load(\"@bazel_skylib//:bzl_library.bzl\", \"bzl_library\")",
         "load(\"@rules_csharp//csharp/private:toolchain_impl.bzl\", \"csharp_toolchain\")",
         "package(default_visibility = [\"//visibility:public\"])",
+        "",
+        "bzl_library(name = \"defs_bzl\", srcs = [\"defs.bzl\"])",
         "",
     ]
 
