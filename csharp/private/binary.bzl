@@ -488,7 +488,8 @@ set MAIN_DLL_PATH=%SCRIPT_DIR%{main_dll_name}
 set LAUNCHER_DLL=%SCRIPT_DIR%{launcher_name}
 set RUNTIMECONFIG=%SCRIPT_DIR%{runtimeconfig_name}
 
-if not exist "!DOTNET_BIN!" (
+rem Outside the runfiles tree the runtime config is missing, though the dotnet tree sits next to the runner.
+if not exist "!RUNTIMECONFIG!" (
     if defined RUNFILES_MANIFEST_FILE if exist "%RUNFILES_MANIFEST_FILE%" (
         for /f "usebackq tokens=1* delims= " %%A in ("%RUNFILES_MANIFEST_FILE%") do (
             set "R_KEY=%%A"
@@ -501,7 +502,8 @@ if not exist "!DOTNET_BIN!" (
             if "!R_KEY:~-18!"=="vstest.console.dll" (
                 if exist "%%B" set "VSTEST_DLL=%%B"
             )
-            if "!R_KEY:~-{exe_name_len}!"=="{exe_name}" (
+            rem The muxer in a test named dotnet ends like the apphost.
+            if "!R_KEY:~-{exe_name_len}!"=="{exe_name}" if not "!R_KEY:~-{dotnet_bin_len}!"=="{dotnet_bin}" (
                 if exist "%%B" set "EXE_PATH=%%B"
             )
             if "!R_KEY:~-{main_dll_len}!"=="{main_dll_name}" (
@@ -601,7 +603,8 @@ MAIN_DLL_PATH="$DIR/{main_dll_name}"
 LAUNCHER_DLL="$DIR/{launcher_name}"
 RUNTIMECONFIG="$DIR/{runtimeconfig_name}"
 
-if [ ! -f "$DOTNET_BIN" ] && [ -n "${{RUNFILES_MANIFEST_FILE:-}}" ] && [ -f "$RUNFILES_MANIFEST_FILE" ]; then
+# Outside the runfiles tree the runtime config is missing, though the dotnet tree sits next to the runner.
+if [ ! -f "$RUNTIMECONFIG" ] && [ -n "${{RUNFILES_MANIFEST_FILE:-}}" ] && [ -f "$RUNFILES_MANIFEST_FILE" ]; then
     while read -r rpath target; do
         case "$rpath" in
             *{dotnet_bin}) [ -f "$target" ] && DOTNET_BIN="$target" ;;
