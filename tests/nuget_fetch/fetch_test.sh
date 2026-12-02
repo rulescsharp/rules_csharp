@@ -7,6 +7,7 @@
 # 1. A fresh fetch through --experimental_remote_downloader passes.
 # 2. A new output base with the same repository cache fetches with
 #    --repository_disable_download.
+#    On Bazel 8.5 and later it still does after packages.lock.json changes.
 # 3. A local feed with one flipped byte in the package fails and names it.
 # 4. With use_public_sources = False, a feed without the package fails
 #    instead of falling back to nuget.org, and a feed with it passes.
@@ -109,6 +110,17 @@ echo "--- new output base, same repository cache, downloads disabled"
 fetch "$WORK/module" "$WORK/output base 2" \
   --repository_cache="$REPO_CACHE" \
   --repository_disable_download
+
+# Bazel 8.5 added module_ctx facts, which keep each package's pin when the
+# extension runs again.
+if [[ "$(bazel --version)" =~ ^bazel\ ([0-9]+)\.([0-9]+) ]] &&
+  (( BASH_REMATCH[1] > 8 || (BASH_REMATCH[1] == 8 && BASH_REMATCH[2] >= 5) )); then
+  echo "--- edited packages.lock.json, same repository cache, downloads disabled"
+  sed -i 's/"requested": "\[/"requested": "[ /' "$WORK/module/packages.lock.json"
+  fetch "$WORK/module" "$WORK/output base 2b" \
+    --repository_cache="$REPO_CACHE" \
+    --repository_disable_download
+fi
 
 echo "--- tampered package in a local feed"
 FEED="$WORK/local feed"
