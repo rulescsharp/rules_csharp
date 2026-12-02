@@ -364,7 +364,8 @@ lock entry fails. For a signed package, which includes every package on
 nuget.org, the hash covers the package without its signature, the same way
 NuGet checks it. The extension then pins the sha256 of each downloaded file,
 which MODULE.bazel.lock records. Later fetches check that sha256 and are
-served from the repository cache.
+served from the repository cache. On Bazel 8.5 and later the pins also hold
+when `packages.lock.json` changes, so only new packages need the network.
 
 Packages come from `local_package_dirs` first, then `feeds` (or the sources
 in `nuget_config`), then nuget.org. Set `use_public_sources = False` to
@@ -484,17 +485,25 @@ def _strip_comments(content):
 def _sanitize_name(name):
     return name.replace(".", "_").replace("-", "_").lower()
 
-def _package_base(module_ctx, feed, index, netrc, auth_patterns):
-    """Returns the PackageBaseAddress/3.0.0 a v3 index.json lists, or feed as it is."""
+def _package_base(module_ctx, feed, index, netrc, auth_patterns, known, facts):
+    """Returns the PackageBaseAddress/3.0.0 a v3 index.json lists, or feed as it is.
+
+    index.json has no checksum to cache it by, so when it can't be downloaded,
+    like with downloads disabled, the base an earlier run found is used.
+    """
     url = feed.rstrip("/")
     if not url.endswith("/index.json") or url.lower() == "https://api.nuget.org/v3/index.json":
         return feed
     output = "feeds/{}/index.json".format(index)
-    module_ctx.download(
+    result = module_ctx.download(
         url = url,
         output = output,
         auth = package_auth(module_ctx, netrc, [url], auth_patterns),
+        allow_fail = url in known,
     )
+    if not result.success:
+        facts[url] = known[url]
+        return known[url]
     service_index = json.decode(module_ctx.read(output), default = None)
     if type(service_index) != "dict":
         fail("{} is not a v3 service index.".format(url))
@@ -503,10 +512,11 @@ def _package_base(module_ctx, feed, index, netrc, auth_patterns):
         if type(types) == "string":
             types = [types]
         if "PackageBaseAddress/3.0.0" in types and resource.get("@id"):
+            facts[url] = resource["@id"]
             return resource["@id"]
     fail("{} lists no PackageBaseAddress/3.0.0 resource, so packages can't be downloaded from it.".format(url))
 
-def _pin_packages(module_ctx, packages, feeds, local_dirs, use_public_sources, netrc, auth_patterns):
+def _pin_packages(module_ctx, packages, feeds, local_dirs, use_public_sources, netrc, auth_patterns, known, facts):
     """Checks each package against its contentHash and returns its sha256 by id.
 
     For a signed package, and every package on nuget.org is signed, the
@@ -515,7 +525,9 @@ def _pin_packages(module_ctx, packages, feeds, local_dirs, use_public_sources, n
     Bazel can only check and cache a download by the hash of the file. So
     download each package once here, check it, and pin the file's sha256 on the
     package repo. MODULE.bazel.lock records the pin, so later fetches are
-    checked by Bazel and served from the repository cache.
+    checked by Bazel and served from the repository cache. The pins also go in
+    the extension's facts, keyed by id, version and contentHash, so the next
+    run asks the repository cache before the network.
     """
     pending = []
     for pkg_id, info in packages.items():
@@ -526,16 +538,26 @@ def _pin_packages(module_ctx, packages, feeds, local_dirs, use_public_sources, n
             # buildifier: disable=print
             print("WARNING: {} {} has an empty contentHash in packages.lock.json, so it is downloaded unverified. Run `dotnet restore --use-lock-file` to fill it in.".format(pkg_id, info["version"]))
             continue
+        key = "/".join([pkg_id.lower(), info["version"].lower(), info["content_hash"]])
         urls = package_urls(pkg_id, info["version"], feeds, local_dirs, use_public_sources)
         output = "nupkg/{}.{}.nupkg".format(pkg_id, info["version"])
+        auth = package_auth(module_ctx, netrc, urls, auth_patterns)
         pending.append(struct(
             pkg_id = pkg_id,
             info = info,
+            key = key,
+            urls = urls,
+            auth = auth,
             output = output,
             download = module_ctx.download(
                 url = urls,
                 output = output,
-                auth = package_auth(module_ctx, netrc, urls, auth_patterns),
+                sha256 = known.get(key, ""),
+                # The repository cache serves a pinned file whatever the URL.
+                # Keying it on the sources keeps a pin from another feed out.
+                canonical_id = " ".join(urls),
+                auth = auth,
+                allow_fail = key in known,
                 block = False,
             ),
         ))
@@ -543,7 +565,18 @@ def _pin_packages(module_ctx, packages, feeds, local_dirs, use_public_sources, n
     hashed = []
     sha256 = {}
     for p in pending:
-        sha256[p.pkg_id] = p.download.wait().sha256
+        result = p.download.wait()
+        if not result.success:
+            # The contentHash leaves out the signature, so another feed can
+            # serve the same package as a different file.
+            result = module_ctx.download(
+                url = p.urls,
+                output = p.output,
+                canonical_id = " ".join(p.urls),
+                auth = p.auth,
+            )
+        sha256[p.pkg_id] = result.sha256
+        facts[p.key] = result.sha256
         data = module_ctx.read(p.output)
         stripped = strip_signature(data)
         path = p.output
@@ -567,10 +600,18 @@ def _nuget_impl(module_ctx):
     for mod in module_ctx.modules:
         for tag in mod.tags.from_lock:
             hubs.setdefault(tag.name or "nuget", []).append(tag)
-    for hub_name, tags in hubs.items():
-        _nuget_hub(module_ctx, hub_name, tags)
 
-def _nuget_hub(module_ctx, hub_name, tags):
+    # Facts are new in Bazel 8.5. Older versions download each package again
+    # whenever the extension runs.
+    known = getattr(module_ctx, "facts", {})
+    facts = {}
+    for hub_name, tags in hubs.items():
+        _nuget_hub(module_ctx, hub_name, tags, known, facts)
+    if hasattr(module_ctx, "facts"):
+        return module_ctx.extension_metadata(facts = facts)
+    return None
+
+def _nuget_hub(module_ctx, hub_name, tags, known, facts):
     packages = {}
     feeds = []
     local_dirs = []
@@ -622,8 +663,8 @@ def _nuget_hub(module_ctx, hub_name, tags):
 
     if not use_public_sources and not feeds and not local_dirs:
         fail("nuget.from_lock(name = \"{}\") has public sources off (use_public_sources = False or <clear /> in nuget_config), so it needs local_package_dirs, feeds or a nuget_config with sources.".format(hub_name))
-    feeds = [_package_base(module_ctx, feed, i, netrc, auth_patterns) for i, feed in enumerate(feeds)]
-    sha256 = _pin_packages(module_ctx, packages, feeds, local_dirs, use_public_sources, netrc, auth_patterns)
+    feeds = [_package_base(module_ctx, feed, i, netrc, auth_patterns, known, facts) for i, feed in enumerate(feeds)]
+    sha256 = _pin_packages(module_ctx, packages, feeds, local_dirs, use_public_sources, netrc, auth_patterns, known, facts)
 
     hub_packages = {}
     for pkg_id, info in packages.items():

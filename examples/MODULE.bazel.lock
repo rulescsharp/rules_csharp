@@ -216,7 +216,7 @@
     },
     "@@rules_csharp+//csharp:extensions.bzl%csharp": {
       "general": {
-        "bzlTransitiveDigest": "RB3Wo4RHeSU/oF4V/bp/chin5c1mFka6H1SSCZhMQIQ=",
+        "bzlTransitiveDigest": "Z77gCcYr+ao2ililtBR7bwWHYUXSS43YckOrk4Gp2/0=",
         "usagesDigest": "c2LakH3bpMum/Zp8SZPnpBf/N2oIYLYoZfAfC9YndJU=",
         "recordedInputs": [
           "REPO_MAPPING:rules_csharp+,bazel_skylib bazel_skylib+",
@@ -1151,7 +1151,7 @@
     },
     "@@rules_csharp+//csharp:extensions.bzl%nuget": {
       "general": {
-        "bzlTransitiveDigest": "RB3Wo4RHeSU/oF4V/bp/chin5c1mFka6H1SSCZhMQIQ=",
+        "bzlTransitiveDigest": "Z77gCcYr+ao2ililtBR7bwWHYUXSS43YckOrk4Gp2/0=",
         "usagesDigest": "IjoYjMqlvKwm0U72hL5w0nN0kQ+WHbho0yoCZ5qiHgA=",
         "recordedInputs": [
           "REPO_MAPPING:rules_csharp+,bazel_skylib bazel_skylib+",
@@ -1417,6 +1417,10 @@
               }
             }
           }
+        },
+        "moduleExtensionMetadata": {
+          "useAllRepos": "NO",
+          "reproducible": false
         }
       }
     },
@@ -1676,6 +1680,24 @@
       }
     }
   },
-  "facts": {},
+  "facts": {
+    "@@rules_csharp+//csharp:extensions.bzl%nuget": {
+      "microsoft.applicationinsights/2.22.0/3AOM9bZtku7RQwHyMEY3tQMrHIgjcfRDa6YQpd/QG2LDGvMydSlL9Di+8LLMt7J2RDdfJ7/2jdYv6yHcMJAnNw==": "99443addab694f4d2be3d71ae74b99bb660288b837c9deabdc7cd3af2a9cb840",
+      "microsoft.codecoverage/17.11.1/nPJqrcA5iX+Y0kqoT3a+pD/8lrW/V7ayqnEJQsTonSoPz59J8bmoQhcSN4G8+UJ64Hkuf0zuxnfuj2lkHOq4cA==": "d5d2e52b734687cf0fb85619898a53fa2cc0f7a7adc61537052822c4381db460",
+      "microsoft.net.test.sdk/17.11.1/U3Ty4BaGoEu+T2bwSko9tWqWUOU16WzSFkq6U8zve75oRBMSLTBdMAZrVNNz1Tq12aCdDom9fcOcM9QZaFHqFg==": "d09504b9c43697368f824ae39bf3452c14dba94d5d7e1be13774e5de6a04ea62",
+      "microsoft.testing.extensions.telemetry/1.4.3/dh8jnqWikxQXJ4kWy8B82PtSAlQCnvDKh1128arDmSW5OU5xWA84HwruV3TanXi3ZjIHn1wWFCgtMOhcDNwBow==": "a19f80b3219d8d60e8631fa792f7ae9e2538c81d436776e380e827b9c12d6e77",
+      "microsoft.testing.extensions.trxreport.abstractions/1.4.3/16sWznD6ZMok/zgW+vrO6zerCFMD9N+ey9bi1iV/e9xxsQb4V4y/aW6cY/Y7E9jA7pc+aZ6ffZby43yxQOoYZA==": "437136b1f4cbe95bee2b55f6250b0da944d2f40b699c7f667f6697323d3d6f3f",
+      "microsoft.testing.extensions.vstestbridge/1.4.3/xZ6oyNYh2aM5Wb+HJAy1fj2C4CNRVhINXHCjlWs/2C8hEIpdqVSpP3y6HWUN40KpFqyGD4myHGR1Rflm28UpcQ==": "4a3c7b18180b62d5f49e68e65626475951f02199cbf1a8fe8af0cae7c19b03c9",
+      "microsoft.testing.platform.msbuild/1.4.3/1gGqgHtiZ6tZn/6Tby+qlKpNe5Ye/5LnxlSsyl4XMZ4m4V+Cu1K1m+gD1zxoxHIvLjgX8mCnQRK95MGBBFuumw==": "dbcf6185b954e79903bf36e24900054b13b286dd4c9574f87be6c443242a8a5b",
+      "microsoft.testing.platform/1.4.3/NedIbwl1T7+ZMeg7gwk0Db8/RFLf0siyVpeTcRMMOle6Xl/ujaYOM4Aduo8rEfVqNj3kcQ7blegpyT3dHi+0PA==": "2aa077fae04697479da5a1a5e90ca4b9b6f73ab553b3a21c3d6739f5443f230c",
+      "microsoft.testplatform.objectmodel/17.11.1/E2jZqAU6JeWEVsyOEOrSW1o1bpHLgb25ypvKNB/moBXPVsFYBPd/Jwi7OrYahG50J83LfHzezYI+GaEkpAotiA==": "e6f5febc2cc56374bbc5f31522ff0e94c305b5d79d5bd50827373458473ebe6e",
+      "microsoft.testplatform.testhost/17.11.1/DnG+GOqJXO/CkoqlJWeDFTgPhqD/V6VqUIL3vINizCWZ3X+HshCtbbyDdSHQQEjrc2Sl/K3yaxX6s+5LFEdYuw==": "c12918d07d5f400ab41f72dc293e2eed8e51ce10003daeb2b9e54df3883c1f15",
+      "mstest.testadapter/3.6.4/YdwseRA+nDhRqD2oPHjCE4KzLEN5B10A61lOslE3N3OvUwHJ6ezyZZjYWf7mrZ8jckCcx/UlBclTzgWUpMpPQw==": "ca669e1fda5813c3b50a195f27886fa55f4a3fd795242126e318461e781aa506",
+      "mstest.testframework/3.6.4/3nV+2CJluKmiJpCSqQfXu5idCq35+vqFywjScyauTIz0Zk7KJw7Qpzv8gtwow0To7pxIlIvwkq9rbMB+V6eOow==": "a5a081540e57b62001f0ec246c949bc3bbfe1ef4c52cdf6a1d182f41a789282d",
+      "newtonsoft.json/13.0.1/ppPFpBcvxdsfUonNcvITKqLl3bqxWbDCZIzDWHzjpdAHRFfZe0Dw9HmA0+za13IdyrgJwpkDTDA9fHaxOrt20A==": "2b6b52556e27e1b7913f33eedeb95568110c746bd64afff74357f1683878323a",
+      "system.diagnostics.diagnosticsource/5.0.0/tCQTzPsGZh/A9LhhA6zrqCRV4hOHsK90/G7q3Khxmn6tnB1PuNU0cRaKANP2AWcF9bn0zsuOoZOSrHuJk6oNBA==": "ea65b737a16f71d347fe9079f2997ea4548219683268fe217d5b42fd23160d5e",
+      "system.reflection.metadata/1.6.0/COC1aiAJjCoA5GBF+QKL2uLqEBew4JsCkQmoHKbN3TlOZKa2fKLz5CpiRQKDz0RsAOEGsVKqOD5bomsXq/4STQ==": "2497e068f6afed47c4878c9101074684b645d5baebd2d5163e5eaa99f356abf1"
+    }
+  },
   "factsVersions": {}
 }

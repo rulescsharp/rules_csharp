@@ -7,7 +7,11 @@
 # 1. A fresh fetch through --experimental_remote_downloader passes.
 # 2. A new output base with the same repository cache fetches with
 #    --repository_disable_download.
-#    On Bazel 8.5 and later it still does after packages.lock.json changes.
+#    On Bazel 8.5 and later it still does after packages.lock.json changes,
+#    and a wrong pin in MODULE.bazel.lock is replaced by an online fetch. A
+#    package added later comes from a local feed.
+#    A package moved to a local feed that serves another file with the same
+#    contentHash still fetches on a clean machine with --lockfile_mode=error.
 # 3. A local feed with one flipped byte in the package fails and names it.
 # 4. With use_public_sources = False, a feed without the package fails
 #    instead of falling back to nuget.org, and a feed with it passes.
@@ -18,7 +22,8 @@
 # 7. A nuget_config with <clear /> and another feed's v3 index.json fetches
 #    from the PackageBaseAddress that index.json lists. Its <add> shares a
 #    line with <clear /> and spans two lines, and a commented-out <add> for a
-#    missing feed is skipped.
+#    missing feed is skipped. On Bazel 8.5 and later it still fetches with
+#    downloads disabled after packages.lock.json changes.
 # 8. With use_public_sources = False, an SDK patch version pinned only in
 #    sdk_checksums and coverlet.console come from a file mirror, and an empty
 #    mirror fails instead of falling back to Microsoft's CDN, also when a later
@@ -120,7 +125,87 @@ if [[ "$(bazel --version)" =~ ^bazel\ ([0-9]+)\.([0-9]+) ]] &&
   fetch "$WORK/module" "$WORK/output base 2b" \
     --repository_cache="$REPO_CACHE" \
     --repository_disable_download
+
+  echo "--- stale pin in MODULE.bazel.lock, edited packages.lock.json"
+  ZEROS="$(printf '0%.0s' {1..64})"
+  sed -i -E "s#(\"polysharp/$PACKAGE_VERSION/[^\"]*\": \")[0-9a-f]{64}#\1$ZEROS#" "$WORK/module/MODULE.bazel.lock"
+  grep -q "$ZEROS" "$WORK/module/MODULE.bazel.lock"
+  sed -i 's/"requested": "\[ /"requested": "[/' "$WORK/module/packages.lock.json"
+  fetch "$WORK/module" "$WORK/output base 2c" --repository_cache="$REPO_CACHE"
+  if grep -q "$ZEROS" "$WORK/module/MODULE.bazel.lock"; then
+    echo "FAIL: the stale pin stayed in MODULE.bazel.lock" >&2
+    exit 1
+  fi
+
+  echo "--- new package from a local feed only, edited packages.lock.json"
+  NEW_FEED="$WORK/new feed"
+  mkdir -p "$NEW_FEED"
+  python3 -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1], "w").writestr("Tiny.nuspec", "<package/>")' \
+    "$NEW_FEED/Tiny.1.0.0.nupkg"
+  TINY_HASH="$(openssl dgst -sha512 -binary "$NEW_FEED/Tiny.1.0.0.nupkg" | base64 -w0)"
+  sed -i "s#^    \"net8.0\": {#&\n      \"Tiny\": {\"type\": \"Direct\", \"requested\": \"[1.0.0, )\", \"resolved\": \"1.0.0\", \"contentHash\": \"$TINY_HASH\"},#" \
+    "$WORK/module/packages.lock.json"
+  grep -q '"Tiny"' "$WORK/module/packages.lock.json"
+  sed -i "s#^    packages_lock_json = \"//:packages.lock.json\",#&\n    local_package_dirs = [\"$NEW_FEED\"],#" \
+    "$WORK/module/MODULE.bazel"
+  grep -q "local_package_dirs" "$WORK/module/MODULE.bazel"
+  fetch "$WORK/module" "$WORK/output base 2d" --repository_cache="$REPO_CACHE"
+  FACTS=1
 fi
+
+echo "--- package moved to a feed that serves it signed differently, then a clean machine"
+SIGNED="$WORK/signed feed"
+UNSIGNED="$WORK/unsigned feed"
+mkdir -p "$SIGNED" "$UNSIGNED"
+python3 - "$UNSIGNED/Tiny.1.0.0.nupkg" "$SIGNED/Tiny.1.0.0.nupkg" <<'PY'
+import shutil, sys, zipfile
+unsigned, signed = sys.argv[1:]
+date = (2020, 1, 1, 0, 0, 0)
+with zipfile.ZipFile(unsigned, "w") as z:
+    z.writestr(zipfile.ZipInfo("Tiny.nuspec", date), "<package/>")
+shutil.copy(unsigned, signed)
+with zipfile.ZipFile(signed, "a") as z:
+    z.writestr(zipfile.ZipInfo(".signature.p7s", date), "signature")
+PY
+TINY_HASH="$(openssl dgst -sha512 -binary "$UNSIGNED/Tiny.1.0.0.nupkg" | base64 -w0)"
+mkdir -p "$WORK/moved"
+touch "$WORK/moved/BUILD.bazel"
+cat >"$WORK/moved/MODULE.bazel" <<MODULE
+bazel_dep(name = "rules_csharp")
+local_path_override(
+    module_name = "rules_csharp",
+    path = "$RULES_CSHARP",
+)
+
+nuget = use_extension("@rules_csharp//csharp:extensions.bzl", "nuget")
+nuget.from_lock(
+    packages_lock_json = "//:packages.lock.json",
+    local_package_dirs = ["$SIGNED"],
+    use_public_sources = False,
+)
+use_repo(nuget, "nuget_tiny")
+MODULE
+cat >"$WORK/moved/packages.lock.json" <<LOCK
+{
+  "version": 2,
+  "dependencies": {
+    "net8.0": {
+      "Tiny": {"type": "Direct", "requested": "[1.0.0, )", "resolved": "1.0.0", "contentHash": "$TINY_HASH"}
+    }
+  }
+}
+LOCK
+fetch_tiny() {
+  local ob="$1"
+  shift
+  OUTPUT_BASES+=("$ob")
+  (cd "$WORK/moved" && bazel --output_base="$ob" query "$@" @nuget_tiny//:Tiny)
+}
+fetch_tiny "$WORK/output base 2e" --repository_cache="$WORK/repository cache 2e"
+sed -i "s#$SIGNED#$UNSIGNED#" "$WORK/moved/MODULE.bazel"
+grep -q "$UNSIGNED" "$WORK/moved/MODULE.bazel"
+fetch_tiny "$WORK/output base 2e" --repository_cache="$WORK/repository cache 2e"
+fetch_tiny "$WORK/output base 2f" --repository_cache="$WORK/repository cache 2f" --lockfile_mode=error
 
 echo "--- tampered package in a local feed"
 FEED="$WORK/local feed"
@@ -395,6 +480,11 @@ cat >"$WORK/v3 config/NuGet.Config" <<CONFIG
 </configuration>
 CONFIG
 fetch "$WORK/v3 config" "$WORK/output base 12"
+if [[ -n "${FACTS-}" ]]; then
+  echo "--- nuget_config with a v3 index.json, edited packages.lock.json, downloads disabled"
+  sed -i 's/"requested": "\[/"requested": "[ /' "$WORK/v3 config/packages.lock.json"
+  fetch "$WORK/v3 config" "$WORK/output base 12b" --repository_disable_download
+fi
 
 echo "--- nuget_config with an index.json that is not a service index"
 echo "<html>Sign in</html>" >"$V3_FEED/index.json"

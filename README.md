@@ -236,6 +236,10 @@ use_repo(nuget, "nuget")
   apphost from the SDK archive of the target platform. So does an SDK version the rules don't know.
 - With public sources off, a package whose `contentHash` is empty in `packages.lock.json` fails
   instead of downloading unverified.
+- On Bazel 8.5 and later, `MODULE.bazel.lock` keeps the sha256 of each package and the package
+  base each `index.json` lists. So once a fetch has filled the repository cache, editing
+  `packages.lock.json` needs the network only for new packages. That needs the lock file, so
+  `--lockfile_mode=off` downloads everything again.
 
 ## NuGet packages in a library module
 

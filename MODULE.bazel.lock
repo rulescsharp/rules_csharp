@@ -190,7 +190,7 @@
   "moduleExtensions": {
     "//csharp:extensions.bzl%csharp": {
       "general": {
-        "bzlTransitiveDigest": "RB3Wo4RHeSU/oF4V/bp/chin5c1mFka6H1SSCZhMQIQ=",
+        "bzlTransitiveDigest": "Z77gCcYr+ao2ililtBR7bwWHYUXSS43YckOrk4Gp2/0=",
         "usagesDigest": "G4599j+MFb/iiuqCqxZuGeV3sZIQkZ2KkifoBk2g3VU=",
         "recordedInputs": [
           "REPO_MAPPING:,bazel_skylib bazel_skylib+",
@@ -1421,7 +1421,7 @@
     },
     "//csharp:extensions.bzl%nuget": {
       "general": {
-        "bzlTransitiveDigest": "RB3Wo4RHeSU/oF4V/bp/chin5c1mFka6H1SSCZhMQIQ=",
+        "bzlTransitiveDigest": "Z77gCcYr+ao2ililtBR7bwWHYUXSS43YckOrk4Gp2/0=",
         "usagesDigest": "Svl5qT7KevSERT8tzsjJixzTXzynzTcWstxWpAOVu24=",
         "recordedInputs": [
           "REPO_MAPPING:,bazel_skylib bazel_skylib+",
@@ -3025,6 +3025,10 @@
               }
             }
           }
+        },
+        "moduleExtensionMetadata": {
+          "useAllRepos": "NO",
+          "reproducible": false
         }
       }
     },
@@ -3306,6 +3310,99 @@
       }
     }
   },
-  "facts": {},
+  "facts": {
+    "//csharp:extensions.bzl%nuget": {
+      "commandlineparser/2.9.1/OE0sl1/sQ37bjVsPKKtwQlWDgqaxWgtme3xZz7JssWUzg5JpMIyHgCTY9MVMxOg48fJ1AgGT3tgdH5m/kQ5xhA==": "02953dcb5c97eb475a4a33e4dca60305e27b5d9072296f21b1ef4d45919c8dea",
+      "microsoft.applicationinsights/2.22.0/3AOM9bZtku7RQwHyMEY3tQMrHIgjcfRDa6YQpd/QG2LDGvMydSlL9Di+8LLMt7J2RDdfJ7/2jdYv6yHcMJAnNw==": "99443addab694f4d2be3d71ae74b99bb660288b837c9deabdc7cd3af2a9cb840",
+      "microsoft.applicationinsights/2.23.0/nWArUZTdU7iqZLycLKWe0TDms48KKGE6pONH2terYNa8REXiqixrMOkf1sk5DHGMaUTqONU2YkS4SAXBhLStgw==": "e6c7f76e0ec26598c7b1e2be1777e839c84486655e8a878fc4c655bd2e918dbd",
+      "microsoft.aspnetcore.openapi/10.0.0/0aqIF1t+sA2T62LIeMtXGSiaV7keGQaJnvwwmu+htQdjCaKYARfXAeqp4nHH9y2etpilyZ/tnQzZg4Ilmo/c4Q==": "99fde439d92588b178383f82ae612130d34318e3ca58604e056b57d845796045",
+      "microsoft.build.locator/1.4.1/UfyGaxNTjw/r3uWMX/Cv1CPKELo7TCrR5VIahaSKL0WyqmbDT6og9pyjwuhyyUkxC9gk2ElB7oOEySL1OzTZ1g==": "3dd3dd8373ba0fc1305d998b1568fbf9e661b36f9d1da3580e80a813734e2148",
+      "microsoft.codeanalysis.netanalyzers/10.0.102/4toG7NN4bwoIt5KAUJd8vhJQt5vwaLTBWdDOSeyaAAQP1wXLIkVshsMtKMIrPGpm0w+pHFpX7ffWqdB6ZAinoQ==": "fbc2f245ac68c41b7654dffc236b1b2b9b18bc957ca5288117aee71ca29effd9",
+      "microsoft.codecoverage/17.11.1/nPJqrcA5iX+Y0kqoT3a+pD/8lrW/V7ayqnEJQsTonSoPz59J8bmoQhcSN4G8+UJ64Hkuf0zuxnfuj2lkHOq4cA==": "d5d2e52b734687cf0fb85619898a53fa2cc0f7a7adc61537052822c4381db460",
+      "microsoft.codecoverage/18.0.0/DFPhMrsIofgJ1DDU3ModqqRArDm15/bNl4ecmcuBspZkZ4ONYnCC0R8U27WzK7cYv6r8l6Q/fRmvg7cb+I/dJA==": "d5137185e09801232eb030b8f015ed68edcc867227c35e4955f8df2ccd553060",
+      "microsoft.diasymreader/2.0.0/QcZrCETsBJqy/vQpFtJc+jSXQ0K5sucQ6NUFbTNVHD4vfZZOwjZ/3sBzczkC4DityhD3AVO/+K/+9ioLs1AgRA==": "f21a2d66687c45be90ea80fd31e6fbe12bc075b0e8dfd63fd66f21e371c78e3c",
+      "microsoft.extensions.configuration.abstractions/10.0.0/d2kDKnCsJvY7mBVhcjPSp9BkJk48DsaHPg5u+Oy4f8XaOqnEedRy/USyvnpHL92wpJ6DrTPy7htppUUzskbCXQ==": "19c82b9d302278257b0154f5df3c8e8dfc302fce9ef7d8a23bf32230ec4f186d",
+      "microsoft.extensions.configuration.binder/10.0.0/tMF9wNh+hlyYDWB8mrFCQHQmWHlRosol1b/N2Jrefy1bFLnuTlgSYmPyHNmz8xVQgs7DpXytBRWxGhG+mSTp0g==": "612896a00dd5411db693af9b484014a9e1bb503cd99497c75834ee6d43b957c5",
+      "microsoft.extensions.configuration.commandline/10.0.0/CRj5clwZciVs46GMhAthkFq3+JiNM15Bz9CRlCZLBmRdggD6RwoBphRJ+EUDK2f+cZZ1L2zqVaQrn1KueoU5Kg==": "95d4e2445aa7bfcfe9034825e9447ee030c600864e7fdf8c85a2d63ae28e5ce2",
+      "microsoft.extensions.configuration.environmentvariables/10.0.0/TmFegsI/uCdwMBD4yKpmO+OkjVNHQL49Dh/ep83NI5rPUEoBK9OdsJo1zURc1A2FuS/R/Pos3wsTjlyLnguBLA==": "51ac9f7aaac098dc9f3a4ba170129f8fc5298d0a95fd932a5ab0f2c42486d4c0",
+      "microsoft.extensions.configuration.fileextensions/10.0.0/LqCTyF0twrG4tyEN6PpSC5ewRBDwCBazRUfCOdRddwaQ3n2S57GDDeYOlTLcbV/V2dxSSZWg5Ofr48h6BsBmxw==": "acdfb7aeaac78936817c780ff84e1d03c426d9c1493df6c471df77c8a2ecaa54",
+      "microsoft.extensions.configuration.json/10.0.0/BIOPTEAZoeWbHlDT9Zudu+rpecZizFwhdIFRiyZKDml7JbayXmfTXKUt+ezifsSXfBkWDdJM10oDOxo8pufEng==": "54216e920b31890d8c14613a4433054c6a290476dc64bdadd0447b10d6855d16",
+      "microsoft.extensions.configuration.usersecrets/10.0.0/B4qHB6gQ2B3I52YRohSV7wetp01BQzi8jDmrtiVm6e4l8vH5vjqwxWcR5wumGWjdBkj1asJLLsDIocdyTQSP0A==": "b88a08a5b0cf44c7c5a93f18ea3ff01db142025cba1f537daa9c67a2645b1c8a",
+      "microsoft.extensions.configuration/10.0.0/H4SWETCh/cC5L1WtWchHR6LntGk3rDTTznZMssr4cL8IbDmMWBxY+MOGDc/ASnqNolLKPIWHWeuC1ddiL/iNPw==": "32c2ec9153e9902be8bf9f835886802c2b75a9f4515f8bb6dbc787c6fa44d1d8",
+      "microsoft.extensions.dependencyinjection.abstractions/10.0.0/L3AdmZ1WOK4XXT5YFPEwyt0ep6l8lGIPs7F5OOBZc77Zqeo01Of7XXICy47628sdVl0v/owxYJTe86DTgFwKCA==": "f62a1d5cfdfd62a831a269ce3cec5dfe6cdb1b425f3925f3168354de8993d8fb",
+      "microsoft.extensions.dependencyinjection/10.0.0/f0RBabswJq+gRu5a+hWIobrLWiUYPKMhCD9WO3sYBAdSy3FFH14LMvLVFZc2kPSCimBLxSuitUhsd6tb0TAY6A==": "2d89bd855968fd1f5cd9a00a1ec0d8279bd8f54d3edc9bdc9667b7a2edc1b6f4",
+      "microsoft.extensions.dependencymodel/6.0.2/HS5YsudCGSVoCVdsYJ5FAO9vx0z04qSAXgVzpDJSQ1/w/X9q8hrQVGU2p+Yfui+2KcXLL+Zjc0SX3yJWtBmYiw==": "59533f82c84689ed49f6ae65dd8591ceb3d662556f5fa21223e4a254ca0fa79a",
+      "microsoft.extensions.diagnostics.abstractions/10.0.0/SfK89ytD61S7DgzorFljSkUeluC1ncn6dtZgwc0ot39f/BEYWBl5jpgvodxduoYAs1d9HG8faCDRZxE95UMo2A==": "722c7b43143f837b23eab797bb78e7d1c46fd918a3cdc79a2cb91c844193b791",
+      "microsoft.extensions.diagnostics/10.0.0/xjkxIPgrT0mKTfBwb+CVqZnRchyZgzKIfDQOp8z+WUC6vPe3WokIf71z+hJPkH0YBUYJwa7Z/al1R087ib9oiw==": "a3b4240a2b04705221db6eea0547d615c8b69ece1c804a4baa95fb62f1c64e84",
+      "microsoft.extensions.fileproviders.abstractions/10.0.0//ppSdehKk3fuXjlqCDgSOtjRK/pSHU8eWgzSHfHdwVm5BP4Dgejehkw+PtxKG2j98qTDEHDst2Y99aNsmJldmw==": "0870ecd8708df1071fb9842980d56ccd9e5d7d715ee324bd2b61a841779c736d",
+      "microsoft.extensions.fileproviders.physical/10.0.0/UZUQ74lQMmvcprlG8w+XpxBbyRDQqfb7GAnccITw32hdkUBlmm9yNC4xl4aR9YjgV3ounZcub194sdmLSfBmPA==": "d91c3f73004efbf037418d888cdfdcf18d0b86d0b5a9304bed5749883d49d944",
+      "microsoft.extensions.filesystemglobbing/10.0.0/5hfVl/e+bx1px2UkN+1xXhd3hu7Ui6ENItBzckFaRDQXfr+SHT/7qrCDrlQekCF/PBtEu2vtk87U2+gDEF8EhQ==": "1137d54ddb1d06da7af448202e0fc00114d05b894b41855d565757210aec8d90",
+      "microsoft.extensions.hosting.abstractions/10.0.0/KrN6TGFwCwqOkLLk/idW/XtDQh+8In+CL9T4M1Dx+5ScsjTq4TlVbal8q532m82UYrMr6RiQJF2HvYCN0QwVsA==": "4ae6f74e16b2ffe791f3870438393f9cf875a18218b5ac2f0d7eabd1db917aaa",
+      "microsoft.extensions.hosting/10.0.0/yKJiVdXkSfe9foojGpBRbuDPQI8YD71IO/aE8ehGjRHE0VkEF/YWkW6StthwuFF146pc2lypZrpk/Tks6Plwhw==": "b58d20ea50b2db2169ac4f8d9ab8a253a1469b0a73c55f0ba84d1914d288c2e3",
+      "microsoft.extensions.logging.abstractions/10.0.0/FU/IfjDfwaMuKr414SSQNTIti/69bHEMb+QKrskRb26oVqpx3lNFXMjs/RC9ZUuhBhcwDM2BwOgoMw+PZ+beqQ==": "067860199734d47c134b1a206afabb51eab857b88c037c0f9db7d1c10e118469",
+      "microsoft.extensions.logging.configuration/10.0.0/j8zcwhS6bYB6FEfaY3nYSgHdpiL2T+/V3xjpHtslVAegyI1JUbB9yAt/BFdvZdsNbY0Udm4xFtvfT/hUwcOOOg==": "eff4d63b56aaf217606dc4c42830562238120bd2a914dde4467317fb5d9b3a45",
+      "microsoft.extensions.logging.console/10.0.0/treWetuksp8LVb09fCJ5zNhNJjyDkqzVm83XxcrlWQnAdXznR140UUXo8PyEPBvFlHhjKhFQZEOP3Sk/ByCvEw==": "46c6e5a3b1923133abe37f3be8a91dbea4bac14f53ca9d72a052b7b4be740819",
+      "microsoft.extensions.logging.debug/10.0.0/A/4vBtVaySLBGj4qluye+KSbeVCCMa6GcTbxf2YgnSDHs9b9105+VojBJ1eJPel8F1ny0JOh+Ci3vgCKn69tNQ==": "9fff8a45596c80a9b5edc24899aa003c700e6c7a40a56fe17fa98cb10146aef6",
+      "microsoft.extensions.logging.eventlog/10.0.0/EWda5nSXhzQZr3yJ3+XgIApOek+Hm+txhWCEzWNVPp/OfimL4qmvctgXu87m+S2RXw/AoUP8aLMNicJ2KWblVA==": "e11276afcd11b48dd05008420186c69c0d187139a8baab59bd053da370ab077f",
+      "microsoft.extensions.logging.eventsource/10.0.0/+Qc+kgoJi1w2A/Jm+7h04LcK2JoJkwAxKg7kBakkNRcemTmRGocqPa7rVNVGorTYruFrUS25GwkFNtOECnjhXg==": "b6a0b5dd0c247f8c75e221b13989574f27a837c28f557fa6ba9bf62dda73187a",
+      "microsoft.extensions.logging/10.0.0/BStFkd5CcnEtarlcgYDBcFzGYCuuNMzPs02wN3WBsOFoYIEmYoUdAiU+au6opzoqfTYJsMTW00AeqDdnXH2CvA==": "3feccf01a74b2fade4fc6a8adf8fea0a1a908d8f5a211c597f1941f65aac4abb",
+      "microsoft.extensions.options.configurationextensions/10.0.0/tL9cSl3maS5FPzp/3MtlZI21ExWhni0nnUCF8HY4npTsINw45n9SNDbkKXBMtFyUFGSsQep25fHIDN4f/Vp3AQ==": "5c602ce43c4cbd69e68d7f1da91c0a634becb92e34487bec7c9a81d6b3b82fb9",
+      "microsoft.extensions.options/10.0.0/8oCAgXOow5XDrY9HaXX1QmH3ORsyZO/ANVHBlhLyCeWTH5Sg4UuqZeOTWJi6484M+LqSx0RqQXDJtdYy2BNiLQ==": "8f930ea9948a794b71c739998f364c1b2d2f10b1ddbcfadaab04d0410355b180",
+      "microsoft.extensions.primitives/10.0.0/inRnbpCS0nwO/RuoZIAqxQUuyjaknOOnCEZB55KSMMjRhl0RQDttSmLSGsUJN3RQ3ocf5NDLFd2mOQViHqMK5w==": "0eea74f0a729b4b8e59e9379b79ffffa9e27f0551381102ae27ff0d6ceaeb3e2",
+      "microsoft.extensions.primitives/11.0.0/HH2akbW2HeY/xeZJA5UceuQQX+1Pv/Kxrz/x4XPoH6wYDtgPIlBeOTZlQXlT+b50b1Ym/xfP+WJCX9FW4uLBXQ==": "9a50d36b575222def721c36babaeace2b0af6f6007671fae0ec9008a5ada3913",
+      "microsoft.net.test.sdk/17.11.1/U3Ty4BaGoEu+T2bwSko9tWqWUOU16WzSFkq6U8zve75oRBMSLTBdMAZrVNNz1Tq12aCdDom9fcOcM9QZaFHqFg==": "d09504b9c43697368f824ae39bf3452c14dba94d5d7e1be13774e5de6a04ea62",
+      "microsoft.net.test.sdk/18.0.0/bvxj2Asb7nT+tqOFFerrhQeEjUYLwx0Poi0Rznu63WbqN+A4uDn1t5NWXfAOOQsF6lpmK6N2v+Vvgso7KWZS7g==": "f625bef66bcc7998035f04a8474f1b9ef44db0de234fc39559c8eade5704f9cb",
+      "microsoft.openapi/2.0.0/GGYLfzV/G/ct80OZ45JxnWP7NvMX1BCugn/lX7TH5o0lcVaviavsLMTxmFV2AybXWjbi3h6FF1vgZiTK6PXndw==": "f1e88cdccc781f1d5eb71e76465733a071b6cfd5c8a5682ed8b42d592b74f3a9",
+      "microsoft.testing.extensions.codecoverage/18.1.0/FJUCocHSPSjbeoGE/OojOhVUXwDng3VdNlwqzif9hMS2eFcG0f8RdjLM537aBsjP7zLHvGnWXbnUnc61v/EFCA==": "b30e871a9a09e7595d3de7693f9d7a829631652ed68bdff4f0b15856f239c609",
+      "microsoft.testing.extensions.telemetry/1.4.3/dh8jnqWikxQXJ4kWy8B82PtSAlQCnvDKh1128arDmSW5OU5xWA84HwruV3TanXi3ZjIHn1wWFCgtMOhcDNwBow==": "a19f80b3219d8d60e8631fa792f7ae9e2538c81d436776e380e827b9c12d6e77",
+      "microsoft.testing.extensions.telemetry/2.0.1/qfzQF/XSjjtcir+wEPdVOIaseQqTqucNWO3uw+dbSflpIC9y9+o+Kq8+Xi0O9AGxukgMz/r4QTdNEK2FauYSCA==": "d2f5e17bf0b4357de1b0704b8ce2b372aa25f9105afed672e62bde2d7dbf2db0",
+      "microsoft.testing.extensions.trxreport.abstractions/1.4.3/16sWznD6ZMok/zgW+vrO6zerCFMD9N+ey9bi1iV/e9xxsQb4V4y/aW6cY/Y7E9jA7pc+aZ6ffZby43yxQOoYZA==": "437136b1f4cbe95bee2b55f6250b0da944d2f40b699c7f667f6697323d3d6f3f",
+      "microsoft.testing.extensions.trxreport.abstractions/2.0.1/GCyRVLdFiOlGkgZItt2kHJRn/NY9zhEF5EQwjFCOl6fwr+uSy0KtwwGHF5uERevjEEBTqRbj4wwrraAqRyq1Zw==": "892ad02e88504e96cdb5799a83c6f737dfc3a9f876e7f7f4cdbef13bbc6a55ed",
+      "microsoft.testing.extensions.trxreport/2.0.1/8XsUmt8RfelkKggTZm/HfrTtY3pnT1/Rfmi4xxPbx9ko5fToxnpsDH3uvU6LwxKff41WQAABNN0K/qdLdk5FaQ==": "23882dbf98959ea2fdc8c5b527be4204fdeb5f25eb98b91abf807e064161b863",
+      "microsoft.testing.extensions.vstestbridge/1.4.3/xZ6oyNYh2aM5Wb+HJAy1fj2C4CNRVhINXHCjlWs/2C8hEIpdqVSpP3y6HWUN40KpFqyGD4myHGR1Rflm28UpcQ==": "4a3c7b18180b62d5f49e68e65626475951f02199cbf1a8fe8af0cae7c19b03c9",
+      "microsoft.testing.extensions.vstestbridge/2.0.1/9AhTlsybBBit+26FwsVFMc8piaNfHtBCqFuwC0sW6LZJfg9fB1SIh/FQLt2jQF98qwasbZ2r8OMYivxZkL3mAg==": "d40bf1422f329b0812c13dd0a8a085f18f29e101be4b9ec99800ae372b97b3fe",
+      "microsoft.testing.platform.msbuild/1.4.3/1gGqgHtiZ6tZn/6Tby+qlKpNe5Ye/5LnxlSsyl4XMZ4m4V+Cu1K1m+gD1zxoxHIvLjgX8mCnQRK95MGBBFuumw==": "dbcf6185b954e79903bf36e24900054b13b286dd4c9574f87be6c443242a8a5b",
+      "microsoft.testing.platform.msbuild/2.0.1/zI8svKM2d1wAu20u+cMRo13oJv4uyPcCmVZixvKk+W34d1F7hH2msEzyQ4zv3NEliE60JMM9cdDxWcA3yU2oAA==": "a5fb783b95395ad3e2ae3db8c4c75571deadd1bc8663bcffb89494624ac25ca1",
+      "microsoft.testing.platform/1.4.3/NedIbwl1T7+ZMeg7gwk0Db8/RFLf0siyVpeTcRMMOle6Xl/ujaYOM4Aduo8rEfVqNj3kcQ7blegpyT3dHi+0PA==": "2aa077fae04697479da5a1a5e90ca4b9b6f73ab553b3a21c3d6739f5443f230c",
+      "microsoft.testing.platform/2.0.1/k1k9DV/pzkhiG0LOokmrBf63BBhgUoHcjsOA6C0S26hiO+prcUIw4wpbzrUGrwMmJlo1P0idxJtiFEAZdvNwxQ==": "d1a70bf031a0439aedbc98bf94641a87bc5aebe2287956f81d2f8d698b25f744",
+      "microsoft.testplatform.adapterutilities/18.0.0/3D9MrhTGYshzsEORmcA2lTP7nnxkFfbqGnLas5J1E7XgPU2Mtvp57IAKVFLzHUu9sLMjaxBZQOe9A/hYoUWyWw==": "a02c478573392530e502c5d15604808e39d357f93cb59a8c4f83d6c124e96797",
+      "microsoft.testplatform.objectmodel/17.11.1/E2jZqAU6JeWEVsyOEOrSW1o1bpHLgb25ypvKNB/moBXPVsFYBPd/Jwi7OrYahG50J83LfHzezYI+GaEkpAotiA==": "e6f5febc2cc56374bbc5f31522ff0e94c305b5d79d5bd50827373458473ebe6e",
+      "microsoft.testplatform.objectmodel/18.0.0/Al/a99ymb8UdEEh6DKNiaoFn5i8fvX5PdM9LfU9Z/Q8NJrlyHHzF+LRHLbR+t89gRsJ2fFMpwYxgEn3eH1BQwA==": "3bf8af1dda083beab59f46f227d3993b8aae3aa002383dcadd09b4d307e1b999",
+      "microsoft.testplatform.testhost/17.11.1/DnG+GOqJXO/CkoqlJWeDFTgPhqD/V6VqUIL3vINizCWZ3X+HshCtbbyDdSHQQEjrc2Sl/K3yaxX6s+5LFEdYuw==": "c12918d07d5f400ab41f72dc293e2eed8e51ce10003daeb2b9e54df3883c1f15",
+      "microsoft.testplatform.testhost/18.0.0/aAxE8Thr9ZHGrljOYaDeLJqitQi75iE4xeEFn6CEGFirlHSn1KwpKPniuEn6zCLZ90Z3XqNlrC3ZJTuvBov45w==": "a80217d91ab1ae7875c5a6118c26e492fbcc9b8d3ba322a286ac958d4457e706",
+      "microsoft.visualstudio.threading.analyzers/17.12.19/v3IYeedjoktvZ+GqYmLudxZJngmf/YWIxNT2Uy6QMMN19cvw+nkWoip1Gr1RtnFkUo1MPUVMis4C8Kj8d8DpSQ==": "ec4b5e0467d40ce3a90e285acc9e171ae3c0d9dbdd73b1e4a55f334d597715d4",
+      "mstest.analyzers/4.0.1/SFYBSnZ2O5n+JZ6dYGig0rV8maAYYSAk8SpYbAvCl8XqJ2H1+Z6Su9AI4llW+RMJtmDDRUZ3JgaGih/MMgQkOw==": "40a00f4f64def5c8fa4dc9edb8d578bf5a717a1820d11c9a285b04638a16d924",
+      "mstest.testadapter/3.6.4/YdwseRA+nDhRqD2oPHjCE4KzLEN5B10A61lOslE3N3OvUwHJ6ezyZZjYWf7mrZ8jckCcx/UlBclTzgWUpMpPQw==": "ca669e1fda5813c3b50a195f27886fa55f4a3fd795242126e318461e781aa506",
+      "mstest.testadapter/4.0.1/c5a2Dg/rxsB7pWwTMhULlHAmrNZtHC8xFa7LGxBQHdt80vMZ2Ez9PSHvkWAmxZhC5ma9GuJ89KCieRA8cJykPQ==": "89436f7da9eaf6ab9b893e28957dbbe4eb0e1f7301db7c0681c194397427fde8",
+      "mstest.testframework/3.6.4/3nV+2CJluKmiJpCSqQfXu5idCq35+vqFywjScyauTIz0Zk7KJw7Qpzv8gtwow0To7pxIlIvwkq9rbMB+V6eOow==": "a5a081540e57b62001f0ec246c949bc3bbfe1ef4c52cdf6a1d182f41a789282d",
+      "mstest.testframework/4.0.1/uXIBT47UAQcga6sfflqFvo1rkmHQESIhDvtusMWqhOef9nZhJF8UslfOZoIBV8q6uv9WOehSZ5fBBB4SNZWnBg==": "d7b5eed67fe56dc29c45f090e4175a38a4cda82f4cd64a8f219c586a75c8e08e",
+      "mstest/4.0.1/kCFrH0B7R5l1mE13qTn2vzLoeSPmJgwylf2ccEym4SsvdHtSCCgKBeYgaOxPLZWDW4NJJBpETTMub0qxkgMOQQ==": "4a5ad33c3a94ab9f303af28c9fbae56a67aa56caf9554e5db48af6ba09a1609f",
+      "newtonsoft.json.bson/1.0.2/QYFyxhaABwmq3p/21VrZNYvCg3DaEoN/wUuw5nmfAf0X3HLjgupwhkEWdgfb9nvGAUIv3osmZoD3kKl4jxEmYQ==": "6548fa60548c669e4266d5e26a6c38f5e6666e9d62601b8db0828d9e3c5c4730",
+      "newtonsoft.json/13.0.1/ppPFpBcvxdsfUonNcvITKqLl3bqxWbDCZIzDWHzjpdAHRFfZe0Dw9HmA0+za13IdyrgJwpkDTDA9fHaxOrt20A==": "2b6b52556e27e1b7913f33eedeb95568110c746bd64afff74357f1683878323a",
+      "newtonsoft.json/13.0.3/HrC5BXdl00IP9zeV+0Z848QWPAoCr9P3bDEZguI+gkLcBKAOxix/tLEAAHC+UvDNPv4a2d18lOReHMOagPa+zQ==": "872fc189e638ab1056555b03aaa38f68bcb54286e221aa646eb1129babf63c77",
+      "polysharp/1.14.1/mOOmFYwad3MIOL14VCjj02LljyF1GNw1wP0YVlxtcPvqdxjGGMNdNJJxHptlry3MOd8b40Flm8RPOM8JOlN2sQ==": "97a873f921be7043bcd7bc5332ae036c948956745ee857ebfae246563fedd7bd",
+      "riok.mapperly/3.6.0/eQkT3evicd5fdb8HgAJjJ+uvbhfA76ozZZsBtounFrOvk0mj+9tozv1hCYV0f0cTmXIZsxtU93FMWPzd76wSaw==": "6965da6f891734a2f4341562ecde47c9d51c1d28c013fdee182da7789e981a75",
+      "runtime.linux-arm.runtime.native.system.io.ports/8.0.0/gK720fg6HemDg8sXcfy+xCMZ9+hF78Gc7BmREbmkS4noqlu1BAr9qZtuWGhLzFjBfgecmdtl4+SYVwJ1VneZBQ==": "9b9fa877b661973226c1213d13b42ad671f70379ae5f00a7b2fad552827bf961",
+      "runtime.linux-arm64.runtime.native.system.io.ports/8.0.0/KYG6/3ojhEWbb3FwQAKgGWPHrY+HKUXXdVjJlrtyCLn3EMcNTaNcPadb2c0ndQzixZSmAxZKopXJr0nLwhOrpQ==": "2206c6dc74f7034548b569796ac13b1e4d336908d09de2904bd7fae5c4008cb2",
+      "runtime.linux-x64.runtime.native.system.io.ports/8.0.0/Wnw5vhA4mgGbIFoo6l9Fk3iEcwRSq49a1aKwJgXUCUtEQLCSUDjTGSxqy/oMUuOyyn7uLHsH8KgZzQ1y3lReiQ==": "e38a2e8d21e1734365d960af2d891272b032a8d0256c67ce9e5ccfc02a1fc250",
+      "runtime.native.system.io.ports/8.0.0/Ee7Sz5llLpTgyKIWzKI/GeuRSbFkOABgJRY00SqTY0OkTYtkB+9l5rFZfE7fxPA3c22RfytCBYkUdAkcmwMjQg==": "06a131554ff31e3ee8fbe9b33a963dcbe8bdc996556dc1a63bf0f8991ce2818f",
+      "runtime.osx-arm64.runtime.native.system.io.ports/8.0.0/rbUBLAaFW9oVkbsb0+XSrAo2QdhBeAyzLl5KQ6Oci9L/u626uXGKInsVJG6B9Z5EO8bmplC8tsMiaHK8wOBZ+w==": "a05305eb4cb24f2ddf5f02e55c990d52dcdd473e04cb17af01421c7dc5444821",
+      "runtime.osx-x64.runtime.native.system.io.ports/8.0.0/IcfB4jKtM9pkzP9OpYelEcUX1MiDt0IJPBh3XYYdEISFF+6Mc+T8WWi0dr9wVh1gtcdVjubVEIBgB8BHESlGfQ==": "6f627d0dcba732d0a1a6ec8d0b45cddfd674d56afbdfc1c8fecc895b59fd6df1",
+      "system.collections.immutable/11.0.0/Z3pTTvMGhsThIfPDboJDwBY+yCqfNCpYyL4fcPCNo4rVYhlS7Kmg4nkABanRYRSVDPZ3qiXPdGymBzMDuawPNg==": "48cc34693bf66e99c609d92f032a94ce72445625ca3eb0ba2b175658f579fdc5",
+      "system.diagnostics.diagnosticsource/10.0.0/0KdBK+h7G13PuOSC2R/DalAoFMvdYMznvGRuICtkdcUMXgl/gYXsG6z4yUvTxHSMACorWgHCU1Faq0KUHU6yAQ==": "b7b35a92604d4996cc214f34d84a5f3f03541f04bb49df4695e6ce1ef62dcbe3",
+      "system.diagnostics.eventlog/10.0.0/uaFRda9NjtbJRkdx311eXlAA3n2em7223c1A8d1VWyl+4FL9vkG7y2lpPfBU9HYdj/9KgdRNdn1vFK8ZYCYT/A==": "a4dded95df76e85a749f964d8e3cc826f89442bca794e001d2f85cd5aa2ca3a1",
+      "system.io.ports/8.0.0/MaiPbx2/QXZc62gm/DrajRrGPG1lU4m08GWMoWiymPYM+ba4kfACp2PbiYpqJ4QiFGhHD00zX3RoVDTucjWe9g==": "1bc8fd7347ab07365f2405655b4f17a04e7c80f862356244efcb056815767b84",
+      "system.reflection.metadata/1.6.0/COC1aiAJjCoA5GBF+QKL2uLqEBew4JsCkQmoHKbN3TlOZKa2fKLz5CpiRQKDz0RsAOEGsVKqOD5bomsXq/4STQ==": "2497e068f6afed47c4878c9101074684b645d5baebd2d5163e5eaa99f356abf1",
+      "system.text.json/10.0.0/1Dpjwq9peG/Wt5BNbrzIhTpclfOSqBWZsUO28vVr59yQlkvL5jLBWfpfzRmJ1OY+6DciaY0DUcltyzs4fuZHjw==": "67200c213df240325acd800e6c0957992706b21183f4c55981898ba87c880aad",
+      "xunit.abstractions/2.0.3/pot1I4YOxlWjIb5jmwvvQNbTrZ3lJQ+jUGkGjWE3hEFM0l5gOnBWS+H3qsex68s5cO52g+44vpGzhAt+42vwKg==": "d03d72fc2df8880448f7a81bddb00e1bcb5c18f323c7e7cc69b4cfa727469403",
+      "xunit.analyzers/1.16.0/hptYM7vGr46GUIgZt21YHO4rfuBAQS2eINbFo16CV/Dqq+24Tp+P5gDCACu1AbFfW4Sp/WRfDPSK8fmUUb8s0Q==": "3f906f97d86f1ef17c298d5858b838b4a898c657d19e61f22f5e237d20020da5",
+      "xunit.assert/2.9.2/QkNBAQG4pa66cholm28AxijBjrmki98/vsEh4Sx5iplzotvPgpiotcxqJQMRC8d7RV7nIT8ozh97957hDnZwsQ==": "104eabe76e90e1c1e7d0ebab7f510da57677ecb8ff3f6b8dbe89c782975c9eae",
+      "xunit.core/2.9.2/O6RrNSdmZ0xgEn5kT927PNwog5vxTtKrWMihhhrT0Sg9jQ7iBDciYOwzBgP2krBEk5/GBXI18R1lKvmnxGcb4w==": "ce18d5d48e7187444572481310aef6b4890bc5597808f9ad7abd9407efa8c9ef",
+      "xunit.extensibility.core/2.9.2/Ol+KlBJz1x8BrdnhN2DeOuLrr1I/cTwtHCggL9BvYqFuVd/TUSzxNT5O0NxCIXth30bsKxgMfdqLTcORtM52yQ==": "310002ff877aecdb2cbb747ea473e1eaf1e2b415d06311046645553065bbdb47",
+      "xunit.extensibility.execution/2.9.2/rKMpq4GsIUIJibXuZoZ8lYp5EpROlnYaRpwu9Zr0sRZXE7JqJfEEbCsUriZqB+ByXCLFBJyjkTRULMdC+U566g==": "7fef547e83f22b72480e14125b462ef5ce0f1aa52a642f7a0cc20d0988b68bcd",
+      "xunit.runner.visualstudio/2.8.2/vm1tbfXhFmjFMUmS4M0J0ASXz3/U5XvXBa6DOQUL3fEz4Vt6YPhv+ESCarx6M6D+9kJkJYZKCNvJMas1+nVfmQ==": "5257cadf8f2bf2426eadacb07dd0ada492711e4bf4e303cdce951acf850cffad",
+      "xunit/2.9.2/7LhFS2N9Z6Xgg8aE5lY95cneYivRMfRI8v+4PATa4S64D5Z/Plkg0qa8dTRHSiGRgVZ/CL2gEfJDE5AUhOX+2Q==": "879fb24d37c29a89023f2e25a9d130f111b3425ae5b10016dc09b4261d2aee8a"
+    }
+  },
   "factsVersions": {}
 }
