@@ -1,6 +1,8 @@
 """Compilation rules for rules_csharp."""
 
-load(":common.bzl", "CSHARP_TOOLCHAIN", "TARGET_FRAMEWORKS", "TARGET_FRAMEWORK_DOC", "TARGET_FRAMEWORK_FLAG_ATTR", "csharp_toolchain", "target_framework_transition")
+load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
+load("@dotnet_toolchains//:defs.bzl", "DEFAULT_TARGET_FRAMEWORK")
+load(":common.bzl", "CSHARP_TOOLCHAIN", "TARGET_FRAMEWORKS", "TARGET_FRAMEWORK_DOC", "TARGET_FRAMEWORK_FLAG_ATTR", "assembly_copies", "csharp_toolchain", "target_framework_transition")
 load(":providers.bzl", "CSharpAnalyzerInfo", "CSharpInfo", "CSharpToolchainInfo")
 load(":toolchain_impl.bzl", "SEALED_DOTNET_ENV")
 
@@ -182,7 +184,13 @@ def _compile_impl(ctx, is_analyzer = False, extra_srcs = [], out_dir = ""):
     toolchain = csharp_toolchain(ctx)
 
     assembly = output_assembly(ctx)
-    if assembly != ctx.label.name and not out_dir:
+    inherited_framework = ctx.attr._target_framework_flag[BuildSettingInfo].value
+    if not out_dir and not is_analyzer and not getattr(ctx.attr, "target_framework", "") and inherited_framework != DEFAULT_TARGET_FRAMEWORK:
+        # A library that follows its dependent's framework can be built for two frameworks in one app,
+        # like bin/<tfm> in dotnet build. A directory per framework keeps both copies at their own
+        # runfiles paths.
+        out_dir = ctx.label.name + "_" + inherited_framework + "/"
+    elif assembly != ctx.label.name and not out_dir:
         # Keeps two libraries in one package from writing the same file.
         out_dir = ctx.label.name + "_/"
     out_dll = ctx.actions.declare_file(out_dir + assembly + ".dll")
@@ -327,10 +335,19 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
         for f in friend_refs.to_list()
         if assembly.lower() in f.friends
     }
-    all_compile_refs = [
-        internal_refs.get(ref, ref)
+    # Only the copy of a library built for two frameworks that the app also loads.
+    dep_assemblies = depset(order = "preorder", transitive = [
+        getattr(dep[CSharpInfo], "transitive_assemblies", None) or depset()
+        for dep in direct_deps_and_exports
+        if CSharpInfo in dep
+    ])
+    dropped = assembly_copies(dep_assemblies, target_framework).dropped
+    dep_compile_refs = [
+        ref
         for ref in depset(transitive = transitive_compile_depsets, order = "preorder").to_list()
+        if ref not in dropped
     ]
+    all_compile_refs = [internal_refs.get(ref, ref) for ref in dep_compile_refs]
     for ref in all_compile_refs:
         args.append("-reference:" + ref.path.replace("\\", "/"))
 
@@ -484,7 +501,7 @@ implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
 
     # Inputs strictly limited to srcs, resources, toolchain ref_pack, analyzers, and transitive_compile_refs
     direct_inputs = [toolchain.csc_dll] + shared_srcs + resource_files + editorconfig_files + internal_refs.values() + global_configs
-    transitive_inputs = [toolchain.ref_pack, net_analyzers, analyzers_depset] + transitive_compile_depsets + aspnet_depsets
+    transitive_inputs = [toolchain.ref_pack, net_analyzers, analyzers_depset] + ([depset(dep_compile_refs)] if dropped else transitive_compile_depsets) + aspnet_depsets
 
     # Bazel keys a persistent worker on its tools, so a changed CscWorker.dll starts a new worker.
     worker_tools = toolchain.csc_worker_files
@@ -613,6 +630,17 @@ implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
         order = "preorder",
     )
 
+    transitive_assemblies = depset(
+        direct = [struct(
+            target_framework = target_framework,
+            runtime_dll = out_dll,
+            pdb = pdb,
+            compile_refs = tuple({f: None for f in [refout_dll, public_ref]}.keys()),
+        )],
+        transitive = [dep_assemblies],
+        order = "preorder",
+    )
+
     transitive_runtime_dlls = depset(
         direct = [out_dll],
         transitive = [dep[CSharpInfo].transitive_runtime_dlls for dep in direct_deps_and_exports if CSharpInfo in dep],
@@ -643,6 +671,7 @@ implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
         runtime_dll = out_dll,
         pdb = pdb,
         xml_doc = xml_doc,
+        transitive_assemblies = transitive_assemblies,
         transitive_compile_refs = transitive_compile_refs,
         transitive_runtime_dlls = transitive_runtime_dlls,
         transitive_native_libs = transitive_native_libs,
@@ -746,6 +775,11 @@ def _csharp_import_impl(ctx):
         runtime_dll = primary_runtime_dll,
         pdb = None,
         xml_doc = None,
+        transitive_assemblies = depset(order = "preorder", transitive = [
+            getattr(dep[CSharpInfo], "transitive_assemblies", None) or depset()
+            for dep in direct_deps
+            if CSharpInfo in dep
+        ]),
         transitive_compile_refs = transitive_compile_refs,
         transitive_runtime_dlls = transitive_runtime_dlls,
         transitive_native_libs = transitive_native_libs,

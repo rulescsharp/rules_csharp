@@ -1,6 +1,6 @@
 """Binary and test rules for rules_csharp."""
 
-load(":common.bzl", "CSHARP_TOOLCHAIN", "TARGET_FRAMEWORKS", "TARGET_FRAMEWORK_DOC", "TARGET_FRAMEWORK_FLAG_ATTR", "csharp_toolchain", "target_framework_transition")
+load(":common.bzl", "CSHARP_TOOLCHAIN", "TARGET_FRAMEWORKS", "TARGET_FRAMEWORK_DOC", "TARGET_FRAMEWORK_FLAG_ATTR", "assembly_copies", "csharp_toolchain", "target_framework_transition")
 load(":compile.bzl", "ADDITIONAL_COMPILER_OPTIONS_DOC", "ALLOW_UNSAFE_BLOCKS_DOC", "DATA_DOC", "DEFINES_DOC", "EDITORCONFIG_FILES_DOC", "FRAMEWORK_REFERENCES_DOC", "GENERATE_ASSEMBLY_INFO_DOC", "GENERATE_DOCUMENTATION_FILE_DOC", "INTERNALS_VISIBLE_TO_DOC", "NATIVE_LIBS_DOC", "OUTPUT_ASSEMBLY_DOC", "RESOURCES_DOC", "SDK_DOC", "USINGS_DOC", "WARNING_LEVEL_DOC", "compile_impl", "library_runfiles", "output_assembly")
 load(":providers.bzl", "CSharpAnalyzerInfo", "CSharpInfo", "CSharpToolchainInfo")
 load(":toolchain_impl.bzl", "SEALED_DOTNET_ENV")
@@ -44,13 +44,17 @@ def _binary_common_impl(ctx, is_test = False):
     pdb = csharp_info.pdb
     assembly = output_assembly(ctx)
 
+    # The same copy of a library built for two frameworks that the compile referenced.
+    dropped = assembly_copies(csharp_info.transitive_assemblies, csharp_info.target_framework).dropped
+    transitive_runtime_dlls = [f for f in csharp_info.transitive_runtime_dlls.to_list() if f not in dropped]
+
     # The host loads one assembly per name, so a second one with the same name would silently go missing.
     # One target built for two frameworks is still one assembly. Prebuilt packages often ship the same
     # dll, like Microsoft.TestPlatform.CoreUtilities in both test platform packages. The app keeps the
     # first of those in dependency order where MSBuild would pick the higher version, so only a clash
     # with an assembly built here fails.
     assembly_owners = {}
-    for f in csharp_info.transitive_runtime_dlls.to_list():
+    for f in transitive_runtime_dlls:
         other = assembly_owners.setdefault(f.basename.lower(), f)
         if other.owner != f.owner and not (other.is_source and f.is_source):
             built = other if f.is_source else f
@@ -120,7 +124,7 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
     library_entries = []
 
     seen_dep_names = {assembly: True}
-    for dep_file in csharp_info.transitive_runtime_dlls.to_list():
+    for dep_file in transitive_runtime_dlls:
         if dep_file.basename != main_dll.basename:
             dep_name = dep_file.basename[:-4] if dep_file.basename.endswith(".dll") else dep_file.basename
             if dep_name not in seen_dep_names:
@@ -223,7 +227,7 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
         use_default_shell_env = False,
     )
 
-    dep_dlls = [f for f in csharp_info.transitive_runtime_dlls.to_list() if f.basename != main_dll.basename]
+    dep_dlls = [f for f in transitive_runtime_dlls if f.basename != main_dll.basename]
     if dep_dlls:
         # Versions come from the dlls, so the host keeps a package assembly newer than the framework's copy.
         deps_json_template = ctx.actions.declare_file(ctx.label.name + "_deps_template/" + deps_json.basename)
@@ -276,7 +280,11 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
             idx = f.path.find("host/fxr/")
             runfiles_symlinks[prefix + f.path[idx:]] = f
 
-    for f in csharp_info.transitive_runtime_dlls.to_list():
+    # One copy of each dll, the first in dependency order.
+    runtime_dlls = {}
+    for f in transitive_runtime_dlls:
+        runtime_dlls.setdefault(f.basename, f)
+    for f in runtime_dlls.values():
         runfiles_symlinks[prefix + f.basename] = f
 
     # First wins: a cc_shared_library comes before the _solib_ copy from its runfiles, and in its own
@@ -321,7 +329,7 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
     extra_output_files.append(dotnet_tree)
     app_files = {main_dll.basename: True}
     native_libs = csharp_info.transitive_native_libs.to_list()
-    app_links = [(f.basename, f) for f in csharp_info.transitive_runtime_dlls.to_list() + native_libs]
+    app_links = [(f.basename, f) for f in runtime_dlls.values() + native_libs]
 
     # A cc_shared_library finds its dynamic_deps through a RUNPATH of $ORIGIN/<name>.runfiles/<rlocation>,
     # the one entry that holds wherever the library is placed. Windows finds them next to the app instead.
@@ -398,6 +406,8 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
         for dep in ctx.attr.deps:
             if InstrumentedFilesInfo in dep:
                 for f in dep[InstrumentedFilesInfo].metadata_files.to_list():
+                    if f in dropped:
+                        continue
                     coverage_files[f.basename] = f
                     if f.extension == "pdb":
                         coverage_includes.append(f.basename[:-len(".pdb")])
@@ -702,7 +712,7 @@ exit $EXIT_CODE
         files = runfiles_files + extra_output_files,
         symlinks = runfiles_symlinks,
         transitive_files = depset(
-            csharp_info.transitive_runtime_dlls.to_list() +
+            transitive_runtime_dlls +
             csharp_info.transitive_native_libs.to_list(),
             transitive = [toolchain.vstest_files] if is_test and getattr(toolchain, "vstest_files", None) else [],
         ),
