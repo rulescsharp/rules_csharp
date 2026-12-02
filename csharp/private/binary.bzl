@@ -493,26 +493,26 @@ if not exist "!RUNTIMECONFIG!" (
     if defined RUNFILES_MANIFEST_FILE if exist "%RUNFILES_MANIFEST_FILE%" (
         for /f "usebackq tokens=1* delims= " %%A in ("%RUNFILES_MANIFEST_FILE%") do (
             set "R_KEY=%%A"
-            if "!R_KEY:~-{dotnet_bin_len}!"=="{dotnet_bin}" (
+            if "!R_KEY:~-{dotnet_bin_len}!"=="/{dotnet_bin}" (
                 if exist "%%B" set "DOTNET_BIN=%%B"
             )
-            if "!R_KEY:~-{dotnet_dir_len}!"=="{dotnet_dir}" (
+            if "!R_KEY:~-{dotnet_dir_len}!"=="/{dotnet_dir}" (
                 if exist "%%B\\{muxer}" set "DOTNET_BIN=%%B\\{muxer}"
             )
-            if "!R_KEY:~-18!"=="vstest.console.dll" (
+            if "!R_KEY:~-19!"=="/vstest.console.dll" (
                 if exist "%%B" set "VSTEST_DLL=%%B"
             )
             rem The muxer in a test named dotnet ends like the apphost.
-            if "!R_KEY:~-{exe_name_len}!"=="{exe_name}" if not "!R_KEY:~-{dotnet_bin_len}!"=="{dotnet_bin}" (
+            if "!R_KEY:~-{exe_name_len}!"=="/{exe_name}" if not "!R_KEY:~-{dotnet_bin_len}!"=="/{dotnet_bin}" (
                 if exist "%%B" set "EXE_PATH=%%B"
             )
-            if "!R_KEY:~-{main_dll_len}!"=="{main_dll_name}" (
+            if "!R_KEY:~-{main_dll_len}!"=="/{main_dll_name}" (
                 if exist "%%B" set "MAIN_DLL_PATH=%%B"
             )
-            if "!R_KEY:~-{launcher_len}!"=="{launcher_name}" (
+            if "!R_KEY:~-{launcher_len}!"=="/{launcher_name}" (
                 if exist "%%B" set "LAUNCHER_DLL=%%B"
             )
-            if "!R_KEY:~-{runtimeconfig_len}!"=="{runtimeconfig_name}" (
+            if "!R_KEY:~-{runtimeconfig_len}!"=="/{runtimeconfig_name}" (
                 if exist "%%B" set "RUNTIMECONFIG=%%B"
             )
         )
@@ -552,19 +552,19 @@ exit /b %EXIT_CODE%
                 coverage_script = coverage_script.basename if coverage_script else "",
                 coverlet_dll = coverlet_dll,
                 dotnet_bin = dotnet_bin,
-                dotnet_bin_len = len(dotnet_bin),
+                dotnet_bin_len = len(dotnet_bin) + 1,
                 dotnet_bin_win = dotnet_bin.replace("/", "\\"),
                 dotnet_dir = app_dir + "dotnet",
-                dotnet_dir_len = len(app_dir + "dotnet"),
+                dotnet_dir_len = len(app_dir + "dotnet") + 1,
                 dotnet_path = dotnet_path,
                 exe_name = exe_file.basename,
-                exe_name_len = len(exe_file.basename),
-                launcher_len = len(ctx.attr._vstest_launcher[CSharpInfo].runtime_dll.basename),
+                exe_name_len = len(exe_file.basename) + 1,
+                launcher_len = len(ctx.attr._vstest_launcher[CSharpInfo].runtime_dll.basename) + 1,
                 launcher_name = ctx.attr._vstest_launcher[CSharpInfo].runtime_dll.basename,
-                main_dll_len = len(main_dll.basename),
+                main_dll_len = len(main_dll.basename) + 1,
                 main_dll_name = main_dll.basename,
                 muxer = toolchain.dotnet_muxer.basename,
-                runtimeconfig_len = len(runtimeconfig_json.basename),
+                runtimeconfig_len = len(runtimeconfig_json.basename) + 1,
                 runtimeconfig_name = runtimeconfig_json.basename,
                 target_type = target_type,
                 # The line also expands !FILTER!, so cmd reads ^ and ! as escapes in it.
@@ -607,13 +607,13 @@ RUNTIMECONFIG="$DIR/{runtimeconfig_name}"
 if [ ! -f "$RUNTIMECONFIG" ] && [ -n "${{RUNFILES_MANIFEST_FILE:-}}" ] && [ -f "$RUNFILES_MANIFEST_FILE" ]; then
     while read -r rpath target; do
         case "$rpath" in
-            *{dotnet_bin}) [ -f "$target" ] && DOTNET_BIN="$target" ;;
-            *{app_dir}dotnet) [ -f "$target/{muxer}" ] && DOTNET_BIN="$target/{muxer}" ;;
-            *vstest.console.dll) [ -f "$target" ] && VSTEST_DLL="$target" ;;
-            *{exe_name}) [ -f "$target" ] && EXE_PATH="$target" ;;
-            *{main_dll_name}) [ -f "$target" ] && MAIN_DLL_PATH="$target" ;;
-            *{launcher_name}) [ -f "$target" ] && LAUNCHER_DLL="$target" ;;
-            *{runtimeconfig_name}) [ -f "$target" ] && RUNTIMECONFIG="$target" ;;
+            */{dotnet_bin}) [ -f "$target" ] && DOTNET_BIN="$target" ;;
+            */{app_dir}dotnet) [ -f "$target/{muxer}" ] && DOTNET_BIN="$target/{muxer}" ;;
+            */vstest.console.dll) [ -f "$target" ] && VSTEST_DLL="$target" ;;
+            */{exe_name}) [ -f "$target" ] && EXE_PATH="$target" ;;
+            */{main_dll_name}) [ -f "$target" ] && MAIN_DLL_PATH="$target" ;;
+            */{launcher_name}) [ -f "$target" ] && LAUNCHER_DLL="$target" ;;
+            */{runtimeconfig_name}) [ -f "$target" ] && RUNTIMECONFIG="$target" ;;
         esac
     done < "$RUNFILES_MANIFEST_FILE"
     if [ -f "$DOTNET_BIN" ]; then
