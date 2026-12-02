@@ -23,11 +23,13 @@ load(
     "no_sdk_platform_failure_test",
     "older_csharp_info",
     "older_csharp_info_dep_test",
+    "one_copy_test",
     "opt_compilation_mode_action_test",
     "output_assembly_action_test",
     "pack_analyzers_first_action_test",
     "package_analyzer_language_action_test",
     "proto_moved_test",
+    "runfiles_no_shadow_test",
     "runtimeconfig_action_test",
     "sdk_ca_analyzers_action_test",
     "sdk_ca_analyzers_package_action_test",
@@ -440,6 +442,35 @@ csharp_binary(
 
 analyzes_test(
     name = "same_library_two_frameworks_test",
+    target_under_test = ":two_framework_app",
+)
+
+# Bazel 7 prints ERROR overwrote runfile when both copies of lib_a land at one runfiles path.
+runfiles_no_shadow_test(
+    name = "two_frameworks_runfiles_test",
+    target_under_test = ":two_framework_app",
+)
+
+# The net8.0 copy comes first in dependency order here. The app compiles against, loads and stages
+# the copy built for its own framework, like dotnet build.
+csharp_test(
+    name = "two_frameworks_net8_first_test",
+    srcs = ["TwoFrameworksApp.cs"],
+    deps = [
+        ":two_framework_lib",
+        ":lib_a",
+    ],
+)
+
+one_copy_test(
+    name = "two_frameworks_one_copy_test",
+    assembly = "lib_a",
+    target_under_test = ":two_frameworks_net8_first_test",
+)
+
+one_copy_test(
+    name = "two_frameworks_one_copy_lib_first_test",
+    assembly = "lib_a",
     target_under_test = ":two_framework_app",
 )
 
