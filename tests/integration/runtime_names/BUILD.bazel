@@ -1,0 +1,23 @@
+load("//csharp:defs.bzl", "csharp_test")
+
+package(default_visibility = ["//visibility:public"])
+
+# The runtime used to sit at <package>/dotnet, <package>/host and <package>/shared in the runfiles, so
+# a test with one of those names ran its own apphost as dotnet or lost the runtime under its name.
+[
+    csharp_test(
+        name = name,
+        srcs = ["NameTest.cs"],
+        target_type = "library",
+        deps = [
+            "@nuget//:MSTest.TestAdapter",
+            "@nuget//:MSTest.TestFramework",
+            "@nuget//:Microsoft.NET.Test.Sdk",
+        ],
+    )
+    for name in [
+        "dotnet",
+        "host",
+        "shared",
+    ]
+]

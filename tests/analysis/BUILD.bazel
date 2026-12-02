@@ -30,6 +30,7 @@ load(
     "package_analyzer_language_action_test",
     "proto_moved_test",
     "runfiles_no_shadow_test",
+    "runtime_outside_package_test",
     "runtimeconfig_action_test",
     "sdk_ca_analyzers_action_test",
     "sdk_ca_analyzers_package_action_test",
@@ -804,3 +805,16 @@ coverage_includes_action_test(
     name = "coverage_includes_action_test",
     target_under_test = ":coverage_includes_test",
 )
+
+# A library test reads the muxer from its own runtime directory, never from its package.
+[
+    runtime_outside_package_test(
+        name = "runtime_outside_package_%s_test" % name,
+        target_under_test = "//tests/integration/runtime_names:" + name,
+    )
+    for name in [
+        "dotnet",
+        "host",
+        "shared",
+    ]
+]
