@@ -121,7 +121,7 @@ jobs:
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
           flags="--spawn_strategy=linux-sandbox --experimental_use_hermetic_linux_sandbox --nouse_action_cache --disk_cache= --noremote_accept_cached --nocache_test_results"
           for d in /usr /lib /lib64 /bin /etc; do flags="$flags --sandbox_add_mount_pair=$d"; done
-          bazel test //tests/integration:mstest_sharded $flags
+          bazel test //tests/integration:mstest_sharded //tests/integration/runtime_names:all $flags
           cd examples && bazel test //... $flags
 
       - name: Check examples per-test results

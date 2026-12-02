@@ -845,3 +845,22 @@ def _runfiles_no_shadow_test_impl(ctx):
     return analysistest.end(env)
 
 runfiles_no_shadow_test = analysistest.make(_runfiles_no_shadow_test_impl)
+
+def _runtime_outside_package_test_impl(ctx):
+    env = analysistest.begin(ctx)
+
+    # The executable sits at <package>/<name>, so runtime files there collide with a target named
+    # dotnet, host or shared. They belong in <name>_/dotnet.
+    target = analysistest.target_under_test(env)
+    pkg = target.label.package + "/"
+    runfiles = target[DefaultInfo].default_runfiles
+    at_package = [
+        s.path
+        for s in runfiles.symlinks.to_list()
+        if s.path.startswith(pkg + "shared/") or s.path.startswith(pkg + "host/") or s.path in [pkg + "dotnet", pkg + "dotnet.exe"] or "hostfxr" in s.path
+    ]
+    asserts.equals(env, [], at_package, "Expected no runtime file in the package's runfiles")
+
+    return analysistest.end(env)
+
+runtime_outside_package_test = analysistest.make(_runtime_outside_package_test_impl)
