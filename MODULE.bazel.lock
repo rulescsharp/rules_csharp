@@ -190,7 +190,7 @@
   "moduleExtensions": {
     "//csharp:extensions.bzl%csharp": {
       "general": {
-        "bzlTransitiveDigest": "eIwsDKwVOJ3/kS+/NMjN+U1FeluttlCVYXzm4Ve1w+o=",
+        "bzlTransitiveDigest": "LplF9khOqebSob3NyWKzXWOITXVWGyzKgOz8xe4wYY8=",
         "usagesDigest": "G4599j+MFb/iiuqCqxZuGeV3sZIQkZ2KkifoBk2g3VU=",
         "recordedInputs": [
           "REPO_MAPPING:,bazel_skylib bazel_skylib+",
@@ -207,7 +207,7 @@
               "platform": "darwin_arm64",
               "rid": "osx-arm64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-osx-arm64.tar.gz"
+                "https://builds.dotnet.microsoft.com/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-osx-arm64.tar.gz"
               ]
             }
           },
@@ -221,7 +221,7 @@
               "platform": "darwin_x86_64",
               "rid": "osx-x64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-osx-x64.tar.gz"
+                "https://builds.dotnet.microsoft.com/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-osx-x64.tar.gz"
               ]
             }
           },
@@ -235,7 +235,7 @@
               "platform": "linux_arm64",
               "rid": "linux-arm64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-linux-arm64.tar.gz"
+                "https://builds.dotnet.microsoft.com/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-linux-arm64.tar.gz"
               ]
             }
           },
@@ -249,7 +249,7 @@
               "platform": "linux_x86_64",
               "rid": "linux-x64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-linux-x64.tar.gz"
+                "https://builds.dotnet.microsoft.com/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-linux-x64.tar.gz"
               ]
             }
           },
@@ -263,7 +263,7 @@
               "platform": "windows_arm64",
               "rid": "win-arm64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-win-arm64.zip"
+                "https://builds.dotnet.microsoft.com/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-win-arm64.zip"
               ]
             }
           },
@@ -277,7 +277,7 @@
               "platform": "windows_x86_64",
               "rid": "win-x64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-win-x64.zip"
+                "https://builds.dotnet.microsoft.com/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-win-x64.zip"
               ]
             }
           },
@@ -291,7 +291,7 @@
               "platform": "darwin_arm64",
               "rid": "osx-arm64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/9.0.321/dotnet-sdk-9.0.321-osx-arm64.tar.gz"
+                "https://builds.dotnet.microsoft.com/dotnet/Sdk/9.0.321/dotnet-sdk-9.0.321-osx-arm64.tar.gz"
               ]
             }
           },
@@ -305,7 +305,7 @@
               "platform": "darwin_x86_64",
               "rid": "osx-x64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/9.0.321/dotnet-sdk-9.0.321-osx-x64.tar.gz"
+                "https://builds.dotnet.microsoft.com/dotnet/Sdk/9.0.321/dotnet-sdk-9.0.321-osx-x64.tar.gz"
               ]
             }
           },
@@ -319,7 +319,7 @@
               "platform": "linux_arm64",
               "rid": "linux-arm64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/9.0.321/dotnet-sdk-9.0.321-linux-arm64.tar.gz"
+                "https://builds.dotnet.microsoft.com/dotnet/Sdk/9.0.321/dotnet-sdk-9.0.321-linux-arm64.tar.gz"
               ]
             }
           },
@@ -333,7 +333,7 @@
               "platform": "linux_x86_64",
               "rid": "linux-x64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/9.0.321/dotnet-sdk-9.0.321-linux-x64.tar.gz"
+                "https://builds.dotnet.microsoft.com/dotnet/Sdk/9.0.321/dotnet-sdk-9.0.321-linux-x64.tar.gz"
               ]
             }
           },
@@ -347,7 +347,7 @@
               "platform": "windows_arm64",
               "rid": "win-arm64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/9.0.321/dotnet-sdk-9.0.321-win-arm64.zip"
+                "https://builds.dotnet.microsoft.com/dotnet/Sdk/9.0.321/dotnet-sdk-9.0.321-win-arm64.zip"
               ]
             }
           },
@@ -361,7 +361,7 @@
               "platform": "windows_x86_64",
               "rid": "win-x64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/9.0.321/dotnet-sdk-9.0.321-win-x64.zip"
+                "https://builds.dotnet.microsoft.com/dotnet/Sdk/9.0.321/dotnet-sdk-9.0.321-win-x64.zip"
               ]
             }
           },
@@ -375,7 +375,7 @@
               "platform": "darwin_arm64",
               "rid": "osx-arm64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/10.0.115/dotnet-sdk-10.0.115-osx-arm64.tar.gz"
+                "https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.115/dotnet-sdk-10.0.115-osx-arm64.tar.gz"
               ]
             }
           },
@@ -389,7 +389,7 @@
               "platform": "darwin_x86_64",
               "rid": "osx-x64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/10.0.115/dotnet-sdk-10.0.115-osx-x64.tar.gz"
+                "https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.115/dotnet-sdk-10.0.115-osx-x64.tar.gz"
               ]
             }
           },
@@ -403,7 +403,7 @@
               "platform": "linux_arm64",
               "rid": "linux-arm64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/10.0.115/dotnet-sdk-10.0.115-linux-arm64.tar.gz"
+                "https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.115/dotnet-sdk-10.0.115-linux-arm64.tar.gz"
               ]
             }
           },
@@ -417,7 +417,7 @@
               "platform": "linux_x86_64",
               "rid": "linux-x64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/10.0.115/dotnet-sdk-10.0.115-linux-x64.tar.gz"
+                "https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.115/dotnet-sdk-10.0.115-linux-x64.tar.gz"
               ]
             }
           },
@@ -431,7 +431,7 @@
               "platform": "windows_arm64",
               "rid": "win-arm64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/10.0.115/dotnet-sdk-10.0.115-win-arm64.zip"
+                "https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.115/dotnet-sdk-10.0.115-win-arm64.zip"
               ]
             }
           },
@@ -445,7 +445,7 @@
               "platform": "windows_x86_64",
               "rid": "win-x64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/10.0.115/dotnet-sdk-10.0.115-win-x64.zip"
+                "https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.115/dotnet-sdk-10.0.115-win-x64.zip"
               ]
             }
           },
@@ -459,7 +459,7 @@
               "platform": "darwin_arm64",
               "rid": "osx-arm64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/11.0.100/dotnet-sdk-11.0.100-osx-arm64.tar.gz"
+                "https://builds.dotnet.microsoft.com/dotnet/Sdk/11.0.100/dotnet-sdk-11.0.100-osx-arm64.tar.gz"
               ]
             }
           },
@@ -473,7 +473,7 @@
               "platform": "darwin_x86_64",
               "rid": "osx-x64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/11.0.100/dotnet-sdk-11.0.100-osx-x64.tar.gz"
+                "https://builds.dotnet.microsoft.com/dotnet/Sdk/11.0.100/dotnet-sdk-11.0.100-osx-x64.tar.gz"
               ]
             }
           },
@@ -487,7 +487,7 @@
               "platform": "linux_arm64",
               "rid": "linux-arm64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/11.0.100/dotnet-sdk-11.0.100-linux-arm64.tar.gz"
+                "https://builds.dotnet.microsoft.com/dotnet/Sdk/11.0.100/dotnet-sdk-11.0.100-linux-arm64.tar.gz"
               ]
             }
           },
@@ -501,7 +501,7 @@
               "platform": "linux_x86_64",
               "rid": "linux-x64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/11.0.100/dotnet-sdk-11.0.100-linux-x64.tar.gz"
+                "https://builds.dotnet.microsoft.com/dotnet/Sdk/11.0.100/dotnet-sdk-11.0.100-linux-x64.tar.gz"
               ]
             }
           },
@@ -515,7 +515,7 @@
               "platform": "windows_arm64",
               "rid": "win-arm64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/11.0.100/dotnet-sdk-11.0.100-win-arm64.zip"
+                "https://builds.dotnet.microsoft.com/dotnet/Sdk/11.0.100/dotnet-sdk-11.0.100-win-arm64.zip"
               ]
             }
           },
@@ -529,7 +529,7 @@
               "platform": "windows_x86_64",
               "rid": "win-x64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/11.0.100/dotnet-sdk-11.0.100-win-x64.zip"
+                "https://builds.dotnet.microsoft.com/dotnet/Sdk/11.0.100/dotnet-sdk-11.0.100-win-x64.zip"
               ]
             }
           },
@@ -573,7 +573,7 @@
     },
     "//csharp:extensions.bzl%nuget": {
       "general": {
-        "bzlTransitiveDigest": "eIwsDKwVOJ3/kS+/NMjN+U1FeluttlCVYXzm4Ve1w+o=",
+        "bzlTransitiveDigest": "LplF9khOqebSob3NyWKzXWOITXVWGyzKgOz8xe4wYY8=",
         "usagesDigest": "Svl5qT7KevSERT8tzsjJixzTXzynzTcWstxWpAOVu24=",
         "recordedInputs": [
           "REPO_MAPPING:,bazel_skylib bazel_skylib+",

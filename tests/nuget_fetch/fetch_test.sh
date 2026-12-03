@@ -256,7 +256,7 @@ if (cd "$WORK/sdk missing" && bazel --output_base="$WORK/output base 7" query --
   echo "FAIL: the SDK fetched from a public source" >&2
   exit 1
 fi
-if grep -q "azureedge.net" "$WORK/sdk_missing.log"; then
+if grep -qE "builds\.dotnet\.microsoft\.com|azureedge\.net" "$WORK/sdk_missing.log"; then
   cat "$WORK/sdk_missing.log"
   echo "FAIL: the SDK fetch tried Microsoft's CDN" >&2
   exit 1
@@ -275,7 +275,7 @@ if (cd "$WORK/sdk two tags" && bazel --output_base="$WORK/output base 11" query 
   echo "FAIL: a later toolchain tag turned public sources back on" >&2
   exit 1
 fi
-if grep -q "azureedge.net" "$WORK/sdk_two_tags.log"; then
+if grep -qE "builds\.dotnet\.microsoft\.com|azureedge\.net" "$WORK/sdk_two_tags.log"; then
   cat "$WORK/sdk_two_tags.log"
   echo "FAIL: the SDK fetch tried Microsoft's CDN" >&2
   exit 1

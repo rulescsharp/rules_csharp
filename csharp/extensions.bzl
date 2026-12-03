@@ -1,7 +1,7 @@
 """Module extensions for rules_csharp."""
 
 load("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
-load("//csharp:toolchains.bzl", "DOTNET_ARTIFACTS", "PLATFORMS", "csharp_toolchains_hub", "merge_dotnet_versions", "sdk_exec")
+load("//csharp:toolchains.bzl", "DOTNET_ARTIFACTS", "PLATFORMS", "csharp_toolchains_hub", "merge_dotnet_versions", "sdk_archive_urls", "sdk_exec")
 load("//csharp/private:nuget_repo.bzl", "nuget_hub_repo", "nuget_package_repo", "package_auth", "package_urls")
 load("//csharp/private:nupkg.bzl", "base64_to_hex", "hex_to_sri", "sha512_files", "strip_signature")
 
@@ -130,17 +130,7 @@ def _csharp_impl(module_ctx):
             ext = p_info["archive_ext"]
             archive = "dotnet-sdk-{}-{}.{}".format(version, rid, ext)
 
-            candidate_urls = []
-            for base in mirrors:
-                for tmpl in url_templates:
-                    candidate_urls.append(tmpl.format(
-                        archive = archive,
-                        mirror = base,
-                        rid = rid,
-                        version = version,
-                    ))
-            if use_public_sources:
-                candidate_urls.append("https://dotnetcli.azureedge.net/dotnet/Sdk/{}/{}".format(version, archive))
+            candidate_urls = sdk_archive_urls(version, rid, ext, mirrors, url_templates, use_public_sources)
 
             if archive in sdk_checksums:
                 integrity = hex_to_sri(sdk_checksums[archive])

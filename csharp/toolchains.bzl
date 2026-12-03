@@ -7,6 +7,33 @@ load(
     "use_netrc",
 )
 
+# Where Microsoft publishes the SDK archives, as `{base}/Sdk/{version}/{archive}`.
+DEFAULT_SDK_BASE = "https://builds.dotnet.microsoft.com/dotnet"
+
+def sdk_archive_urls(version, rid, archive_ext, mirrors = [], url_templates = [], use_public_sources = True):
+    """Returns the URLs to try for an SDK archive, mirrors first.
+
+    Args:
+      version: The SDK version, such as `10.0.100`.
+      rid: The runtime identifier of the archive, such as `linux-x64`.
+      archive_ext: `tar.gz` or `zip`.
+      mirrors: Mirror base URLs, without a trailing slash.
+      url_templates: Templates with `{mirror}`, `{version}`, `{archive}` and `{rid}`, expanded for each mirror.
+      use_public_sources: Whether to end with Microsoft's download host.
+
+    Returns:
+      The list of candidate URLs.
+    """
+    archive = "dotnet-sdk-{}-{}.{}".format(version, rid, archive_ext)
+    urls = [
+        tmpl.format(archive = archive, mirror = base, rid = rid, version = version)
+        for base in mirrors
+        for tmpl in url_templates
+    ]
+    if use_public_sources:
+        urls.append("{}/Sdk/{}/{}".format(DEFAULT_SDK_BASE, version, archive))
+    return urls
+
 # SRI integrity of each built-in SDK archive, by version and runtime identifier.
 DOTNET_ARTIFACTS = {
     "8.0.403": {
@@ -159,7 +186,7 @@ def _sdk_exec_impl(repository_ctx):
 
     urls = list(repository_ctx.attr.urls)
     if not urls:
-        urls = ["https://dotnetcli.azureedge.net/dotnet/Sdk/{}/{}".format(version, archive)]
+        urls = sdk_archive_urls(version, rid, ext)
 
     auth = _resolve_netrc_auth(repository_ctx, urls)
     type_ext = "zip" if ext == "zip" else "tar.gz"

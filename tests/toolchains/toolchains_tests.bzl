@@ -1,7 +1,7 @@
-"""Unit tests for the SDK version merge of the csharp extension."""
+"""Unit tests for the SDK version merge and SDK download URLs of the csharp extension."""
 
 load("@bazel_skylib//lib:unittest.bzl", "asserts", "unittest")
-load("//csharp:toolchains.bzl", "merge_dotnet_versions")
+load("//csharp:toolchains.bzl", "DEFAULT_SDK_BASE", "merge_dotnet_versions", "sdk_archive_urls")
 
 _DEFAULTS = ["8.0.403", "9.0.200", "10.0.100"]
 
@@ -29,10 +29,67 @@ def _newest_dependency_version_wins_impl(ctx):
 
 newest_dependency_version_wins_test = unittest.make(_newest_dependency_version_wins_impl)
 
+def _default_sdk_url_impl(ctx):
+    env = unittest.begin(ctx)
+    asserts.equals(env, "https://builds.dotnet.microsoft.com/dotnet", DEFAULT_SDK_BASE)
+    asserts.equals(
+        env,
+        ["https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.115/dotnet-sdk-10.0.115-linux-x64.tar.gz"],
+        sdk_archive_urls("10.0.115", "linux-x64", "tar.gz"),
+    )
+    asserts.equals(
+        env,
+        ["https://builds.dotnet.microsoft.com/dotnet/Sdk/9.0.321/dotnet-sdk-9.0.321-win-arm64.zip"],
+        sdk_archive_urls("9.0.321", "win-arm64", "zip"),
+    )
+    return unittest.end(env)
+
+default_sdk_url_test = unittest.make(_default_sdk_url_impl)
+
+def _mirror_url_comes_first_impl(ctx):
+    env = unittest.begin(ctx)
+    templates = ["{mirror}/dotnet/Sdk/{version}/{archive}", "{mirror}/sdk/{rid}/{archive}"]
+    asserts.equals(
+        env,
+        [
+            "https://a.example/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-osx-arm64.tar.gz",
+            "https://a.example/sdk/osx-arm64/dotnet-sdk-8.0.428-osx-arm64.tar.gz",
+            "https://b.example/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-osx-arm64.tar.gz",
+            "https://b.example/sdk/osx-arm64/dotnet-sdk-8.0.428-osx-arm64.tar.gz",
+            "https://builds.dotnet.microsoft.com/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-osx-arm64.tar.gz",
+        ],
+        sdk_archive_urls("8.0.428", "osx-arm64", "tar.gz", ["https://a.example", "https://b.example"], templates),
+    )
+    return unittest.end(env)
+
+mirror_url_comes_first_test = unittest.make(_mirror_url_comes_first_impl)
+
+def _mirror_only_without_public_sources_impl(ctx):
+    env = unittest.begin(ctx)
+    asserts.equals(
+        env,
+        ["https://a.example/dotnet/Sdk/10.0.115/dotnet-sdk-10.0.115-linux-arm64.tar.gz"],
+        sdk_archive_urls(
+            "10.0.115",
+            "linux-arm64",
+            "tar.gz",
+            ["https://a.example"],
+            ["{mirror}/dotnet/Sdk/{version}/{archive}"],
+            use_public_sources = False,
+        ),
+    )
+    asserts.equals(env, [], sdk_archive_urls("10.0.115", "linux-arm64", "tar.gz", use_public_sources = False))
+    return unittest.end(env)
+
+mirror_only_without_public_sources_test = unittest.make(_mirror_only_without_public_sources_impl)
+
 def toolchains_test_suite(name):
     unittest.suite(
         name,
         dependency_keeps_root_sdks_test,
         dependency_adds_missing_framework_test,
         newest_dependency_version_wins_test,
+        default_sdk_url_test,
+        mirror_url_comes_first_test,
+        mirror_only_without_public_sources_test,
     )
