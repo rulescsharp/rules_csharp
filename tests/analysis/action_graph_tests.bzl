@@ -122,7 +122,7 @@ def _cross_windows_action_test_impl(ctx):
     up = ctx.workspace_name + "/" + "../" * (len(exe.path.split("/")) + 1)
     asserts.true(
         env,
-        dotnet_root.startswith(up + "external/") and "dotnet_sdk_" in dotnet_root and "windows" in dotnet_root,
+        dotnet_root.startswith(up + "external/") and "dotnet_exec_" in dotnet_root and "windows" in dotnet_root,
         "Expected DOTNET_ROOT to go from the run directory up to the Windows SDK, got: %s" % dotnet_root,
     )
 
@@ -189,9 +189,9 @@ cross_linux_action_test = analysistest.make(
 )
 
 def _sdk_repo(f):
-    # The extension names SDK repos dotnet_sdk_<version>_<platform>; the canonical name adds a prefix.
+    # The extension names SDK repos dotnet_exec_<version>_<platform>; the canonical name adds a prefix.
     repo = f.owner.repo_name if f.owner else ""
-    i = repo.find("dotnet_sdk_")
+    i = repo.find("dotnet_exec_")
     return repo[i:] if i >= 0 else None
 
 def _compile_reads_exec_sdk_only_test_impl(ctx):

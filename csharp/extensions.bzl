@@ -82,6 +82,40 @@ False, other tags can't turn it back on.""",
     },
 )
 
+_SDK_TARGETS = [
+    "aspnetcore_ref_pack",
+    "aspnetcore_ref_pack_analyzers",
+    "csc_dll",
+    "csc_worker",
+    "csc_worker_files",
+    "dotnet_muxer",
+    "dotnet_runtime_files",
+    "host_pack",
+    "net_analyzers",
+    "ref_pack",
+    "ref_pack_analyzers",
+    "runtime_pack",
+    "sdk_files",
+    "vstest_dll",
+    "vstest_files",
+]
+
+def _sdk_alias_impl(repository_ctx):
+    names = [repository_ctx.attr.dotnet_bin] + _SDK_TARGETS
+    repository_ctx.file("BUILD.bazel", "".join([
+        'alias(name = "{0}", actual = "@{1}//:{0}", visibility = ["//visibility:public"])\n'.format(n, repository_ctx.attr.exec_repo)
+        for n in names
+    ]))
+
+# dotnet_sdk_<version>_<platform> was the SDK repository's name before the exec tools got dotnet_exec_*.
+_sdk_alias = repository_rule(
+    implementation = _sdk_alias_impl,
+    attrs = {
+        "dotnet_bin": attr.string(mandatory = True),
+        "exec_repo": attr.string(mandatory = True),
+    },
+)
+
 def _csharp_impl(module_ctx):
     root_versions = ["8.0.428", "9.0.321", "10.0.115"]
     dep_versions = []
@@ -137,9 +171,9 @@ def _csharp_impl(module_ctx):
             else:
                 integrity = DOTNET_ARTIFACTS.get(version, {}).get(rid, "")
 
-            sdk_name = "dotnet_sdk_{}_{}".format(v_slug, p_name)
+            exec_name = "dotnet_exec_{}_{}".format(v_slug, p_name)
             sdk_exec(
-                name = sdk_name,
+                name = exec_name,
                 archive_ext = ext,
                 auth_patterns = auth_patterns,
                 dotnet_version = version,
@@ -148,6 +182,11 @@ def _csharp_impl(module_ctx):
                 platform = p_name,
                 rid = rid,
                 urls = candidate_urls,
+            )
+            _sdk_alias(
+                name = "dotnet_sdk_{}_{}".format(v_slug, p_name),
+                dotnet_bin = "dotnet.exe" if "win" in rid else "dotnet",
+                exec_repo = exec_name,
             )
 
     coverlet_urls = [base + "/" + _COVERLET for base in mirrors]

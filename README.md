@@ -18,7 +18,9 @@ use_repo(csharp, "dotnet_toolchains")
 register_toolchains("@dotnet_toolchains//:all")
 ```
 
-The extension downloads a hermetic .NET SDK, so nothing needs to be installed on the machine.
+The extension downloads a hermetic .NET SDK, so nothing needs to be installed on the machine. Each SDK is the
+repository `dotnet_exec_<version>_<platform>`, such as `dotnet_exec_10_0_115_linux_x86_64`. The older
+`dotnet_sdk_<version>_<platform>` names still work and point to the same repositories.
 
 ## Example
 

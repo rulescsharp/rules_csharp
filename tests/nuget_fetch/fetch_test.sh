@@ -235,7 +235,7 @@ csharp.toolchain(
     sdk_checksums = {"$SDK_ARCHIVE": "$SDK_SHA512"},
     use_public_sources = False,
 )
-use_repo(csharp, "csharp_coverlet", "dotnet_sdk_8_0_404_linux_x86_64")
+use_repo(csharp, "csharp_coverlet", "dotnet_exec_8_0_404_linux_x86_64")
 MODULE
   touch "$dir/BUILD.bazel"
 }
@@ -251,7 +251,7 @@ EMPTY_MIRROR="$WORK/empty mirror"
 mkdir -p "$EMPTY_MIRROR"
 write_sdk_module "$WORK/sdk missing" "$(file_url "$EMPTY_MIRROR")"
 OUTPUT_BASES+=("$WORK/output base 7")
-if (cd "$WORK/sdk missing" && bazel --output_base="$WORK/output base 7" query --repository_cache="$WORK/sdk repo cache" @dotnet_sdk_8_0_404_linux_x86_64//:all) >"$WORK/sdk_missing.log" 2>&1; then
+if (cd "$WORK/sdk missing" && bazel --output_base="$WORK/output base 7" query --repository_cache="$WORK/sdk repo cache" @dotnet_exec_8_0_404_linux_x86_64//:all) >"$WORK/sdk_missing.log" 2>&1; then
   cat "$WORK/sdk_missing.log"
   echo "FAIL: the SDK fetched from a public source" >&2
   exit 1
@@ -270,7 +270,7 @@ csharp.toolchain(
 )
 MODULE
 OUTPUT_BASES+=("$WORK/output base 11")
-if (cd "$WORK/sdk two tags" && bazel --output_base="$WORK/output base 11" query --repository_cache="$WORK/sdk repo cache" @dotnet_sdk_8_0_404_linux_x86_64//:all) >"$WORK/sdk_two_tags.log" 2>&1; then
+if (cd "$WORK/sdk two tags" && bazel --output_base="$WORK/output base 11" query --repository_cache="$WORK/sdk repo cache" @dotnet_exec_8_0_404_linux_x86_64//:all) >"$WORK/sdk_two_tags.log" 2>&1; then
   cat "$WORK/sdk_two_tags.log"
   echo "FAIL: a later toolchain tag turned public sources back on" >&2
   exit 1
@@ -290,7 +290,7 @@ curl -fsSL -o "$SDK_MIRROR/$COVERLET" \
 write_sdk_module "$WORK/sdk" "$(file_url "$SDK_MIRROR")"
 OUTPUT_BASES+=("$WORK/output base 8")
 (cd "$WORK/sdk" && bazel --output_base="$WORK/output base 8" query \
-  --repository_cache="$WORK/sdk repo cache" "@dotnet_sdk_8_0_404_linux_x86_64//:all + @csharp_coverlet//:files")
+  --repository_cache="$WORK/sdk repo cache" "@dotnet_exec_8_0_404_linux_x86_64//:all + @csharp_coverlet//:files")
 
 echo "--- nuget_config with <clear /> and another feed's index.json"
 V3_FEED="$WORK/v3 feed"

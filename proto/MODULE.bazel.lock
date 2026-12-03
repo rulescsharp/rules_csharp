@@ -212,14 +212,14 @@
     },
     "@@rules_csharp+//csharp:extensions.bzl%csharp": {
       "general": {
-        "bzlTransitiveDigest": "LplF9khOqebSob3NyWKzXWOITXVWGyzKgOz8xe4wYY8=",
+        "bzlTransitiveDigest": "eXfpeLSIll9o11P+wZ3yWNdSdX7utl7eJ/2g5swFDJk=",
         "usagesDigest": "XyoWHefLjk817Egbf3OorjKrjbwfXzWgn05KZWpw2zE=",
         "recordedInputs": [
           "REPO_MAPPING:rules_csharp+,bazel_skylib bazel_skylib+",
           "REPO_MAPPING:rules_csharp+,bazel_tools bazel_tools"
         ],
         "generatedRepoSpecs": {
-          "dotnet_sdk_8_0_428_darwin_arm64": {
+          "dotnet_exec_8_0_428_darwin_arm64": {
             "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "tar.gz",
@@ -233,7 +233,14 @@
               ]
             }
           },
-          "dotnet_sdk_8_0_428_darwin_x86_64": {
+          "dotnet_sdk_8_0_428_darwin_arm64": {
+            "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
+            "attributes": {
+              "dotnet_bin": "dotnet",
+              "exec_repo": "dotnet_exec_8_0_428_darwin_arm64"
+            }
+          },
+          "dotnet_exec_8_0_428_darwin_x86_64": {
             "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "tar.gz",
@@ -247,7 +254,14 @@
               ]
             }
           },
-          "dotnet_sdk_8_0_428_linux_arm64": {
+          "dotnet_sdk_8_0_428_darwin_x86_64": {
+            "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
+            "attributes": {
+              "dotnet_bin": "dotnet",
+              "exec_repo": "dotnet_exec_8_0_428_darwin_x86_64"
+            }
+          },
+          "dotnet_exec_8_0_428_linux_arm64": {
             "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "tar.gz",
@@ -261,7 +275,14 @@
               ]
             }
           },
-          "dotnet_sdk_8_0_428_linux_x86_64": {
+          "dotnet_sdk_8_0_428_linux_arm64": {
+            "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
+            "attributes": {
+              "dotnet_bin": "dotnet",
+              "exec_repo": "dotnet_exec_8_0_428_linux_arm64"
+            }
+          },
+          "dotnet_exec_8_0_428_linux_x86_64": {
             "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "tar.gz",
@@ -275,7 +296,14 @@
               ]
             }
           },
-          "dotnet_sdk_8_0_428_windows_arm64": {
+          "dotnet_sdk_8_0_428_linux_x86_64": {
+            "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
+            "attributes": {
+              "dotnet_bin": "dotnet",
+              "exec_repo": "dotnet_exec_8_0_428_linux_x86_64"
+            }
+          },
+          "dotnet_exec_8_0_428_windows_arm64": {
             "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "zip",
@@ -289,7 +317,14 @@
               ]
             }
           },
-          "dotnet_sdk_8_0_428_windows_x86_64": {
+          "dotnet_sdk_8_0_428_windows_arm64": {
+            "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
+            "attributes": {
+              "dotnet_bin": "dotnet.exe",
+              "exec_repo": "dotnet_exec_8_0_428_windows_arm64"
+            }
+          },
+          "dotnet_exec_8_0_428_windows_x86_64": {
             "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "zip",
@@ -303,7 +338,14 @@
               ]
             }
           },
-          "dotnet_sdk_9_0_321_darwin_arm64": {
+          "dotnet_sdk_8_0_428_windows_x86_64": {
+            "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
+            "attributes": {
+              "dotnet_bin": "dotnet.exe",
+              "exec_repo": "dotnet_exec_8_0_428_windows_x86_64"
+            }
+          },
+          "dotnet_exec_9_0_321_darwin_arm64": {
             "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "tar.gz",
@@ -317,7 +359,14 @@
               ]
             }
           },
-          "dotnet_sdk_9_0_321_darwin_x86_64": {
+          "dotnet_sdk_9_0_321_darwin_arm64": {
+            "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
+            "attributes": {
+              "dotnet_bin": "dotnet",
+              "exec_repo": "dotnet_exec_9_0_321_darwin_arm64"
+            }
+          },
+          "dotnet_exec_9_0_321_darwin_x86_64": {
             "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "tar.gz",
@@ -331,7 +380,14 @@
               ]
             }
           },
-          "dotnet_sdk_9_0_321_linux_arm64": {
+          "dotnet_sdk_9_0_321_darwin_x86_64": {
+            "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
+            "attributes": {
+              "dotnet_bin": "dotnet",
+              "exec_repo": "dotnet_exec_9_0_321_darwin_x86_64"
+            }
+          },
+          "dotnet_exec_9_0_321_linux_arm64": {
             "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "tar.gz",
@@ -345,7 +401,14 @@
               ]
             }
           },
-          "dotnet_sdk_9_0_321_linux_x86_64": {
+          "dotnet_sdk_9_0_321_linux_arm64": {
+            "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
+            "attributes": {
+              "dotnet_bin": "dotnet",
+              "exec_repo": "dotnet_exec_9_0_321_linux_arm64"
+            }
+          },
+          "dotnet_exec_9_0_321_linux_x86_64": {
             "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "tar.gz",
@@ -359,7 +422,14 @@
               ]
             }
           },
-          "dotnet_sdk_9_0_321_windows_arm64": {
+          "dotnet_sdk_9_0_321_linux_x86_64": {
+            "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
+            "attributes": {
+              "dotnet_bin": "dotnet",
+              "exec_repo": "dotnet_exec_9_0_321_linux_x86_64"
+            }
+          },
+          "dotnet_exec_9_0_321_windows_arm64": {
             "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "zip",
@@ -373,7 +443,14 @@
               ]
             }
           },
-          "dotnet_sdk_9_0_321_windows_x86_64": {
+          "dotnet_sdk_9_0_321_windows_arm64": {
+            "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
+            "attributes": {
+              "dotnet_bin": "dotnet.exe",
+              "exec_repo": "dotnet_exec_9_0_321_windows_arm64"
+            }
+          },
+          "dotnet_exec_9_0_321_windows_x86_64": {
             "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "zip",
@@ -387,7 +464,14 @@
               ]
             }
           },
-          "dotnet_sdk_10_0_115_darwin_arm64": {
+          "dotnet_sdk_9_0_321_windows_x86_64": {
+            "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
+            "attributes": {
+              "dotnet_bin": "dotnet.exe",
+              "exec_repo": "dotnet_exec_9_0_321_windows_x86_64"
+            }
+          },
+          "dotnet_exec_10_0_115_darwin_arm64": {
             "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "tar.gz",
@@ -401,7 +485,14 @@
               ]
             }
           },
-          "dotnet_sdk_10_0_115_darwin_x86_64": {
+          "dotnet_sdk_10_0_115_darwin_arm64": {
+            "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
+            "attributes": {
+              "dotnet_bin": "dotnet",
+              "exec_repo": "dotnet_exec_10_0_115_darwin_arm64"
+            }
+          },
+          "dotnet_exec_10_0_115_darwin_x86_64": {
             "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "tar.gz",
@@ -415,7 +506,14 @@
               ]
             }
           },
-          "dotnet_sdk_10_0_115_linux_arm64": {
+          "dotnet_sdk_10_0_115_darwin_x86_64": {
+            "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
+            "attributes": {
+              "dotnet_bin": "dotnet",
+              "exec_repo": "dotnet_exec_10_0_115_darwin_x86_64"
+            }
+          },
+          "dotnet_exec_10_0_115_linux_arm64": {
             "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "tar.gz",
@@ -429,7 +527,14 @@
               ]
             }
           },
-          "dotnet_sdk_10_0_115_linux_x86_64": {
+          "dotnet_sdk_10_0_115_linux_arm64": {
+            "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
+            "attributes": {
+              "dotnet_bin": "dotnet",
+              "exec_repo": "dotnet_exec_10_0_115_linux_arm64"
+            }
+          },
+          "dotnet_exec_10_0_115_linux_x86_64": {
             "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "tar.gz",
@@ -443,7 +548,14 @@
               ]
             }
           },
-          "dotnet_sdk_10_0_115_windows_arm64": {
+          "dotnet_sdk_10_0_115_linux_x86_64": {
+            "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
+            "attributes": {
+              "dotnet_bin": "dotnet",
+              "exec_repo": "dotnet_exec_10_0_115_linux_x86_64"
+            }
+          },
+          "dotnet_exec_10_0_115_windows_arm64": {
             "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "zip",
@@ -457,7 +569,14 @@
               ]
             }
           },
-          "dotnet_sdk_10_0_115_windows_x86_64": {
+          "dotnet_sdk_10_0_115_windows_arm64": {
+            "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
+            "attributes": {
+              "dotnet_bin": "dotnet.exe",
+              "exec_repo": "dotnet_exec_10_0_115_windows_arm64"
+            }
+          },
+          "dotnet_exec_10_0_115_windows_x86_64": {
             "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "zip",
@@ -469,6 +588,13 @@
               "urls": [
                 "https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.115/dotnet-sdk-10.0.115-win-x64.zip"
               ]
+            }
+          },
+          "dotnet_sdk_10_0_115_windows_x86_64": {
+            "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
+            "attributes": {
+              "dotnet_bin": "dotnet.exe",
+              "exec_repo": "dotnet_exec_10_0_115_windows_x86_64"
             }
           },
           "csharp_coverlet": {
@@ -509,7 +635,7 @@
     },
     "@@rules_csharp+//csharp:extensions.bzl%nuget": {
       "general": {
-        "bzlTransitiveDigest": "LplF9khOqebSob3NyWKzXWOITXVWGyzKgOz8xe4wYY8=",
+        "bzlTransitiveDigest": "eXfpeLSIll9o11P+wZ3yWNdSdX7utl7eJ/2g5swFDJk=",
         "usagesDigest": "psEk0bZi+vLZLnGdksNnTRwh5BLQ4zh2dV3FzPizzUk=",
         "recordedInputs": [
           "REPO_MAPPING:rules_csharp+,bazel_skylib bazel_skylib+",

@@ -306,6 +306,7 @@ filegroup(
     ], allow_empty = True),
 )
 
+# The packs below serve this SDK's platform as a target until they get repositories of their own.
 filegroup(
     name = "ref_pack",
     srcs = glob(["packs/Microsoft.NETCore.App.Ref/*/ref/*/*.dll"]),
@@ -367,7 +368,7 @@ filegroup(
     repository_ctx.file("BUILD.bazel", build_content)
 
 sdk_exec = repository_rule(
-    doc = "Downloads and extracts a .NET SDK, which provides both the build tools and the packs for its platform.",
+    doc = "Downloads and extracts a .NET SDK, the dotnet_exec_<version>_<platform> repository with the build tools that run on its platform.",
     implementation = _sdk_exec_impl,
     attrs = {
         "archive_ext": attr.string(
@@ -442,23 +443,23 @@ def _csharp_toolchains_hub_impl(repository_ctx):
 
                 lines.append("""csharp_toolchain(
     name = "{impl_name}",
-    dotnet_muxer = "@dotnet_sdk_{v_slug}_{exec_p}//:dotnet_muxer",
-    csc_dll = "@dotnet_sdk_{v_slug}_{exec_p}//:csc_dll",
-    csc_worker = "@dotnet_sdk_{v_slug}_{exec_p}//:csc_worker",
-    csc_worker_files = ["@dotnet_sdk_{v_slug}_{exec_p}//:csc_worker_files"],
-    dotnet_runtime_files = ["@dotnet_sdk_{v_slug}_{exec_p}//:dotnet_runtime_files"],
-    ref_pack = ["@dotnet_sdk_{v_slug}_{target_p}//:ref_pack"],
-    ref_pack_analyzers = ["@dotnet_sdk_{v_slug}_{target_p}//:ref_pack_analyzers"],
-    aspnetcore_ref_pack = ["@dotnet_sdk_{v_slug}_{target_p}//:aspnetcore_ref_pack"],
-    aspnetcore_ref_pack_analyzers = ["@dotnet_sdk_{v_slug}_{target_p}//:aspnetcore_ref_pack_analyzers"],
-    host_pack = "@dotnet_sdk_{newest_slug}_{target_p}//:host_pack",
-    runtime_pack = ["@dotnet_sdk_{v_slug}_{target_p}//:runtime_pack"],
+    dotnet_muxer = "@dotnet_exec_{v_slug}_{exec_p}//:dotnet_muxer",
+    csc_dll = "@dotnet_exec_{v_slug}_{exec_p}//:csc_dll",
+    csc_worker = "@dotnet_exec_{v_slug}_{exec_p}//:csc_worker",
+    csc_worker_files = ["@dotnet_exec_{v_slug}_{exec_p}//:csc_worker_files"],
+    dotnet_runtime_files = ["@dotnet_exec_{v_slug}_{exec_p}//:dotnet_runtime_files"],
+    ref_pack = ["@dotnet_exec_{v_slug}_{target_p}//:ref_pack"],
+    ref_pack_analyzers = ["@dotnet_exec_{v_slug}_{target_p}//:ref_pack_analyzers"],
+    aspnetcore_ref_pack = ["@dotnet_exec_{v_slug}_{target_p}//:aspnetcore_ref_pack"],
+    aspnetcore_ref_pack_analyzers = ["@dotnet_exec_{v_slug}_{target_p}//:aspnetcore_ref_pack_analyzers"],
+    host_pack = "@dotnet_exec_{newest_slug}_{target_p}//:host_pack",
+    runtime_pack = ["@dotnet_exec_{v_slug}_{target_p}//:runtime_pack"],
     target_framework = "{tfm}",
     target_rid = "{target_rid}",
     host_rid = "{host_rid}",
-    net_analyzers = ["@dotnet_sdk_{v_slug}_{exec_p}//:net_analyzers"],
-    vstest_dll = "@dotnet_sdk_{v_slug}_{exec_p}//:vstest_dll",
-    vstest_files = ["@dotnet_sdk_{v_slug}_{exec_p}//:vstest_files"],
+    net_analyzers = ["@dotnet_exec_{v_slug}_{exec_p}//:net_analyzers"],
+    vstest_dll = "@dotnet_exec_{v_slug}_{exec_p}//:vstest_dll",
+    vstest_files = ["@dotnet_exec_{v_slug}_{exec_p}//:vstest_files"],
 )
 """.format(
                     exec_p = exec_p,
