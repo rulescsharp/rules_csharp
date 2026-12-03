@@ -188,6 +188,45 @@ cross_linux_action_test = analysistest.make(
     },
 )
 
+def _sdk_repo(f):
+    # The extension names SDK repos dotnet_sdk_<version>_<platform>; the canonical name adds a prefix.
+    repo = f.owner.repo_name if f.owner else ""
+    i = repo.find("dotnet_sdk_")
+    return repo[i:] if i >= 0 else None
+
+def _compile_reads_exec_sdk_only_test_impl(ctx):
+    env = analysistest.begin(ctx)
+
+    compile_actions = [a for a in analysistest.target_actions(env) if a.mnemonic == "CSharpCompile"]
+    asserts.equals(env, 1, len(compile_actions))
+    inputs = compile_actions[0].inputs.to_list()
+    csc = [f for f in inputs if f.basename == "csc.dll"]
+    asserts.equals(env, 1, len(csc), "Expected one csc.dll in compile inputs")
+    exec_repo = _sdk_repo(csc[0])
+
+    # The compiler and the reference assemblies don't depend on the target RID, so a cross build
+    # shouldn't read, and so shouldn't fetch, the target platform's SDK.
+    other = {}
+    for f in inputs:
+        repo = _sdk_repo(f)
+        if repo and repo != exec_repo:
+            other.setdefault(repo, []).append(f.short_path)
+    asserts.equals(
+        env,
+        {},
+        {repo: "%d files, such as %s" % (len(paths), paths[0]) for repo, paths in other.items()},
+        "Expected compile inputs only from the exec SDK %s" % exec_repo,
+    )
+
+    return analysistest.end(env)
+
+compile_reads_exec_sdk_only_test = analysistest.make(
+    _compile_reads_exec_sdk_only_test_impl,
+    config_settings = {
+        "//command_line_option:platforms": str(Label("//csharp/constraints:linux_arm64_platform")),
+    },
+)
+
 def _csc_worker_action_test_impl(ctx):
     env = analysistest.begin(ctx)
 
