@@ -358,3 +358,13 @@ csharp_test(
         "@runfiles_lib//:lib",
     ],
 )
+
+# Tests from another repository run from that repository's runfiles directory.
+test_suite(
+    name = "external_repo_tests",
+    tests = [
+        "@external_tests//:exe_test",
+        "@external_tests//:nested/exe_test",
+        "@external_tests//sub:library_test",
+    ],
+)

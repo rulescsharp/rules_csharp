@@ -21,3 +21,15 @@ package(default_visibility = ["//visibility:public"])
         "shared",
     ]
 ]
+
+# A test whose name has a slash has its runner below the package, while its app sits in the package.
+csharp_test(
+    name = "nested/name",
+    srcs = ["NameTest.cs"],
+    target_type = "library",
+    deps = [
+        "@nuget//:MSTest.TestAdapter",
+        "@nuget//:MSTest.TestFramework",
+        "@nuget//:Microsoft.NET.Test.Sdk",
+    ],
+)

@@ -1,0 +1,14 @@
+load("@rules_csharp//csharp:defs.bzl", "csharp_test")
+
+package(default_visibility = ["@@//tests/integration:__pkg__"])
+
+csharp_test(
+    name = "library_test",
+    srcs = ["LibraryTest.cs"],
+    target_type = "library",
+    deps = [
+        "@nuget//:MSTest.TestAdapter",
+        "@nuget//:MSTest.TestFramework",
+        "@nuget//:Microsoft.NET.Test.Sdk",
+    ],
+)

@@ -816,7 +816,7 @@ def _one_copy_test_impl(ctx):
     target = analysistest.target_under_test(env)
     path = target.label.package + "/" + name + ".dll"
     runfiles = target[DefaultInfo].default_runfiles
-    linked = [s.target_file.dirname for s in runfiles.symlinks.to_list() if s.path == path]
+    linked = [s.target_file.dirname for s in runfiles.root_symlinks.to_list() if s.path == "_main/" + path]
     runfiles_dlls = linked or [f.dirname for f in runfiles.files.to_list() if f.short_path == path]
     asserts.equals(env, refs[:1], app_dlls, "Expected app dir %s.dll from the compiled reference's directory" % name)
     asserts.equals(env, refs[:1], runfiles_dlls, "Expected runfiles %s from the compiled reference's directory" % path)
@@ -839,8 +839,12 @@ def _runfiles_no_shadow_test_impl(ctx):
         files.setdefault(f.short_path, []).append(f)
     clashes = ["%s: %s" % (p, [f.path for f in fs]) for p, fs in files.items() if len(fs) > 1]
     asserts.equals(env, [], clashes, "Expected one file per runfiles path")
-    shadowed = ["%s -> %s" % (s.path, s.target_file.path) for s in runfiles.symlinks.to_list() if s.path in files and files[s.path][0] != s.target_file]
-    asserts.equals(env, [], shadowed, "Expected no runfiles symlink over another file at the same path")
+    shadowed = [
+        "%s -> %s" % (s.path, s.target_file.path)
+        for s in runfiles.root_symlinks.to_list()
+        if s.path.removeprefix("_main/") in files and files[s.path.removeprefix("_main/")][0] != s.target_file
+    ]
+    asserts.equals(env, [], shadowed, "Expected no runfiles root symlink over another file at the same path")
 
     return analysistest.end(env)
 
@@ -852,11 +856,11 @@ def _runtime_outside_package_test_impl(ctx):
     # The executable sits at <package>/<name>, so runtime files there collide with a target named
     # dotnet, host or shared. They belong in <name>_/dotnet.
     target = analysistest.target_under_test(env)
-    pkg = target.label.package + "/"
+    pkg = "_main/" + target.label.package + "/"
     runfiles = target[DefaultInfo].default_runfiles
     at_package = [
         s.path
-        for s in runfiles.symlinks.to_list()
+        for s in runfiles.root_symlinks.to_list()
         if s.path.startswith(pkg + "shared/") or s.path.startswith(pkg + "host/") or s.path in [pkg + "dotnet", pkg + "dotnet.exe"] or "hostfxr" in s.path
     ]
     asserts.equals(env, [], at_package, "Expected no runtime file in the package's runfiles")

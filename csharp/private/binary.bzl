@@ -189,6 +189,8 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
     # 3. Stamp target platform's native apphost template binary
     is_windows = "win" in toolchain.target_rid
     exe_file = ctx.actions.declare_file(ctx.label.name + (".exe" if is_windows else ""))
+    # The apphost and the runner sit next to the app directory, which a name with a slash already includes.
+    local_app_dir = ctx.label.name.rpartition("/")[2] + "_/"
 
     patcher_info = ctx.attr._patcher[CSharpInfo]
     patcher_dll = patcher_info.runtime_dll
@@ -217,7 +219,7 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
             patcher_dll.path,
             "--apphost-template=" + toolchain.host_pack.path,
             "--output=" + exe_file.path,
-            "--assembly-name=" + (app_dir.replace("/", "\\") if is_windows else app_dir) + main_dll.basename,
+            "--assembly-name=" + (local_app_dir.replace("/", "\\") if is_windows else local_app_dir) + main_dll.basename,
             "--app-relative-dotnet=dotnet",
         ],
         outputs = [exe_file],
@@ -267,8 +269,9 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
         toolchain.dotnet_muxer,
     ] + toolchain.runtime_pack.to_list()
 
-    pkg = ctx.label.package
-    prefix = pkg + "/" if pkg else ""
+    # The runner and the apphost look for these next to themselves, in <repo>/<package>/ of the runfiles plus any
+    # directory in the target name. They are root symlinks so a target from another repository gets them too.
+    prefix = _rlocation_path(ctx, exe_file).rpartition("/")[0] + "/"
 
     runfiles_symlinks = {}
 
@@ -437,11 +440,11 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
         vstest_path = toolchain.vstest_dll.path if hasattr(toolchain, "vstest_dll") and toolchain.vstest_dll else ""
 
         # vstest runs from its own SDK directory in the runfiles, next to the files it loads. The runner sits
-        # in <runfiles>/<workspace>/<package>, so the runfiles root is one level up per package segment, plus one.
-        to_root = "../" * (len(pkg.split("/")) + 1 if pkg else 1)
+        # in the prefix directory, so the runfiles root is one level up per segment of it.
+        to_root = "../" * prefix.count("/")
         vstest_rlocation = _rlocation_path(ctx, toolchain.vstest_dll) if vstest_path else ""
         dotnet_path = toolchain.dotnet_muxer.path
-        dotnet_bin = app_dir + "dotnet/" + toolchain.dotnet_muxer.basename
+        dotnet_bin = local_app_dir + "dotnet/" + toolchain.dotnet_muxer.basename
         test_filter = getattr(ctx.attr, "test_filter", "")
 
         coverage_script = None
@@ -577,7 +580,7 @@ exit /b %EXIT_CODE%
 set -e
 
 DIR="$(cd "$(dirname "${{BASH_SOURCE[0]}}")" && pwd)"
-export DOTNET_ROOT="$DIR/{app_dir}dotnet"
+export DOTNET_ROOT="$DIR/{local_app_dir}dotnet"
 export DOTNET_MULTILEVEL_LOOKUP=0
 export DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1
 export DOTNET_CLI_TELEMETRY_OPTOUT=1
@@ -697,6 +700,7 @@ exit $EXIT_CODE
                 dotnet_path = dotnet_path,
                 exe_name = exe_file.basename,
                 launcher_name = ctx.attr._vstest_launcher[CSharpInfo].runtime_dll.basename,
+                local_app_dir = local_app_dir,
                 main_dll_name = main_dll.basename,
                 muxer = toolchain.dotnet_muxer.basename,
                 runtimeconfig_name = runtimeconfig_json.basename,
@@ -718,7 +722,7 @@ exit $EXIT_CODE
 
     runfiles = ctx.runfiles(
         files = runfiles_files + extra_output_files,
-        symlinks = runfiles_symlinks,
+        root_symlinks = runfiles_symlinks,
         transitive_files = depset(
             transitive_runtime_dlls +
             csharp_info.transitive_native_libs.to_list(),

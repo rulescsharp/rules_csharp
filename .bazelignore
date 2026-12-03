@@ -1,3 +1,4 @@
 examples
 proto
 tests/runfiles_modules
+tests/external_repo

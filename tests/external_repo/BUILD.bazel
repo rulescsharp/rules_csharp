@@ -1,0 +1,14 @@
+load("@rules_csharp//csharp:defs.bzl", "csharp_test")
+
+package(default_visibility = ["@@//tests/integration:__pkg__"])
+
+csharp_test(
+    name = "exe_test",
+    srcs = ["ExeTest.cs"],
+)
+
+# The runner of a test named with a slash sits one directory down, in nested/.
+csharp_test(
+    name = "nested/exe_test",
+    srcs = ["ExeTest.cs"],
+)
