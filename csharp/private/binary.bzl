@@ -1,7 +1,7 @@
 """Binary and test rules for rules_csharp."""
 
 load(":common.bzl", "CSHARP_TOOLCHAIN", "TARGET_FRAMEWORKS", "TARGET_FRAMEWORK_DOC", "TARGET_FRAMEWORK_FLAG_ATTR", "assembly_copies", "csharp_toolchain", "target_framework_transition")
-load(":compile.bzl", "ADDITIONAL_COMPILER_OPTIONS_DOC", "ALLOW_UNSAFE_BLOCKS_DOC", "COPY_TO_OUTPUT_DOC", "DATA_DOC", "DEFINES_DOC", "EDITORCONFIG_FILES_DOC", "FRAMEWORK_REFERENCES_DOC", "GENERATE_ASSEMBLY_INFO_DOC", "GENERATE_DOCUMENTATION_FILE_DOC", "INTERNALS_VISIBLE_TO_DOC", "LANGVERSION_DOC", "NATIVE_LIBS_DOC", "OUTPUT_ASSEMBLY_DOC", "RESOURCES_DOC", "SDK_DOC", "USINGS_DOC", "WARNING_LEVEL_DOC", "compile_assembly", "library_runfiles", "output_assembly", "own_content")
+load(":compile.bzl", "ADDITIONAL_COMPILER_OPTIONS_DOC", "ADDITIONAL_FILES_DOC", "ALLOW_UNSAFE_BLOCKS_DOC", "COPY_TO_OUTPUT_DOC", "DATA_DOC", "DEFINES_DOC", "EDITORCONFIG_FILES_DOC", "FRAMEWORK_REFERENCES_DOC", "GENERATE_ASSEMBLY_INFO_DOC", "GENERATE_DOCUMENTATION_FILE_DOC", "INTERNALS_VISIBLE_TO_DOC", "LANGVERSION_DOC", "NATIVE_LIBS_DOC", "OUTPUT_ASSEMBLY_DOC", "RESOURCES_DOC", "SDK_DOC", "USINGS_DOC", "WARNING_LEVEL_DOC", "compile_assembly", "library_runfiles", "output_assembly", "own_content")
 load(":providers.bzl", "CSharpAnalyzerInfo", "CSharpInfo", "CSharpToolchainInfo")
 load(":toolchain_impl.bzl", "SEALED_DOTNET_ENV")
 
@@ -872,6 +872,11 @@ _BINARY_ATTRS = {
     "additional_compiler_options": attr.string_list(
         default = [],
         doc = ADDITIONAL_COMPILER_OPTIONS_DOC,
+    ),
+    "additional_files": attr.label_list(
+        allow_files = True,
+        default = [],
+        doc = ADDITIONAL_FILES_DOC,
     ),
     "allow_unsafe_blocks": attr.bool(
         default = False,

@@ -4,6 +4,7 @@ load(
     ":action_graph_tests.bzl",
     "abi_refout_action_test",
     "additional_compiler_options_action_test",
+    "additional_files_action_test",
     "analyzes_test",
     "compilation_mode_action_test",
     "compile_reads_exec_sdk_only_test",
@@ -338,6 +339,11 @@ runtimeconfig_action_test(
 runtimeconfig_action_test(
     name = "runtimeconfig_action_test",
     target_under_test = ":cross_app",
+)
+
+additional_files_action_test(
+    name = "additional_files_action_test",
+    target_under_test = "//tests/integration/additional_files:greeting_lib",
 )
 
 editorconfig_action_test(

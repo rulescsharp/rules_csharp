@@ -84,6 +84,7 @@ These attributes do the same job as the MSBuild items and properties of a `.cspr
 | `<FrameworkReference Include="Microsoft.AspNetCore.App" />` | `framework_references = ["Microsoft.AspNetCore.App"]` |
 | `<AssemblyName>` | `output_assembly` |
 | `<EditorConfigFiles Include=".editorconfig" />` | `editorconfig_files = [".editorconfig"]` |
+| `<AdditionalFiles Include="BannedSymbols.txt" />` | `additional_files = ["BannedSymbols.txt"]` |
 | `<AllowUnsafeBlocks>true</AllowUnsafeBlocks>` | `allow_unsafe_blocks = True` |
 | `<GenerateDocumentationFile>true</GenerateDocumentationFile>` | `generate_documentation_file = True` |
 | `<DefineConstants>` | `defines` |

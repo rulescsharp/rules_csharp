@@ -50,6 +50,11 @@ under the directory of the file, so keep a `.editorconfig` next to or above the 
 such as `dotnet_diagnostic.CS8618.severity = none` apply to compiler warnings and to the SDK's CA analyzers, which every \
 target runs like dotnet build. Other analyzer rules take effect only when their package is in `plugins` or `deps`."""
 
+ADDITIONAL_FILES_DOC = """Files that analyzers and source generators read, such as `BannedSymbols.txt`, `PublicAPI.Shipped.txt` or \
+`stylecop.json`, passed to the compiler with `-additionalfile`, the same as MSBuild `AdditionalFiles` items. They are \
+inputs of the compile, so an edit recompiles and a sandbox or remote executor sees them. This target only. \
+Dependents don't get them."""
+
 ADDITIONAL_COMPILER_OPTIONS_DOC = """Extra `csc` tokens appended after the rule's own flags, the same as MSBuild \
 `AdditionalOptions`. Each entry is one token such as `-checked+` or `-highentropyva-`. Prefer the dedicated attributes \
 (`defines`, `nowarn`, `langversion`, `warning_level`, `warn_as_error`) when they cover the flag. Empty entries and \
@@ -222,10 +227,10 @@ def compile(ctx, srcs, deps = [], exports = [], target_framework = "", is_analyz
 
     The rule calling this needs `toolchains = csharp_common.toolchains` and the attributes in
     `csharp_common.attrs`. These attributes change the compile when the rule has one of that name,
-    so give an unrelated attribute another name: `additional_compiler_options`, `allow_unsafe_blocks`,
-    `content`, `copy_to_output`, `data`, `defines`, `editorconfig_files`, `framework_references`,
-    `generate_assembly_info`, `generate_documentation_file`, `implicit_usings`, `internals_visible_to`,
-    `langversion`, `native_libs`, `nowarn`, `output_assembly`, `plugins`, `resources`, `sdk`,
+    so give an unrelated attribute another name: `additional_compiler_options`, `additional_files`,
+    `allow_unsafe_blocks`, `content`, `copy_to_output`, `data`, `defines`, `editorconfig_files`,
+    `framework_references`, `generate_assembly_info`, `generate_documentation_file`, `implicit_usings`,
+    `internals_visible_to`, `langversion`, `native_libs`, `nowarn`, `output_assembly`, `plugins`, `resources`, `sdk`,
     `target_type`, `usings`, `warn_as_error` and `warning_level`. They take the values and meaning of
     the csharp_library attributes of the same name. Coverage instruments the files of the rule's own
     `srcs` attribute, so sources made in the rule are not instrumented.
@@ -460,6 +465,10 @@ build_property._SupportedPlatformList = Linux,macOS,Windows
     for f in editorconfig_files:
         args.append(("-analyzerconfig:%s", f))
 
+    additional_files = getattr(ctx.files, "additional_files", [])
+    for f in additional_files:
+        args.append(("-additionalfile:%s", f))
+
     # Synthesized GlobalUsings
     synthesized_srcs = []
     namespaces = []
@@ -571,7 +580,7 @@ implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
             args.append(("%s", s))
 
     # Inputs strictly limited to srcs, resources, toolchain ref_pack, analyzers, and transitive_compile_refs
-    direct_inputs = [toolchain.csc_dll] + shared_srcs + resource_files + editorconfig_files + internal_refs.values() + global_configs
+    direct_inputs = [toolchain.csc_dll] + shared_srcs + resource_files + editorconfig_files + additional_files + internal_refs.values() + global_configs
     transitive_inputs = [toolchain.ref_pack, net_analyzers, analyzers_depset] + ([depset(dep_compile_refs)] if dropped else transitive_compile_depsets) + aspnet_depsets
 
     # Bazel keys a persistent worker on its tools, so a changed CscWorker.dll starts a new worker.
@@ -931,6 +940,11 @@ _COMMON_ATTRS = {
     "additional_compiler_options": attr.string_list(
         default = [],
         doc = ADDITIONAL_COMPILER_OPTIONS_DOC,
+    ),
+    "additional_files": attr.label_list(
+        allow_files = True,
+        default = [],
+        doc = ADDITIONAL_FILES_DOC,
     ),
     "allow_unsafe_blocks": attr.bool(
         default = False,
