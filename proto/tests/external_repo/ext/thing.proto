@@ -1,0 +1,7 @@
+syntax = "proto3";
+
+package descriptors.ext;
+
+message Thing {
+  string id = 1;
+}

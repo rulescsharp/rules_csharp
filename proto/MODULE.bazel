@@ -20,3 +20,12 @@ nuget.from_lock(
     directory_packages_props = "//tests/integration:Directory.Packages.props",
 )
 use_repo(nuget, "nuget")
+
+# Protos defined in a repository other than the main one, which protoc sees under external/.
+local_repository = use_repo_rule("@bazel_tools//tools/build_defs/repo:local.bzl", "local_repository")
+
+local_repository(
+    name = "external_protos",
+    path = "tests/external_repo",
+    dev_dependency = True,
+)

@@ -1,0 +1,7 @@
+syntax = "proto3";
+
+package descriptors.lib;
+
+message Lib {
+  int64 id = 1;
+}

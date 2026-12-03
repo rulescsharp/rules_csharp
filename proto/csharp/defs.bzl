@@ -113,16 +113,19 @@ def _proto_common_impl(ctx, is_grpc = False):
     out_dir = generated_cs[0].dirname
     args = ctx.actions.args()
 
-    proto_paths = ["."]
-    for p in proto_info.direct_sources:
-        if p.dirname not in proto_paths:
-            proto_paths.append(p.dirname)
-    if hasattr(proto_info, "transitive_proto_path"):
-        for path in proto_info.transitive_proto_path.to_list():
-            if path not in proto_paths:
-                proto_paths.append(path)
-
-    for path in proto_paths:
+    # protoc names a file by the first -I root that contains it, so the roots go in the order protobuf's
+    # proto_common.compile uses: virtual imports, then generated external files, then the rest, and "." last.
+    # Otherwise a generated or prefixed proto gets its execution path as its name.
+    paths = proto_info.transitive_proto_path.to_list() if hasattr(proto_info, "transitive_proto_path") else []
+    roots = [[], [], []]
+    for path in paths:
+        if path == ".":
+            continue
+        depth = path.count("/")
+        tier = 0 if depth > 4 else (1 if depth > 2 else 2)
+        if path not in roots[tier]:
+            roots[tier].append(path)
+    for path in roots[0] + roots[1] + roots[2] + ["."]:
         args.add("-I" + path)
 
     args.add("--csharp_out=" + out_dir)

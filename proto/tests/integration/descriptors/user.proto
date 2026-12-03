@@ -1,0 +1,9 @@
+syntax = "proto3";
+
+package descriptors.user;
+
+import "shop/lib.proto";
+
+message User {
+  descriptors.lib.Lib lib = 1;
+}

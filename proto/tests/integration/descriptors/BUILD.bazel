@@ -1,0 +1,101 @@
+load("@protobuf//bazel:proto_library.bzl", "proto_library")
+load("@rules_csharp//csharp:defs.bzl", "csharp_test")
+load("//csharp:defs.bzl", "csharp_grpc_library", "csharp_proto_library")
+
+# protoc must name each file by its import path, which the descriptors of dependents refer to.
+
+proto_library(
+    name = "plain_proto",
+    srcs = ["plain.proto"],
+)
+
+genrule(
+    name = "gen",
+    outs = ["gen.proto"],
+    cmd = "printf 'syntax = \"proto3\";\\npackage descriptors.gen;\\nmessage Gen { int64 id = 1; }\\n' > $@",
+)
+
+proto_library(
+    name = "gen_proto",
+    srcs = [":gen"],
+)
+
+proto_library(
+    name = "lib_proto",
+    srcs = ["lib.proto"],
+    import_prefix = "shop",
+    strip_import_prefix = "",
+)
+
+proto_library(
+    name = "user_proto",
+    srcs = ["user.proto"],
+    deps = [":lib_proto"],
+)
+
+# svc.proto imports its sibling by the prefixed name.
+proto_library(
+    name = "svc_proto",
+    srcs = [
+        "svc.proto",
+        "svc_msgs.proto",
+    ],
+    import_prefix = "pfx",
+    strip_import_prefix = "",
+)
+
+csharp_proto_library(
+    name = "plain_cs_proto",
+    proto = ":plain_proto",
+    deps = ["@nuget//:Google.Protobuf"],
+)
+
+csharp_proto_library(
+    name = "gen_cs_proto",
+    proto = ":gen_proto",
+    deps = ["@nuget//:Google.Protobuf"],
+)
+
+csharp_proto_library(
+    name = "lib_cs_proto",
+    proto = ":lib_proto",
+    deps = ["@nuget//:Google.Protobuf"],
+)
+
+csharp_proto_library(
+    name = "user_cs_proto",
+    proto = ":user_proto",
+    deps = [
+        ":lib_cs_proto",
+        "@nuget//:Google.Protobuf",
+    ],
+)
+
+csharp_proto_library(
+    name = "ext_cs_proto",
+    proto = "@external_protos//ext:thing_proto",
+    deps = ["@nuget//:Google.Protobuf"],
+)
+
+csharp_grpc_library(
+    name = "svc_cs_grpc",
+    proto = ":svc_proto",
+    deps = [
+        "@nuget//:Google.Protobuf",
+        "@nuget//:Grpc.Core.Api",
+    ],
+)
+
+csharp_test(
+    name = "descriptor_names_test",
+    srcs = ["DescriptorNamesTest.cs"],
+    deps = [
+        ":ext_cs_proto",
+        ":gen_cs_proto",
+        ":lib_cs_proto",
+        ":plain_cs_proto",
+        ":svc_cs_grpc",
+        ":user_cs_proto",
+        "@nuget//:Google.Protobuf",
+    ],
+)
