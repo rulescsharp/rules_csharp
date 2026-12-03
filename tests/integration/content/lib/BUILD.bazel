@@ -1,0 +1,27 @@
+load("//csharp:defs.bzl", "csharp_import", "csharp_library")
+
+# A library's content and copy_to_output land in the app directory of every test or binary that
+# depends on it, the same way a referenced project's CopyToOutputDirectory items do.
+csharp_library(
+    name = "lib",
+    srcs = ["LibContent.cs"],
+    content = [
+        "cfg/lib.txt",
+        "shared.txt",
+    ],
+    copy_to_output = {"two.txt": "renamed.txt"},
+    visibility = ["//tests/integration/content:__pkg__"],
+)
+
+# Content also passes through a csharp_import that wraps a library.
+csharp_library(
+    name = "imported",
+    srcs = ["Imported.cs"],
+    content = ["cfg/imported.txt"],
+)
+
+csharp_import(
+    name = "import",
+    visibility = ["//tests/integration/content:__pkg__"],
+    deps = [":imported"],
+)

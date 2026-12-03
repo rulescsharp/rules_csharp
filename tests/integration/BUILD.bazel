@@ -89,6 +89,13 @@ csharp_test(
     deps = ["//tests/support:runfiles"],
 )
 
+# A library frame in a stack trace shows its file and line, like with dotnet build.
+csharp_test(
+    name = "library_stack_trace_test",
+    srcs = ["LibraryStackTraceTest.cs"],
+    deps = ["//tests/integration/thrower"],
+)
+
 # A binary cross-compiled for Linux ARM64 is an ELF apphost.
 linux_binary_collector(
     name = "linux_arm64_app",

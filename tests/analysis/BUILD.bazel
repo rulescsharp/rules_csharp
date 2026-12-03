@@ -6,11 +6,13 @@ load(
     "additional_compiler_options_action_test",
     "analyzes_test",
     "compilation_mode_action_test",
+    "content_once_test",
     "coverage_includes_action_test",
     "cross_linux_action_test",
     "cross_windows_action_test",
     "default_outputs_test",
     "csc_worker_action_test",
+    "dependency_pdb_test",
     "editorconfig_action_test",
     "friend_ref_action_test",
     "expect_failure_test",
@@ -382,6 +384,30 @@ output_assembly_action_test(
     target_under_test = ":renamed_app",
 )
 
+csharp_binary(
+    name = "pdb_app",
+    srcs = ["CrossApp.cs"],
+    deps = [":lib_b"],
+)
+
+csharp_test(
+    name = "pdb_library_test",
+    srcs = ["CrossApp.cs"],
+    tags = ["manual"],
+    target_type = "library",
+    deps = [":lib_b"],
+)
+
+dependency_pdb_test(
+    name = "binary_dependency_pdb_test",
+    target_under_test = ":pdb_app",
+)
+
+dependency_pdb_test(
+    name = "library_test_dependency_pdb_test",
+    target_under_test = ":pdb_library_test",
+)
+
 expect_failure_test(
     name = "duplicate_assembly_test",
     message = "loads two assemblies named Shared, from",
@@ -473,6 +499,128 @@ one_copy_test(
     name = "two_frameworks_one_copy_lib_first_test",
     assembly = "lib_a",
     target_under_test = ":two_framework_app",
+)
+
+# Generated content of a library built for two frameworks is two files, and the app gets the kept one.
+genrule(
+    name = "two_framework_content_gen",
+    outs = ["two_framework_content.txt"],
+    cmd = "echo content > $@",
+)
+
+csharp_library(
+    name = "two_framework_content_lib",
+    srcs = ["LibA.cs"],
+    content = [":two_framework_content_gen"],
+)
+
+csharp_library(
+    name = "two_framework_content_net8",
+    srcs = ["LibB.cs"],
+    target_framework = "net8.0",
+    deps = [":two_framework_content_lib"],
+)
+
+csharp_binary(
+    name = "two_framework_content_app",
+    srcs = ["CrossApp.cs"],
+    deps = [
+        ":two_framework_content_lib",
+        ":two_framework_content_net8",
+    ],
+)
+
+one_copy_test(
+    name = "two_frameworks_one_content_test",
+    assembly = "two_framework_content_lib",
+    content = "two_framework_content.txt",
+    target_under_test = ":two_framework_content_app",
+)
+
+# A prebuilt library has no dll of its own to pick a copy by, so its content lands once from either.
+# Its dll is a stub, so only analysis touches the targets that compile against it.
+genrule(
+    name = "prebuilt_content_dll",
+    outs = ["prebuilt_content.dll"],
+    cmd = "echo dll > $@",
+)
+
+genrule(
+    name = "prebuilt_content_gen",
+    outs = ["prebuilt_content.txt"],
+    cmd = "echo content > $@",
+)
+
+csharp_library(
+    name = "prebuilt_content_lib",
+    content = [":prebuilt_content_gen"],
+    dlls = [":prebuilt_content_dll"],
+)
+
+csharp_library(
+    name = "prebuilt_content_net8",
+    srcs = ["LibB.cs"],
+    target_framework = "net8.0",
+    deps = [":prebuilt_content_lib"],
+    tags = ["manual"],
+)
+
+csharp_binary(
+    name = "prebuilt_content_app",
+    srcs = ["CrossApp.cs"],
+    deps = [
+        ":prebuilt_content_lib",
+        ":prebuilt_content_net8",
+    ],
+    tags = ["manual"],
+)
+
+content_once_test(
+    name = "prebuilt_two_frameworks_content_test",
+    content = "prebuilt_content.txt",
+    target_under_test = ":prebuilt_content_app",
+)
+
+# A content file named like a file the app dir already holds fails naming both.
+csharp_library(
+    name = "content_dll_clash_lib",
+    srcs = ["LibB.cs"],
+    copy_to_output = {"LibA.cs": "lib_a.dll"},
+    deps = [":lib_a"],
+    tags = ["manual"],
+)
+
+csharp_binary(
+    name = "content_dll_clash_app",
+    srcs = ["CrossApp.cs"],
+    deps = [":content_dll_clash_lib"],
+    tags = ["manual"],
+)
+
+expect_failure_test(
+    name = "content_dll_clash_test",
+    message = "content file tests/analysis/LibA.cs and tests/analysis/lib_a.dll both land at lib_a.dll",
+    target_under_test = ":content_dll_clash_app",
+)
+
+# The same holds for the files the binary makes itself, like its apphost.
+csharp_binary(
+    name = "content_exe_clash_app",
+    srcs = ["CrossApp.cs"],
+    copy_to_output = select({
+        "@platforms//os:windows": {"LibA.cs": "content_exe_clash_app.exe"},
+        "//conditions:default": {"LibA.cs": "content_exe_clash_app"},
+    }),
+    tags = ["manual"],
+)
+
+expect_failure_test(
+    name = "content_exe_clash_test",
+    message = select({
+        "@platforms//os:windows": "content file tests/analysis/LibA.cs and tests/analysis/content_exe_clash_app.exe both land at content_exe_clash_app.exe",
+        "//conditions:default": "content file tests/analysis/LibA.cs and tests/analysis/content_exe_clash_app both land at content_exe_clash_app",
+    }),
+    target_under_test = ":content_exe_clash_app",
 )
 
 msbuild_parity_action_test(

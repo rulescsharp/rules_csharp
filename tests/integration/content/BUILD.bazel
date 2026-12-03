@@ -1,14 +1,21 @@
 load("//csharp:defs.bzl", "csharp_test")
 
 # Content files keep their path relative to the package next to the test's assembly, so nested files
-# keep their folders and two files with the same name in different folders both arrive.
+# keep their folders and two files with the same name in different folders both arrive. The content
+# and copy_to_output of the libraries it depends on land there too, also through a csharp_import.
+# Its own shared.txt wins over the one its library ships at the same path.
 csharp_test(
     name = "content_layout_test",
     srcs = ["ContentLayoutTest.cs"],
     content = [
         "dir_a/config.json",
         "dir_b/config.json",
+        "shared.txt",
         "top.txt",
         "wwwroot/css/app.css",
+    ],
+    deps = [
+        "//tests/integration/content/lib",
+        "//tests/integration/content/lib:import",
     ],
 )
