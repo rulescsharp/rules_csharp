@@ -1,7 +1,7 @@
 """Module extensions for rules_csharp."""
 
 load("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
-load("//csharp:toolchains.bzl", "DOTNET_ARTIFACTS", "PLATFORMS", "csharp_toolchains_hub", "merge_dotnet_versions", "sdk_archive_urls", "sdk_exec")
+load("//csharp:toolchains.bzl", "DOTNET_ARTIFACTS", "DOTNET_REF_PACKS", "PLATFORMS", "csharp_toolchains_hub", "merge_dotnet_versions", "sdk_archive_urls", "sdk_exec")
 load("//csharp/private:nuget_repo.bzl", "nuget_hub_repo", "nuget_package_repo", "package_auth", "package_urls")
 load("//csharp/private:nupkg.bzl", "base64_to_hex", "hex_to_sri", "sha512_files", "strip_signature")
 
@@ -75,12 +75,53 @@ checksum fails when Bazel fetches it and names the file.""",
 
 When False, the SDK archives and coverlet.console come only from
 `mirror_urls`, and Bazel never contacts a public host for them. This is the
-same as a NuGet.Config whose `<packageSources>` starts with `<clear />`.
+same as a NuGet.Config whose `<packageSources>` starts with `<clear />`. The
+targeting packs, which otherwise come from nuget.org once for every platform
+(or from a mirror that serves the `.nupkg` at its root, like coverlet.console),
+then come from the SDK archive of the platform the build runs on.
 Setting it needs `mirror_urls`. Once any `csharp.toolchain` tag sets it to
 False, other tags can't turn it back on.""",
         ),
     },
 )
+
+_REF_PACK_BUILD = """package(default_visibility = ["//visibility:public"])
+
+filegroup(
+    name = "ref_pack",
+    srcs = glob(["packs/Microsoft.NETCore.App.Ref/*/ref/*/*.dll"]),
+)
+
+# The source generators dotnet build runs for every project, such as [GeneratedRegex] and [LibraryImport].
+filegroup(
+    name = "ref_pack_analyzers",
+    srcs = glob(["packs/Microsoft.NETCore.App.Ref/*/analyzers/dotnet/cs/*.dll"], allow_empty = True),
+)
+"""
+
+_ASPNETCORE_REF_PACK_BUILD = """package(default_visibility = ["//visibility:public"])
+
+filegroup(
+    name = "aspnetcore_ref_pack",
+    srcs = glob(["packs/Microsoft.AspNetCore.App.Ref/*/ref/*/*.dll"]),
+)
+
+# dotnet build leaves the request delegate and configuration binding generators off unless the app is trimmed.
+filegroup(
+    name = "aspnetcore_ref_pack_analyzers",
+    srcs = glob(
+        [
+            "packs/Microsoft.AspNetCore.App.Ref/*/analyzers/dotnet/cs/*.dll",
+            "packs/Microsoft.AspNetCore.App.Ref/*/analyzers/dotnet/roslyn*/cs/*.dll",
+        ],
+        exclude = [
+            "**/Microsoft.AspNetCore.Http.RequestDelegateGenerator.dll",
+            "**/Microsoft.Extensions.Configuration.Binder.SourceGeneration.dll",
+        ],
+        allow_empty = True,
+    ),
+)
+"""
 
 _SDK_TARGETS = [
     "aspnetcore_ref_pack",
@@ -189,6 +230,27 @@ def _csharp_impl(module_ctx):
                 exec_repo = exec_name,
             )
 
+    # The targeting packs come from nuget.org like coverlet. With public sources off they stay in the SDK.
+    ref_pack_versions = [v for v in dotnet_versions if v in DOTNET_REF_PACKS] if use_public_sources else []
+    for version in ref_pack_versions:
+        v_slug = version.replace(".", "_")
+        for name, pack, build in [
+            ("dotnet_ref_" + v_slug, "Microsoft.NETCore.App.Ref", _REF_PACK_BUILD),
+            ("dotnet_aspnetcore_ref_" + v_slug, "Microsoft.AspNetCore.App.Ref", _ASPNETCORE_REF_PACK_BUILD),
+        ]:
+            nupkg = "{}.{}.nupkg".format(pack.lower(), DOTNET_REF_PACKS[version]["version"])
+            # Laid out like the packs/ directory of an SDK.
+            http_archive(
+                name = name,
+                add_prefix = "packs/{}/{}".format(pack, DOTNET_REF_PACKS[version]["version"]),
+                build_file_content = build,
+                integrity = DOTNET_REF_PACKS[version][pack],
+                type = "zip",
+                urls = [base + "/" + nupkg for base in mirrors] + [
+                    "https://api.nuget.org/v3-flatcontainer/{}/{}/{}".format(pack.lower(), DOTNET_REF_PACKS[version]["version"], nupkg),
+                ],
+            )
+
     coverlet_urls = [base + "/" + _COVERLET for base in mirrors]
     if use_public_sources:
         coverlet_urls.append("https://api.nuget.org/v3-flatcontainer/coverlet.console/10.1.0/" + _COVERLET)
@@ -210,11 +272,13 @@ def _csharp_impl(module_ctx):
         name = "dotnet_toolchains",
         default_version = default_version,
         dotnet_versions = dotnet_versions,
+        ref_pack_versions = ref_pack_versions,
     )
     csharp_toolchains_hub(
         name = "csharp_toolchains",
         default_version = default_version,
         dotnet_versions = dotnet_versions,
+        ref_pack_versions = ref_pack_versions,
     )
 
 csharp = module_extension(

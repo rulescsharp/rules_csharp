@@ -21,6 +21,9 @@ register_toolchains("@dotnet_toolchains//:all")
 The extension downloads a hermetic .NET SDK, so nothing needs to be installed on the machine. Each SDK is the
 repository `dotnet_exec_<version>_<platform>`, such as `dotnet_exec_10_0_115_linux_x86_64`. The older
 `dotnet_sdk_<version>_<platform>` names still work and point to the same repositories.
+The reference assemblies don't depend on the platform, so they come once per version from the
+`Microsoft.NETCore.App.Ref` and `Microsoft.AspNetCore.App.Ref` packages, in `dotnet_ref_<version>` and
+`dotnet_aspnetcore_ref_<version>`, and a cross build doesn't download the target platform's SDK to compile.
 
 ## Example
 
@@ -219,7 +222,9 @@ use_repo(nuget, "nuget")
 - A mirror or feed can also be a local directory as a `file://` URL, so a machine with no network
   can build from a copy on disk.
 - The mirror holds the archives at `{mirror}/dotnet/Sdk/{version}/{archive}` (see `url_templates`)
-  and `coverlet.console.10.1.0.nupkg` at `{mirror}/` for `bazel coverage`.
+  and `coverlet.console.10.1.0.nupkg` at `{mirror}/` for `bazel coverage`. With public sources on, Bazel
+  also looks for the targeting pack nupkgs, such as `microsoft.netcore.app.ref.10.0.15.nupkg`, at `{mirror}/`
+  before nuget.org. With them off, the targeting packs come from the SDK archive.
 - With public sources off, a package whose `contentHash` is empty in `packages.lock.json` fails
   instead of downloading unverified.
 

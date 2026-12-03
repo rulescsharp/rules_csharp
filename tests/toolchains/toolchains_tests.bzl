@@ -1,7 +1,7 @@
-"""Unit tests for the SDK version merge and SDK download URLs of the csharp extension."""
+"""Unit tests for the SDK version merge, SDK download URLs and targeting pack table of the csharp extension."""
 
 load("@bazel_skylib//lib:unittest.bzl", "asserts", "unittest")
-load("//csharp:toolchains.bzl", "DEFAULT_SDK_BASE", "merge_dotnet_versions", "sdk_archive_urls")
+load("//csharp:toolchains.bzl", "DEFAULT_SDK_BASE", "DOTNET_REF_PACKS", "merge_dotnet_versions", "sdk_archive_urls")
 
 _DEFAULTS = ["8.0.403", "9.0.200", "10.0.100"]
 
@@ -83,6 +83,19 @@ def _mirror_only_without_public_sources_impl(ctx):
 
 mirror_only_without_public_sources_test = unittest.make(_mirror_only_without_public_sources_impl)
 
+def _ref_packs_cover_builtin_sdks_impl(ctx):
+    env = unittest.begin(ctx)
+    for sdk in ["8.0.428", "9.0.321", "10.0.115", "11.0.100"]:
+        asserts.true(env, sdk in DOTNET_REF_PACKS, "No targeting packs for SDK " + sdk)
+    for sdk, packs in DOTNET_REF_PACKS.items():
+        major_minor = ".".join(sdk.split(".")[:2]) + "."
+        asserts.true(env, packs["version"].startswith(major_minor), "SDK {} bundles packs {}".format(sdk, packs["version"]))
+        for pack in ["Microsoft.NETCore.App.Ref", "Microsoft.AspNetCore.App.Ref"]:
+            asserts.true(env, packs[pack].startswith("sha512-"), "{} of SDK {} needs a sha512 integrity".format(pack, sdk))
+    return unittest.end(env)
+
+ref_packs_cover_builtin_sdks_test = unittest.make(_ref_packs_cover_builtin_sdks_impl)
+
 def toolchains_test_suite(name):
     unittest.suite(
         name,
@@ -92,4 +105,5 @@ def toolchains_test_suite(name):
         default_sdk_url_test,
         mirror_url_comes_first_test,
         mirror_only_without_public_sources_test,
+        ref_packs_cover_builtin_sdks_test,
     )

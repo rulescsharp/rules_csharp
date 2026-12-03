@@ -94,6 +94,31 @@ DOTNET_ARTIFACTS = {
     },
 }
 
+# The targeting packs each built-in SDK bundles, as nuget.org publishes them: their version and the SRI
+# integrity of each nupkg. They hold no RID, so every target platform compiles against the same download.
+DOTNET_REF_PACKS = {
+    "8.0.428": {
+        "version": "8.0.34",
+        "Microsoft.AspNetCore.App.Ref": "sha512-U8ra1o/i+Sfb3QF30/f5MKfc7UVymmkhUd67UDxdx2cqZdMrX4mKS7ongx3mbRQmlX1YNnyUaW9IOtje/YTumw==",
+        "Microsoft.NETCore.App.Ref": "sha512-QLps42KPNzKF1BPqXDJmCsUlImQbvXOs4J9ZaKJPAOGaH3Js0MCalnq213Hu93+meiiIu1GnajfDJb9EYOkBZg==",
+    },
+    "9.0.321": {
+        "version": "9.0.23",
+        "Microsoft.AspNetCore.App.Ref": "sha512-tTUJLRivsRqJGITvyAYp732ZU5byuuaFOx4dbfl8sOpIkCvUckkpjL+occOQmeTVOMo0PIjE18biHqDdewwETg==",
+        "Microsoft.NETCore.App.Ref": "sha512-+Ry23+CwUQr6X/qIST4CXk5gqyvHInI/MSX1oqWAF0cwHcxiZN8uJqBYwgD3JytVDw4ToAqkV4G3FwXTe55YwA==",
+    },
+    "10.0.115": {
+        "version": "10.0.15",
+        "Microsoft.AspNetCore.App.Ref": "sha512-scmS5owAPL7EYn5egcNtAU4AbuMFmOCkpf26W9m2GRgosPd6bL1KurB4jRADbfc0jOeBjuII6oxK3/EnOUBstA==",
+        "Microsoft.NETCore.App.Ref": "sha512-fS+R/OlE7AEqsnQ5FzHYUAR5dw4l3jF4eXpmk8dCCas0BFRd4LNlpzZ4BYcLoOOY3IM7JuEoF/1gwdgr8rfF8Q==",
+    },
+    "11.0.100": {
+        "version": "11.0.0",
+        "Microsoft.AspNetCore.App.Ref": "sha512-T9BWMgotaWwAXEEVKvh+5ShetSaGVkGPnb9KTSJn12kOy7fsta1S/l99min5DOeeTdXQnz0M1CwoVwHS1iWBCA==",
+        "Microsoft.NETCore.App.Ref": "sha512-ayOUxbNOZF/+5LIvk+x4a1MVWzezfT21L51sUNjrSPXI9hXyy1RhHGvnzzsFCaY2fcT++B7sXjY2mRtf/GFz9A==",
+    },
+}
+
 PLATFORMS = {
     "darwin_arm64": {
         "apphost_name": "apphost",
@@ -439,6 +464,10 @@ def _csharp_toolchains_hub_impl(repository_ctx):
         for exec_p, exec_info in PLATFORMS.items():
             for target_p, target_info in PLATFORMS.items():
                 impl_name = "csharp_toolchain_{}_{}_{}".format(v_slug, exec_p, target_p)
+
+                # Reference assemblies are the same for every RID, so they never come from the target's SDK.
+                exec_repo = "dotnet_exec_{}_{}".format(v_slug, exec_p)
+                has_ref = version in repository_ctx.attr.ref_pack_versions
                 tc_name = "toolchain_{}_{}_{}".format(v_slug, exec_p, target_p)
 
                 lines.append("""csharp_toolchain(
@@ -448,10 +477,10 @@ def _csharp_toolchains_hub_impl(repository_ctx):
     csc_worker = "@dotnet_exec_{v_slug}_{exec_p}//:csc_worker",
     csc_worker_files = ["@dotnet_exec_{v_slug}_{exec_p}//:csc_worker_files"],
     dotnet_runtime_files = ["@dotnet_exec_{v_slug}_{exec_p}//:dotnet_runtime_files"],
-    ref_pack = ["@dotnet_exec_{v_slug}_{target_p}//:ref_pack"],
-    ref_pack_analyzers = ["@dotnet_exec_{v_slug}_{target_p}//:ref_pack_analyzers"],
-    aspnetcore_ref_pack = ["@dotnet_exec_{v_slug}_{target_p}//:aspnetcore_ref_pack"],
-    aspnetcore_ref_pack_analyzers = ["@dotnet_exec_{v_slug}_{target_p}//:aspnetcore_ref_pack_analyzers"],
+    ref_pack = ["@{ref}//:ref_pack"],
+    ref_pack_analyzers = ["@{ref}//:ref_pack_analyzers"],
+    aspnetcore_ref_pack = ["@{aspnetcore_ref}//:aspnetcore_ref_pack"],
+    aspnetcore_ref_pack_analyzers = ["@{aspnetcore_ref}//:aspnetcore_ref_pack_analyzers"],
     host_pack = "@dotnet_exec_{newest_slug}_{target_p}//:host_pack",
     runtime_pack = ["@dotnet_exec_{v_slug}_{target_p}//:runtime_pack"],
     target_framework = "{tfm}",
@@ -462,10 +491,12 @@ def _csharp_toolchains_hub_impl(repository_ctx):
     vstest_files = ["@dotnet_exec_{v_slug}_{exec_p}//:vstest_files"],
 )
 """.format(
+                    aspnetcore_ref = "dotnet_aspnetcore_ref_" + v_slug if has_ref else exec_repo,
                     exec_p = exec_p,
                     host_rid = exec_info["rid"],
                     impl_name = impl_name,
                     newest_slug = newest_slug,
+                    ref = "dotnet_ref_" + v_slug if has_ref else exec_repo,
                     target_p = target_p,
                     target_rid = target_info["rid"],
                     tfm = tfm,
@@ -510,6 +541,9 @@ csharp_toolchains_hub = repository_rule(
         "dotnet_versions": attr.string_list(
             default = ["8.0.428", "9.0.321", "10.0.115"],
             doc = "Supported .NET SDK version strings.",
+        ),
+        "ref_pack_versions": attr.string_list(
+            doc = "SDK versions whose targeting packs have the repositories dotnet_ref_<version> and dotnet_aspnetcore_ref_<version>. The others compile against the packs in the exec platform's SDK.",
         ),
     },
 )

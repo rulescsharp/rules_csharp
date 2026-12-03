@@ -216,7 +216,7 @@
     },
     "@@rules_csharp+//csharp:extensions.bzl%csharp": {
       "general": {
-        "bzlTransitiveDigest": "eXfpeLSIll9o11P+wZ3yWNdSdX7utl7eJ/2g5swFDJk=",
+        "bzlTransitiveDigest": "Lzol1TMoJgpU3fGfWEOI/HWg3j9HDKzh+Qo3zJRYLjQ=",
         "usagesDigest": "c2LakH3bpMum/Zp8SZPnpBf/N2oIYLYoZfAfC9YndJU=",
         "recordedInputs": [
           "REPO_MAPPING:rules_csharp+,bazel_skylib bazel_skylib+",
@@ -601,6 +601,78 @@
               "exec_repo": "dotnet_exec_10_0_115_windows_x86_64"
             }
           },
+          "dotnet_ref_8_0_428": {
+            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "attributes": {
+              "add_prefix": "packs/Microsoft.NETCore.App.Ref/8.0.34",
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"ref_pack\",\n    srcs = glob([\"packs/Microsoft.NETCore.App.Ref/*/ref/*/*.dll\"]),\n)\n\n# The source generators dotnet build runs for every project, such as [GeneratedRegex] and [LibraryImport].\nfilegroup(\n    name = \"ref_pack_analyzers\",\n    srcs = glob([\"packs/Microsoft.NETCore.App.Ref/*/analyzers/dotnet/cs/*.dll\"], allow_empty = True),\n)\n",
+              "integrity": "sha512-QLps42KPNzKF1BPqXDJmCsUlImQbvXOs4J9ZaKJPAOGaH3Js0MCalnq213Hu93+meiiIu1GnajfDJb9EYOkBZg==",
+              "type": "zip",
+              "urls": [
+                "https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.ref/8.0.34/microsoft.netcore.app.ref.8.0.34.nupkg"
+              ]
+            }
+          },
+          "dotnet_aspnetcore_ref_8_0_428": {
+            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "attributes": {
+              "add_prefix": "packs/Microsoft.AspNetCore.App.Ref/8.0.34",
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"aspnetcore_ref_pack\",\n    srcs = glob([\"packs/Microsoft.AspNetCore.App.Ref/*/ref/*/*.dll\"]),\n)\n\n# dotnet build leaves the request delegate and configuration binding generators off unless the app is trimmed.\nfilegroup(\n    name = \"aspnetcore_ref_pack_analyzers\",\n    srcs = glob(\n        [\n            \"packs/Microsoft.AspNetCore.App.Ref/*/analyzers/dotnet/cs/*.dll\",\n            \"packs/Microsoft.AspNetCore.App.Ref/*/analyzers/dotnet/roslyn*/cs/*.dll\",\n        ],\n        exclude = [\n            \"**/Microsoft.AspNetCore.Http.RequestDelegateGenerator.dll\",\n            \"**/Microsoft.Extensions.Configuration.Binder.SourceGeneration.dll\",\n        ],\n        allow_empty = True,\n    ),\n)\n",
+              "integrity": "sha512-U8ra1o/i+Sfb3QF30/f5MKfc7UVymmkhUd67UDxdx2cqZdMrX4mKS7ongx3mbRQmlX1YNnyUaW9IOtje/YTumw==",
+              "type": "zip",
+              "urls": [
+                "https://api.nuget.org/v3-flatcontainer/microsoft.aspnetcore.app.ref/8.0.34/microsoft.aspnetcore.app.ref.8.0.34.nupkg"
+              ]
+            }
+          },
+          "dotnet_ref_9_0_321": {
+            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "attributes": {
+              "add_prefix": "packs/Microsoft.NETCore.App.Ref/9.0.23",
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"ref_pack\",\n    srcs = glob([\"packs/Microsoft.NETCore.App.Ref/*/ref/*/*.dll\"]),\n)\n\n# The source generators dotnet build runs for every project, such as [GeneratedRegex] and [LibraryImport].\nfilegroup(\n    name = \"ref_pack_analyzers\",\n    srcs = glob([\"packs/Microsoft.NETCore.App.Ref/*/analyzers/dotnet/cs/*.dll\"], allow_empty = True),\n)\n",
+              "integrity": "sha512-+Ry23+CwUQr6X/qIST4CXk5gqyvHInI/MSX1oqWAF0cwHcxiZN8uJqBYwgD3JytVDw4ToAqkV4G3FwXTe55YwA==",
+              "type": "zip",
+              "urls": [
+                "https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.ref/9.0.23/microsoft.netcore.app.ref.9.0.23.nupkg"
+              ]
+            }
+          },
+          "dotnet_aspnetcore_ref_9_0_321": {
+            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "attributes": {
+              "add_prefix": "packs/Microsoft.AspNetCore.App.Ref/9.0.23",
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"aspnetcore_ref_pack\",\n    srcs = glob([\"packs/Microsoft.AspNetCore.App.Ref/*/ref/*/*.dll\"]),\n)\n\n# dotnet build leaves the request delegate and configuration binding generators off unless the app is trimmed.\nfilegroup(\n    name = \"aspnetcore_ref_pack_analyzers\",\n    srcs = glob(\n        [\n            \"packs/Microsoft.AspNetCore.App.Ref/*/analyzers/dotnet/cs/*.dll\",\n            \"packs/Microsoft.AspNetCore.App.Ref/*/analyzers/dotnet/roslyn*/cs/*.dll\",\n        ],\n        exclude = [\n            \"**/Microsoft.AspNetCore.Http.RequestDelegateGenerator.dll\",\n            \"**/Microsoft.Extensions.Configuration.Binder.SourceGeneration.dll\",\n        ],\n        allow_empty = True,\n    ),\n)\n",
+              "integrity": "sha512-tTUJLRivsRqJGITvyAYp732ZU5byuuaFOx4dbfl8sOpIkCvUckkpjL+occOQmeTVOMo0PIjE18biHqDdewwETg==",
+              "type": "zip",
+              "urls": [
+                "https://api.nuget.org/v3-flatcontainer/microsoft.aspnetcore.app.ref/9.0.23/microsoft.aspnetcore.app.ref.9.0.23.nupkg"
+              ]
+            }
+          },
+          "dotnet_ref_10_0_115": {
+            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "attributes": {
+              "add_prefix": "packs/Microsoft.NETCore.App.Ref/10.0.15",
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"ref_pack\",\n    srcs = glob([\"packs/Microsoft.NETCore.App.Ref/*/ref/*/*.dll\"]),\n)\n\n# The source generators dotnet build runs for every project, such as [GeneratedRegex] and [LibraryImport].\nfilegroup(\n    name = \"ref_pack_analyzers\",\n    srcs = glob([\"packs/Microsoft.NETCore.App.Ref/*/analyzers/dotnet/cs/*.dll\"], allow_empty = True),\n)\n",
+              "integrity": "sha512-fS+R/OlE7AEqsnQ5FzHYUAR5dw4l3jF4eXpmk8dCCas0BFRd4LNlpzZ4BYcLoOOY3IM7JuEoF/1gwdgr8rfF8Q==",
+              "type": "zip",
+              "urls": [
+                "https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.ref/10.0.15/microsoft.netcore.app.ref.10.0.15.nupkg"
+              ]
+            }
+          },
+          "dotnet_aspnetcore_ref_10_0_115": {
+            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "attributes": {
+              "add_prefix": "packs/Microsoft.AspNetCore.App.Ref/10.0.15",
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"aspnetcore_ref_pack\",\n    srcs = glob([\"packs/Microsoft.AspNetCore.App.Ref/*/ref/*/*.dll\"]),\n)\n\n# dotnet build leaves the request delegate and configuration binding generators off unless the app is trimmed.\nfilegroup(\n    name = \"aspnetcore_ref_pack_analyzers\",\n    srcs = glob(\n        [\n            \"packs/Microsoft.AspNetCore.App.Ref/*/analyzers/dotnet/cs/*.dll\",\n            \"packs/Microsoft.AspNetCore.App.Ref/*/analyzers/dotnet/roslyn*/cs/*.dll\",\n        ],\n        exclude = [\n            \"**/Microsoft.AspNetCore.Http.RequestDelegateGenerator.dll\",\n            \"**/Microsoft.Extensions.Configuration.Binder.SourceGeneration.dll\",\n        ],\n        allow_empty = True,\n    ),\n)\n",
+              "integrity": "sha512-scmS5owAPL7EYn5egcNtAU4AbuMFmOCkpf26W9m2GRgosPd6bL1KurB4jRADbfc0jOeBjuII6oxK3/EnOUBstA==",
+              "type": "zip",
+              "urls": [
+                "https://api.nuget.org/v3-flatcontainer/microsoft.aspnetcore.app.ref/10.0.15/microsoft.aspnetcore.app.ref.10.0.15.nupkg"
+              ]
+            }
+          },
           "csharp_coverlet": {
             "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
             "attributes": {
@@ -620,6 +692,11 @@
                 "8.0.428",
                 "9.0.321",
                 "10.0.115"
+              ],
+              "ref_pack_versions": [
+                "8.0.428",
+                "9.0.321",
+                "10.0.115"
               ]
             }
           },
@@ -631,6 +708,11 @@
                 "8.0.428",
                 "9.0.321",
                 "10.0.115"
+              ],
+              "ref_pack_versions": [
+                "8.0.428",
+                "9.0.321",
+                "10.0.115"
               ]
             }
           }
@@ -639,7 +721,7 @@
     },
     "@@rules_csharp+//csharp:extensions.bzl%nuget": {
       "general": {
-        "bzlTransitiveDigest": "eXfpeLSIll9o11P+wZ3yWNdSdX7utl7eJ/2g5swFDJk=",
+        "bzlTransitiveDigest": "Lzol1TMoJgpU3fGfWEOI/HWg3j9HDKzh+Qo3zJRYLjQ=",
         "usagesDigest": "IjoYjMqlvKwm0U72hL5w0nN0kQ+WHbho0yoCZ5qiHgA=",
         "recordedInputs": [
           "REPO_MAPPING:rules_csharp+,bazel_skylib bazel_skylib+",
