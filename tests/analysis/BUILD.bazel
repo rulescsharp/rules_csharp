@@ -616,7 +616,10 @@ csharp_binary(
 
 expect_failure_test(
     name = "content_exe_clash_test",
-    message = "content file tests/analysis/LibA.cs and tests/analysis/content_exe_clash_app both land at content_exe_clash_app",
+    message = select({
+        "@platforms//os:windows": "content file tests/analysis/LibA.cs and tests/analysis/content_exe_clash_app.exe both land at content_exe_clash_app.exe",
+        "//conditions:default": "content file tests/analysis/LibA.cs and tests/analysis/content_exe_clash_app both land at content_exe_clash_app",
+    }),
     target_under_test = ":content_exe_clash_app",
 )
 
