@@ -53,3 +53,12 @@ local_path_override(
     module_name = "runfiles_data",
     path = "tests/runfiles_modules/data",
 )
+
+# Tests defined in a repository other than the main one, so their runfiles live under that repository.
+local_repository = use_repo_rule("@bazel_tools//tools/build_defs/repo:local.bzl", "local_repository")
+
+local_repository(
+    name = "external_tests",
+    path = "tests/external_repo",
+    dev_dependency = True,
+)

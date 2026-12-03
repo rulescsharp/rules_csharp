@@ -39,10 +39,10 @@ both versions are `1.0.0.0`. Set it to False to declare them in a source instead
 genrule. The `TargetFramework` and `InternalsVisibleTo` attributes are generated either way."""
 
 OUTPUT_ASSEMBLY_DOC = """Name of the compiled assembly, the same as MSBuild `AssemblyName`. Defaults to the target \
-name. It names the dll, pdb and reference assembly, and for executables the runtimeconfig.json and deps.json, and it \
-is the default prefix of embedded resource names. The executable Bazel runs keeps the target name. Two assemblies with \
-the same name can't load into one app, so an executable fails analysis when two of its assemblies share a name and \
-one of them is built from sources."""
+name, or its last part when the name has a slash. It names the dll, pdb and reference assembly, and for executables \
+the runtimeconfig.json and deps.json, and it is the default prefix of embedded resource names. The executable Bazel \
+runs keeps the target name. Two assemblies with the same name can't load into one app, so an executable fails analysis \
+when two of its assemblies share a name and one of them is built from sources."""
 
 EDITORCONFIG_FILES_DOC = """`.editorconfig` and global analyzer config files passed to the compiler with \
 `-analyzerconfig`, the same as MSBuild `EditorConfigFiles` items. Sections such as `[*.cs]` match source paths \
@@ -137,7 +137,7 @@ def output_assembly(ctx):
     """
     name = getattr(ctx.attr, "output_assembly", "")
     if not name:
-        return ctx.label.name
+        return ctx.label.name.rpartition("/")[2]
     if "/" in name or "\\" in name or name.lower().endswith((".dll", ".exe")):
         fail("output_assembly of {} is \"{}\". Use an assembly name without a directory or extension.".format(ctx.label, name))
     return name

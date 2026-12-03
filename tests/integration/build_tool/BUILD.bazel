@@ -40,3 +40,22 @@ diff_test(
     file1 = ":generated",
     file2 = "expected.txt",
 )
+
+# A name with a slash puts the apphost in a subdirectory, next to its own app directory.
+csharp_binary(
+    name = "nested/gen",
+    srcs = ["Gen.cs"],
+)
+
+run_binary(
+    name = "generated_nested",
+    outs = ["generated_nested.txt"],
+    args = ["$(execpath generated_nested.txt)"],
+    tool = ":nested/gen",
+)
+
+diff_test(
+    name = "build_tool_nested_test",
+    file1 = ":generated_nested",
+    file2 = "expected.txt",
+)
