@@ -122,8 +122,8 @@ def _cross_windows_action_test_impl(ctx):
     up = ctx.workspace_name + "/" + "../" * (len(exe.path.split("/")) + 1)
     asserts.true(
         env,
-        dotnet_root.startswith(up + "external/") and "dotnet_exec_" in dotnet_root and "windows" in dotnet_root,
-        "Expected DOTNET_ROOT to go from the run directory up to the Windows SDK, got: %s" % dotnet_root,
+        dotnet_root.startswith(up + "external/") and "dotnet_runtime_" in dotnet_root and "windows" in dotnet_root,
+        "Expected DOTNET_ROOT to go from the run directory up to the Windows runtime, got: %s" % dotnet_root,
     )
 
     return analysistest.end(env)
@@ -222,6 +222,43 @@ def _compile_reads_exec_sdk_only_test_impl(ctx):
 
 compile_reads_exec_sdk_only_test = analysistest.make(
     _compile_reads_exec_sdk_only_test_impl,
+    config_settings = {
+        "//command_line_option:platforms": str(Label("//csharp/constraints:linux_arm64_platform")),
+    },
+)
+
+def _repo(f):
+    # The canonical name of an extension repo ends in the name the extension gave it.
+    return f.owner.repo_name.replace("~", "+").rpartition("+")[2] if f.owner else ""
+
+def _cross_app_reads_target_runtime_test_impl(ctx):
+    env = analysistest.begin(ctx)
+    actions = analysistest.target_actions(env)
+    target = analysistest.target_under_test(env)
+
+    # The apphost comes from the target's Host pack, the runtime and the dotnet in the app directory from the target's runtime.
+    patch = [a for a in actions if a.mnemonic == "CSharpAppHostPatch"][0]
+    apphosts = [_repo(f) for f in patch.inputs.to_list() if f.basename == "apphost"]
+    asserts.equals(env, 1, len(apphosts), "Expected one apphost template")
+    asserts.true(env, apphosts[0].startswith("dotnet_apphost_") and apphosts[0].endswith("_linux_arm64"), "Expected the linux_arm64 apphost, got: %s" % apphosts)
+
+    tree = [a for a in actions if a.mnemonic == "CSharpRuntimeTree"][0]
+    target_files = [f for f in tree.inputs.to_list() if _repo(f).endswith("_linux_arm64")]
+    asserts.true(env, [f for f in target_files if "/host/fxr/" in f.path], "Expected the linux_arm64 hostfxr")
+    asserts.true(env, [f for f in target_files if f.basename == "dotnet"], "Expected the linux_arm64 dotnet in the app directory")
+    asserts.equals(env, [], sorted({_repo(f): None for f in target_files if not _repo(f).startswith("dotnet_runtime_")}.keys()), "Expected the runtime only from dotnet_runtime_*_linux_arm64")
+    runfiles = target[DefaultInfo].default_runfiles.files.to_list()
+    asserts.true(env, [f for f in runfiles if f.basename == "dotnet" and _repo(f).startswith("dotnet_runtime_") and _repo(f).endswith("_linux_arm64")], "Expected the linux_arm64 dotnet in the runfiles")
+
+    # Nothing reads the target platform's SDK, so a cross build doesn't fetch it.
+    files = runfiles + [f for a in actions for f in a.inputs.to_list()]
+    sdk = sorted({_repo(f): None for f in files if _repo(f).startswith("dotnet_exec_") and _repo(f).endswith("_linux_arm64")}.keys())
+    asserts.equals(env, [], sdk, "Expected no file of the linux_arm64 SDK")
+
+    return analysistest.end(env)
+
+cross_app_reads_target_runtime_test = analysistest.make(
+    _cross_app_reads_target_runtime_test_impl,
     config_settings = {
         "//command_line_option:platforms": str(Label("//csharp/constraints:linux_arm64_platform")),
     },

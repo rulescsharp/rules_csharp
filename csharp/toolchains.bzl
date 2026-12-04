@@ -119,6 +119,88 @@ DOTNET_REF_PACKS = {
     },
 }
 
+# What a built-in SDK's apps run on, per runtime identifier, from builds.dotnet.microsoft.com and nuget.org: the
+# ASP.NET Core runtime archive (dotnet, host/fxr and the shared frameworks of the version the SDK bundles) and the
+# Microsoft.NETCore.App.Host nupkg with the apphost, each as an SRI integrity. A cross build needs only these for its target.
+DOTNET_RUNTIME_PACKS = {
+    "8.0.428": {
+        "version": "8.0.34",
+        "aspnetcore-runtime": {
+            "linux-arm64": "sha512-NHwL8eXB5QDBWn5Fvd0velSuoZZbCq4Yel8PIUg+Nl2Nyt0cYWaRa8yIVh71moCLCeDA6MqJTm+UbfC6Zo+5Lg==",
+            "linux-x64": "sha512-7PWxTYp+wyo2YvEx50xA+QA1NOmLJMaCwHwNaPZT0I+x1nybNJfv3T0nkBecvtqfyAsfiHNpZEEXGdlP6tqVMw==",
+            "osx-arm64": "sha512-EADCbJvmVeEkZ4Vp5TmCyEF1lJyvc9o1FLI+1f05/o/QZn1AEkxlC2uXaYwmS9NMhFAFX3NPuigPD7lDtBc6CQ==",
+            "osx-x64": "sha512-L31uD6b7sdLbeAip2YQ02vCJ/sZUbObd6ox8udrOwVkWRpzzNSE/JOyQYqYcXUM2HUngIGMf1eHjIS2N74D6pg==",
+            "win-arm64": "sha512-zzygUMiazMh4V/walR776QmiCpGZ4xAyI0/tOC0L8jGHob9vKxCuuR+NuxhDcDbEpNl8PWUyiRT7Zp4qi1sEyQ==",
+            "win-x64": "sha512-wZ9VYv//Tcv0eB6F0NRgHX1bVXvb3D697u7wyH9aH2B1y4tH0jDThZGDCUQLwSOHtwtZUwW0ktxNcb1Ax7F7AQ==",
+        },
+        "Microsoft.NETCore.App.Host": {
+            "linux-arm64": "sha512-DtVYmb1Kj/hecIVDiaYiD6RgFwalgvTnUuoyAmhhsaL1cDgSC8K183VeJHKc1tbWeMvM2pP2Wymst7p4nJQNWw==",
+            "linux-x64": "sha512-5KWYsmss0Mof30sjjCiNrN8tKM61+aSU0Qt+nQZ9a6W4TKymTOohO82N8vPawMoKMhEWHe32ConIwhT2EO89+Q==",
+            "osx-arm64": "sha512-FPf5y0ncSURlTDO4W2HZub669PsAedyVgZHhQnTgaQXtxUJUmZjs8/wmYoCy8TLSWA47AZ7WuxDNPpQKxLZnXg==",
+            "osx-x64": "sha512-R5DjILTLRVjc3IkUYtCIu9pYLFLbIxqesjDNSD8s0gWFQbth2dRRV1uqVigcrImzspp5wLNuXc2gBm9iK/Z7dw==",
+            "win-arm64": "sha512-9Sx971IXZUAp6a906c810WClq1O/cTZXejMkIYbix2EjJ6NguDieY2c4ejNwfzw32Cmzo0mfxoQ0lznUOkEmsw==",
+            "win-x64": "sha512-LL28BkGTJlcDiyoGmG1hWlmq077vOA874a4LVmwpLVXGTwDRujrY1dRx59y6AyEtvguv9wO2uLA9o9AWyfkBBA==",
+        },
+    },
+    "9.0.321": {
+        "version": "9.0.23",
+        "aspnetcore-runtime": {
+            "linux-arm64": "sha512-7aDWpcWAGfgyhPQossDRXHaJ+xQcRS9Y8wrcsENm6+SZpZlgAMbNH3tJeZiejiZx7dysCpDYYyOmKEjdbGgbCw==",
+            "linux-x64": "sha512-1PXS48cpbDc2gX29ObSUKoqKshNwMoVjifUz6TyUJ1sR4ga1gPPS4n36Lav5al7H6526kSD5ehKF5t9UOHSyGw==",
+            "osx-arm64": "sha512-Zl60+a7lkpjw8ihS2HjMOv4oub31wD/T+v3nzeZUpV0MPgJi/RK1jh0E1upRTosjIZCVcEB+Rl9H3gd+hPCa/Q==",
+            "osx-x64": "sha512-L5+WAOW+6scdYQGpoMII9dlkMW3jLk0VNmvGE8mF1VjwtOESHDxLO7w242N8/zVG3JfIG/ANxAy54Cyj87mDyg==",
+            "win-arm64": "sha512-F4AIulm1C9w54ar8m3sCpbcI5vee/7p2MX1kRi2M+UYypgUzfJb9MvLjbheKiY6i+erzTKrX9RdD19ehX1JcEA==",
+            "win-x64": "sha512-OG4CBTIaey1C+cYnCU7ajJlovz2HAlLh945EObleu1ZbQ22vwLIJFonu+EXHdbkhFQD/SyEH5/lsOponoTYwhA==",
+        },
+        "Microsoft.NETCore.App.Host": {
+            "linux-arm64": "sha512-bSDoS/I3TtLATaVPTGU1g0V2pUHwvNArXth/RW5LWkW8t66CbWsaBXOLDp5QN0l1uv0Y6AD03Lo5fM0DwdooZw==",
+            "linux-x64": "sha512-5401zjNq7VzTp2aha3id+7dLVCjtKlM+J2PPBkelpHtht3ojKoHqpePfwLFAntD14WNm3O8UavpfoT7CsZnFyA==",
+            "osx-arm64": "sha512-RNBmcbeTBlsMd+gUOlPbzN/3p7Nq5PqK2/sFV7pO/GIROcAwvqT6RQCsFVhp3LWXGeE6v+1xS0KoIcric/fenA==",
+            "osx-x64": "sha512-+Q5wU7ZN/M73gGKsvtwpor+dbkcxJOM/n3NFYgXbjdLoA3RZActTpSS2tdZzizMx+9CiXS/gfOfelsINRuas1g==",
+            "win-arm64": "sha512-hxhwmsuRBzX8V7ttcNa/v1kKEbTV5NRJdie8vmpa7wTL83YTSHpRDx+cbvTTkV9fMyTui3pYMmsCHrYjhPsrKg==",
+            "win-x64": "sha512-v4V/Bnqahcar4q3WPmfPpr+rReBkcfAo3Wp7zRcnEvjohBxtxZ8tdTcBN5welrMMTvQabFlg6CRqjYUeWa5ueQ==",
+        },
+    },
+    "10.0.115": {
+        "version": "10.0.15",
+        "aspnetcore-runtime": {
+            "linux-arm64": "sha512-HYKmgihxwOdQ0tPTubJ2V9JKIIPrmZwveLObDNEIYheMssbSH5QVec1SG69XOKeNM3jldUxYlak9dUYTXrQOxg==",
+            "linux-x64": "sha512-cEdRxtZxtyCTWhiEno8QzbaThUnpzyVJMFDryDipXrXLHKqZNtLtrjuFxZdXeO2SbptzbjolgthhQRurujIpww==",
+            "osx-arm64": "sha512-aLjSAb4S49j4vZ47D1m1AJf7Og01svWZomm7Ju111bfDwArs0PxZebwiRVlVC2lKvgR9T5Ysy1i1DphfB+39cg==",
+            "osx-x64": "sha512-WYGj/kMoWwJ3RY27M+xsPNtWH23jfvfMLRWjtcLWCGJYhxJMx/MbrkEqN7PMRD/odnFtgJ84mD+RJNK14zTHww==",
+            "win-arm64": "sha512-aaKYJI4I5ZAlYLmCwEdoN+E1pFUHg5W2CnC+x+9fRqf9PK2g2YFGPpwIZoupO4AtqDButsoef9r/U6j8TZ6piA==",
+            "win-x64": "sha512-jyRqseKynrL71vpYWFzJHywgxtrLkqonWc1JuQzIkBzwQGaei0f0HbItm8Y++sWhM+/tJHhzQqO/yt4huHpRww==",
+        },
+        "Microsoft.NETCore.App.Host": {
+            "linux-arm64": "sha512-NdFrCsJT3SoSvAafvCKq624GY+0ZeEbJUUANETisZt2LNzp4UNhkr2fJSleKq42JN2ZGT76A4p7Da7T7BbmLpg==",
+            "linux-x64": "sha512-u2aoKAq4ibayYLDoa48qERtNo6bQZxVNr+DCj9PSa25nsXBVzbNxnyRbQWcZrdAGXe9j849vTxhqBlKhrzUrTA==",
+            "osx-arm64": "sha512-J8TsmON3LmqJhoazQ3ru6DcD3XMOvVT2uMCDRjoDYwIbgFOgTyJKDffJwUMhOJ9TA+UGvrXBMF08og/yC5BCgQ==",
+            "osx-x64": "sha512-n9c7GRq+Zv91X8FMul/ZG+jlI/sN7ibL2S3DREQPeR9X54NOHZTWxY2tJX8Ik6Vc9sYTNAhsazFQVbhXyK+W9Q==",
+            "win-arm64": "sha512-5XLmA4VF93j8Gvtnh8P/Q9E24qAX7+rh4k2trsejbHuW6PkvxEzjnoZew3lv4+vRM345kkoEvTWbgMSM9+Rx7Q==",
+            "win-x64": "sha512-V8gSxJdJ3p167B4PbNNJyTckE89iv74T4adJmX1V3d+Ko8HmXVLZxCoYJeNjO5mER9wmG83OVoFzKGGwPe772A==",
+        },
+    },
+    "11.0.100": {
+        "version": "11.0.0",
+        "aspnetcore-runtime": {
+            "linux-arm64": "sha512-EaYlxaFmJ8+zAXlWcPPuId60Cw0fFqykASUbO1qxAgXLXvhM2qJyWk5qmmJ+y57lgjGLdggVA5df7auITvfqSA==",
+            "linux-x64": "sha512-T5TWWnxTS4LSUVPhx0DRqH2by8kYeTXWn7FPnd5fsoTmkwK94/4oGP+W6awMYtQ4Wqpo2Pbzy2ACqjnIWaJS8w==",
+            "osx-arm64": "sha512-YC0BTRu8YnfUr8kqau4RwuqRdzlmmL6RuwHMuwQMqgq+jAaQuSq6vrCdZ6DrYgHCfiBq4kJRp3siyu7CcwyVbw==",
+            "osx-x64": "sha512-zWNOAeqnJ1I+7JEzcGaDESGqtKoly+rTEab8C6A+o00hOLHYADgYO2xYRtNjk2Jr/6Xqa4hSabcrTBEKU6+U1w==",
+            "win-arm64": "sha512-KVhFORhJadnAe0wt5T3wNxKC+bZPo97VZwx7K4AnpAGT124uc5xr73RLt2pcSLIJHh0mXg9X90slaGTqei1IKg==",
+            "win-x64": "sha512-3pZ2PWgcpy8L7GdH2Ja/vn/5tyA8xa21WweEfR+IE1rS+n4zU6XGtnJAVFqZG+I3gdUoD06lVFvSYclp6dARsA==",
+        },
+        "Microsoft.NETCore.App.Host": {
+            "linux-arm64": "sha512-toxKEygvaPBAhMGIX5+yy9HsrVV5mbqJq2xlfJWs7DiFtqH1xBWlTdfdfHAyLZQkBr2WBYSpp4QDlmYQA/kWpg==",
+            "linux-x64": "sha512-p9VMbSVN0vWAf1oj+NTm2Yuki5lU+7evJplPeiZ2C89B12L6Y2JrTAdzvETFKFzHPxn/4cRmy5tI4tJ/Ed5hbA==",
+            "osx-arm64": "sha512-kPhRg+jIzNe2EktJ+SaJ9pxAG3yxx0CiFjfPJMdhsbOv0ulhVBw6YLXN87LSjxX8KijJPJC64lYEcj87BPi7yg==",
+            "osx-x64": "sha512-ii0Rt6Vp8ZGrb6CdVU9BrSCWEB2AQzV51zvXS/PRVzS8Te2NcQ2WV7LFv/hn3mn9Oz3mLqnLLEK4pWX4LVWU/w==",
+            "win-arm64": "sha512-gT3WiR0ggF8wtTOG7IQNXcCUUA92Y8XKKSj721nRUN3wjuTiWrXa+BeaOT6oiFA5qAe9SWkD2bCnhTddbFgpAA==",
+            "win-x64": "sha512-7Lo4roW0o2e3SlN2SkKRUvpYv2ibVid0vgNGFylLpGjNSwAwGR/Fe50uvqdtSF1TdKXMOut9P88Z3nTltRAL7g==",
+        },
+    },
+}
+
 PLATFORMS = {
     "darwin_arm64": {
         "apphost_name": "apphost",
@@ -468,6 +550,10 @@ def _csharp_toolchains_hub_impl(repository_ctx):
                 # Reference assemblies are the same for every RID, so they never come from the target's SDK.
                 exec_repo = "dotnet_exec_{}_{}".format(v_slug, exec_p)
                 has_ref = version in repository_ctx.attr.ref_pack_versions
+
+                # What the app runs on comes from its target's runtime and apphost, without the target's SDK when the versions are known.
+                runtime_repo = "dotnet_runtime_{}_{}".format(v_slug, target_p) if version in repository_ctx.attr.runtime_versions else "dotnet_exec_{}_{}".format(v_slug, target_p)
+                apphost_repo = "dotnet_apphost_{}_{}".format(newest_slug, target_p) if newest in repository_ctx.attr.runtime_versions else "dotnet_exec_{}_{}".format(newest_slug, target_p)
                 tc_name = "toolchain_{}_{}_{}".format(v_slug, exec_p, target_p)
 
                 lines.append("""csharp_toolchain(
@@ -481,8 +567,9 @@ def _csharp_toolchains_hub_impl(repository_ctx):
     ref_pack_analyzers = ["@{ref}//:ref_pack_analyzers"],
     aspnetcore_ref_pack = ["@{aspnetcore_ref}//:aspnetcore_ref_pack"],
     aspnetcore_ref_pack_analyzers = ["@{aspnetcore_ref}//:aspnetcore_ref_pack_analyzers"],
-    host_pack = "@dotnet_exec_{newest_slug}_{target_p}//:host_pack",
-    runtime_pack = ["@dotnet_exec_{v_slug}_{target_p}//:runtime_pack"],
+    host_pack = "@{apphost_repo}//:host_pack",
+    runtime_muxer = "@{runtime_repo}//:dotnet_muxer",
+    runtime_pack = ["@{runtime_repo}//:runtime_pack"],
     target_framework = "{tfm}",
     target_rid = "{target_rid}",
     host_rid = "{host_rid}",
@@ -492,11 +579,12 @@ def _csharp_toolchains_hub_impl(repository_ctx):
 )
 """.format(
                     aspnetcore_ref = "dotnet_aspnetcore_ref_" + v_slug if has_ref else exec_repo,
+                    apphost_repo = apphost_repo,
                     exec_p = exec_p,
                     host_rid = exec_info["rid"],
                     impl_name = impl_name,
-                    newest_slug = newest_slug,
                     ref = "dotnet_ref_" + v_slug if has_ref else exec_repo,
+                    runtime_repo = runtime_repo,
                     target_p = target_p,
                     target_rid = target_info["rid"],
                     tfm = tfm,
@@ -541,6 +629,9 @@ csharp_toolchains_hub = repository_rule(
         "dotnet_versions": attr.string_list(
             default = ["8.0.428", "9.0.321", "10.0.115"],
             doc = "Supported .NET SDK version strings.",
+        ),
+        "runtime_versions": attr.string_list(
+            doc = "SDK versions whose runtime and apphost have the repositories dotnet_runtime_<version>_<platform> and dotnet_apphost_<version>_<platform>. The others run on the files in the target platform's SDK.",
         ),
         "ref_pack_versions": attr.string_list(
             doc = "SDK versions whose targeting packs have the repositories dotnet_ref_<version> and dotnet_aspnetcore_ref_<version>. The others compile against the packs in the exec platform's SDK.",

@@ -23,7 +23,10 @@ repository `dotnet_exec_<version>_<platform>`, such as `dotnet_exec_10_0_115_lin
 `dotnet_sdk_<version>_<platform>` names still work and point to the same repositories.
 The reference assemblies don't depend on the platform, so they come once per version from the
 `Microsoft.NETCore.App.Ref` and `Microsoft.AspNetCore.App.Ref` packages, in `dotnet_ref_<version>` and
-`dotnet_aspnetcore_ref_<version>`, and a cross build doesn't download the target platform's SDK to compile.
+`dotnet_aspnetcore_ref_<version>`. An app runs on the ASP.NET Core runtime archive of its target platform, which
+also holds that platform's `dotnet`, in `dotnet_runtime_<version>_<platform>`, and its apphost comes from the
+`Microsoft.NETCore.App.Host.<rid>` package in `dotnet_apphost_<version>_<platform>`, so a cross build doesn't
+download the target platform's SDK at all.
 
 ## Example
 
@@ -223,8 +226,11 @@ use_repo(nuget, "nuget")
   can build from a copy on disk.
 - The mirror holds the archives at `{mirror}/dotnet/Sdk/{version}/{archive}` (see `url_templates`)
   and `coverlet.console.10.1.0.nupkg` at `{mirror}/` for `bazel coverage`. With public sources on, Bazel
-  also looks for the targeting pack nupkgs, such as `microsoft.netcore.app.ref.10.0.15.nupkg`, at `{mirror}/`
-  before nuget.org. With them off, the targeting packs come from the SDK archive.
+  also looks for the targeting and apphost pack nupkgs, such as `microsoft.netcore.app.ref.10.0.15.nupkg`, at
+  `{mirror}/` before nuget.org, and for the runtime archives at
+  `{mirror}/dotnet/aspnetcore/Runtime/{runtime version}/{archive}` before builds.dotnet.microsoft.com. With them
+  off, the targeting packs come from the SDK archive of the platform the build runs on and the runtime and
+  apphost from the SDK archive of the target platform. So does an SDK version the rules don't know.
 - With public sources off, a package whose `contentHash` is empty in `packages.lock.json` fails
   instead of downloading unverified.
 

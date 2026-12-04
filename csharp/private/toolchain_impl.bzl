@@ -46,6 +46,7 @@ def _csharp_toolchain_impl(ctx):
         analysis_level_configs = {f.basename: f for f in ctx.files.net_analyzers if f.extension == "globalconfig"},
         ref_pack = depset(ref_files),
         ref_pack_analyzers = depset(ctx.files.ref_pack_analyzers),
+        runtime_muxer = ctx.file.runtime_muxer or ctx.file.dotnet_muxer,
         runtime_pack = depset(runtime_files),
         target_framework = ctx.attr.target_framework,
         target_rid = ctx.attr.target_rid,
@@ -122,6 +123,11 @@ csharp_toolchain = rule(
             allow_files = True,
             cfg = "target",
             doc = "Source generator and analyzer files the targeting pack ships for every project of its framework.",
+        ),
+        "runtime_muxer": attr.label(
+            allow_single_file = True,
+            cfg = "target",
+            doc = "The dotnet of the target platform, which the app's runtime directory carries. Defaults to dotnet_muxer.",
         ),
         "runtime_pack": attr.label_list(
             allow_files = True,

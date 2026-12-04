@@ -1,7 +1,7 @@
 """Module extensions for rules_csharp."""
 
 load("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
-load("//csharp:toolchains.bzl", "DOTNET_ARTIFACTS", "DOTNET_REF_PACKS", "PLATFORMS", "csharp_toolchains_hub", "merge_dotnet_versions", "sdk_archive_urls", "sdk_exec")
+load("//csharp:toolchains.bzl", "DOTNET_ARTIFACTS", "DOTNET_REF_PACKS", "DOTNET_RUNTIME_PACKS", "PLATFORMS", "csharp_toolchains_hub", "merge_dotnet_versions", "sdk_archive_urls", "sdk_exec")
 load("//csharp/private:nuget_repo.bzl", "nuget_hub_repo", "nuget_package_repo", "package_auth", "package_urls")
 load("//csharp/private:nupkg.bzl", "base64_to_hex", "hex_to_sri", "sha512_files", "strip_signature")
 
@@ -78,7 +78,10 @@ When False, the SDK archives and coverlet.console come only from
 same as a NuGet.Config whose `<packageSources>` starts with `<clear />`. The
 targeting packs, which otherwise come from nuget.org once for every platform
 (or from a mirror that serves the `.nupkg` at its root, like coverlet.console),
-then come from the SDK archive of the platform the build runs on.
+then come from the SDK archive of the platform the build runs on, and the
+runtime and apphost an app runs on, which otherwise come from the runtime
+archive and the Microsoft.NETCore.App.Host nupkg of the target platform, from
+that platform's SDK archive.
 Setting it needs `mirror_urls`. Once any `csharp.toolchain` tag sets it to
 False, other tags can't turn it back on.""",
         ),
@@ -120,6 +123,34 @@ filegroup(
         ],
         allow_empty = True,
     ),
+)
+"""
+
+# The same targets as the SDK's, with the dotnet of the target platform that the app directory carries.
+_RUNTIME_BUILD = """package(default_visibility = ["//visibility:public"])
+
+exports_files(["{dotnet_bin}"])
+
+filegroup(
+    name = "dotnet_muxer",
+    srcs = ["{dotnet_bin}"],
+)
+
+filegroup(
+    name = "runtime_pack",
+    srcs = glob([
+        "shared/Microsoft.NETCore.App/**",
+        "shared/Microsoft.AspNetCore.App/**",
+        "host/fxr/**",
+    ]),
+)
+"""
+
+_APPHOST_BUILD = """package(default_visibility = ["//visibility:public"])
+
+filegroup(
+    name = "host_pack",
+    srcs = ["runtimes/{rid}/native/{apphost_name}"],
 )
 """
 
@@ -251,6 +282,32 @@ def _csharp_impl(module_ctx):
                 ],
             )
 
+    # The runtime and apphost of each target platform, so a cross build needs no SDK of the platform it targets.
+    runtime_versions = [v for v in dotnet_versions if v in DOTNET_RUNTIME_PACKS] if use_public_sources else []
+    for version in runtime_versions:
+        v_slug = version.replace(".", "_")
+        packs = DOTNET_RUNTIME_PACKS[version]
+        for p_name, p_info in PLATFORMS.items():
+            rid = p_info["rid"]
+            archive = "aspnetcore-runtime-{}-{}.{}".format(packs["version"], rid, p_info["archive_ext"])
+            path = "dotnet/aspnetcore/Runtime/{}/{}".format(packs["version"], archive)
+            http_archive(
+                name = "dotnet_runtime_{}_{}".format(v_slug, p_name),
+                build_file_content = _RUNTIME_BUILD.format(dotnet_bin = "dotnet.exe" if "win" in rid else "dotnet"),
+                integrity = packs["aspnetcore-runtime"][rid],
+                urls = [base + "/" + path for base in mirrors] + ["https://builds.dotnet.microsoft.com/" + path],
+            )
+            nupkg = "microsoft.netcore.app.host.{}.{}.nupkg".format(rid, packs["version"])
+            http_archive(
+                name = "dotnet_apphost_{}_{}".format(v_slug, p_name),
+                build_file_content = _APPHOST_BUILD.format(apphost_name = p_info["apphost_name"], rid = rid),
+                integrity = packs["Microsoft.NETCore.App.Host"][rid],
+                type = "zip",
+                urls = [base + "/" + nupkg for base in mirrors] + [
+                    "https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.host.{}/{}/{}".format(rid, packs["version"], nupkg),
+                ],
+            )
+
     coverlet_urls = [base + "/" + _COVERLET for base in mirrors]
     if use_public_sources:
         coverlet_urls.append("https://api.nuget.org/v3-flatcontainer/coverlet.console/10.1.0/" + _COVERLET)
@@ -273,12 +330,14 @@ def _csharp_impl(module_ctx):
         default_version = default_version,
         dotnet_versions = dotnet_versions,
         ref_pack_versions = ref_pack_versions,
+        runtime_versions = runtime_versions,
     )
     csharp_toolchains_hub(
         name = "csharp_toolchains",
         default_version = default_version,
         dotnet_versions = dotnet_versions,
         ref_pack_versions = ref_pack_versions,
+        runtime_versions = runtime_versions,
     )
 
 csharp = module_extension(

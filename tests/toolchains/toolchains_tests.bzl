@@ -1,7 +1,7 @@
 """Unit tests for the SDK version merge, SDK download URLs and targeting pack table of the csharp extension."""
 
 load("@bazel_skylib//lib:unittest.bzl", "asserts", "unittest")
-load("//csharp:toolchains.bzl", "DEFAULT_SDK_BASE", "DOTNET_REF_PACKS", "merge_dotnet_versions", "sdk_archive_urls")
+load("//csharp:toolchains.bzl", "DEFAULT_SDK_BASE", "DOTNET_REF_PACKS", "DOTNET_RUNTIME_PACKS", "PLATFORMS", "merge_dotnet_versions", "sdk_archive_urls")
 
 _DEFAULTS = ["8.0.403", "9.0.200", "10.0.100"]
 
@@ -96,6 +96,21 @@ def _ref_packs_cover_builtin_sdks_impl(ctx):
 
 ref_packs_cover_builtin_sdks_test = unittest.make(_ref_packs_cover_builtin_sdks_impl)
 
+def _runtime_packs_cover_builtin_sdks_impl(ctx):
+    env = unittest.begin(ctx)
+    rids = sorted([p["rid"] for p in PLATFORMS.values()])
+    asserts.equals(env, sorted(DOTNET_REF_PACKS.keys()), sorted(DOTNET_RUNTIME_PACKS.keys()))
+    for sdk, packs in DOTNET_RUNTIME_PACKS.items():
+        # The runtime an SDK bundles is the version of its targeting packs.
+        asserts.equals(env, DOTNET_REF_PACKS[sdk]["version"], packs["version"])
+        for kind in ["aspnetcore-runtime", "Microsoft.NETCore.App.Host"]:
+            asserts.equals(env, rids, sorted(packs[kind].keys()), "{} of SDK {}".format(kind, sdk))
+            for rid, integrity in packs[kind].items():
+                asserts.true(env, integrity.startswith("sha512-"), "{} {} of SDK {} needs a sha512 integrity".format(kind, rid, sdk))
+    return unittest.end(env)
+
+runtime_packs_cover_builtin_sdks_test = unittest.make(_runtime_packs_cover_builtin_sdks_impl)
+
 def toolchains_test_suite(name):
     unittest.suite(
         name,
@@ -106,4 +121,5 @@ def toolchains_test_suite(name):
         mirror_url_comes_first_test,
         mirror_only_without_public_sources_test,
         ref_packs_cover_builtin_sdks_test,
+        runtime_packs_cover_builtin_sdks_test,
     )

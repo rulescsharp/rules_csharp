@@ -25,6 +25,9 @@ def _runtime_layout(files, frameworks):
 def _binary_common_impl(ctx, is_test = False):
     toolchain = csharp_toolchain(ctx)
 
+    # The dotnet the app runs on is the target platform's. dotnet_muxer runs build actions on the exec platform.
+    target_muxer = getattr(toolchain, "runtime_muxer", None) or toolchain.dotnet_muxer
+
     # The app and everything it loads sit together in their own directory, so the host finds them
     # with or without a runfiles tree (Windows has none by default). The host resolves symlinks on
     # the app dll, so the dll is compiled there rather than linked in.
@@ -259,7 +262,7 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
         pdb,
         runtimeconfig_json,
         deps_json,
-        toolchain.dotnet_muxer,
+        target_muxer,
     ] + toolchain.runtime_pack.to_list()
 
     # The runner and the apphost look for these next to themselves, in <repo>/<package>/ of the runfiles plus any
@@ -297,7 +300,7 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
     layout = _runtime_layout(toolchain.runtime_pack.to_list(), ["Microsoft.NETCore.App"] + frameworks)
 
     # A library test runs vstest on this muxer. Next to the app it would collide with a target named dotnet.
-    layout[toolchain.dotnet_muxer.basename] = toolchain.dotnet_muxer
+    layout[target_muxer.basename] = target_muxer
     dotnet_tree = ctx.actions.declare_directory(app_dir + "dotnet")
     link_list = ctx.actions.args()
     link_list.set_param_file_format("multiline")
@@ -451,8 +454,8 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
         # in the prefix directory, so the runfiles root is one level up per segment of it.
         to_root = "../" * prefix.count("/")
         vstest_rlocation = _rlocation_path(ctx, toolchain.vstest_dll) if vstest_path else ""
-        dotnet_path = toolchain.dotnet_muxer.path
-        dotnet_bin = local_app_dir + "dotnet/" + toolchain.dotnet_muxer.basename
+        dotnet_path = target_muxer.path
+        dotnet_bin = local_app_dir + "dotnet/" + target_muxer.basename
         test_filter = getattr(ctx.attr, "test_filter", "")
 
         coverage_script = None
@@ -574,7 +577,7 @@ exit /b %EXIT_CODE%
                 launcher_name = ctx.attr._vstest_launcher[CSharpInfo].runtime_dll.basename,
                 main_dll_len = len(main_dll.basename) + 1,
                 main_dll_name = main_dll.basename,
-                muxer = toolchain.dotnet_muxer.basename,
+                muxer = target_muxer.basename,
                 runtimeconfig_len = len(runtimeconfig_json.basename) + 1,
                 runtimeconfig_name = runtimeconfig_json.basename,
                 target_type = target_type,
@@ -710,7 +713,7 @@ exit $EXIT_CODE
                 launcher_name = ctx.attr._vstest_launcher[CSharpInfo].runtime_dll.basename,
                 local_app_dir = local_app_dir,
                 main_dll_name = main_dll.basename,
-                muxer = toolchain.dotnet_muxer.basename,
+                muxer = target_muxer.basename,
                 runtimeconfig_name = runtimeconfig_json.basename,
                 target_type = target_type,
                 test_filter = test_filter,
@@ -747,10 +750,10 @@ exit $EXIT_CODE
         csharp_info,
     ] + [p for p in compile_providers if type(p) == "InstrumentedFilesInfo"]
 
-    # The apphost template comes from the newest SDK, so the runtime's repository is the owner of its files.
+    # The apphost template comes from the newest version, so the runtime's repository is the owner of its files.
     runtime_owner = toolchain.runtime_pack.to_list()[0].owner
     pack_ws = getattr(runtime_owner, "workspace_name", "") or getattr(runtime_owner, "repo_name", "")
-    dotnet_root_rel = "../" + pack_ws if pack_ws else toolchain.dotnet_muxer.dirname
+    dotnet_root_rel = "../" + pack_ws if pack_ws else target_muxer.dirname
 
     if is_test:
         test_env = dict(toolchain.dotnet_env) if hasattr(toolchain, "dotnet_env") and toolchain.dotnet_env else dict(SEALED_DOTNET_ENV)
@@ -1007,7 +1010,8 @@ The app runs on the toolchain's .NET runtime without an installed .NET, under `b
 `genrule`, `run_binary` or another rule's action, and straight from `bazel-bin`, on every platform and
 for every `target_framework`. The binary's `<name>_/dotnet` directory holds links to the runtime files, and the
 apphost looks there and nowhere else, so `DOTNET_ROOT` and an installed .NET never matter. The
-apphost comes from the newest configured SDK, which must be .NET 9 or later. `deps.json` and
+apphost comes from the newest configured .NET version, which must be .NET 9 or later. The runtime, its `dotnet` and
+the apphost are the target platform's, so a cross build doesn't download that platform's SDK. `deps.json` and
 `runtimeconfig.json` stay framework dependent. A copy of the binary outside `bazel-bin` needs its
 `<name>_` directory with it.
 

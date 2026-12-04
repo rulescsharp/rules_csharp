@@ -7,6 +7,7 @@ load(
     "analyzes_test",
     "compile_reads_exec_sdk_only_test",
     "compilation_mode_action_test",
+    "cross_app_reads_target_runtime_test",
     "content_once_test",
     "coverage_includes_action_test",
     "cross_linux_action_test",
@@ -277,6 +278,12 @@ cross_linux_action_test(
 # A cross build compiles with the exec platform's SDK and doesn't fetch the target platform's.
 compile_reads_exec_sdk_only_test(
     name = "compile_reads_exec_sdk_only_test",
+    target_under_test = ":cross_app",
+)
+
+# A cross build runs on the target's runtime and apphost and doesn't fetch the target platform's SDK.
+cross_app_reads_target_runtime_test(
+    name = "cross_app_reads_target_runtime_test",
     target_under_test = ":cross_app",
 )
 

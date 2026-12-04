@@ -46,6 +46,7 @@ CSharpToolchainInfo = provider(
         "net_analyzers": "Depset of the SDK's CA analyzer Files that compiles pass by default, like dotnet build.",
         "ref_pack": "Depset of reference assembly Files for target framework.",
         "ref_pack_analyzers": "Depset of source generator and analyzer Files from the target framework's targeting pack.",
+        "runtime_muxer": "The target platform's dotnet File, which the app's runtime directory carries.",
         "runtime_pack": "Depset of runtime assembly Files for target platform.",
         "target_framework": "Target framework moniker string.",
         "target_rid": "Target runtime identifier string.",
