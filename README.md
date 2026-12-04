@@ -18,7 +18,15 @@ use_repo(csharp, "dotnet_toolchains")
 register_toolchains("@dotnet_toolchains//:all")
 ```
 
-The extension downloads a hermetic .NET SDK, so nothing needs to be installed on the machine.
+The extension downloads a hermetic .NET SDK, so nothing needs to be installed on the machine. Each SDK is the
+repository `dotnet_exec_<version>_<platform>`, such as `dotnet_exec_10_0_115_linux_x86_64`. The older
+`dotnet_sdk_<version>_<platform>` names still work and point to the same repositories.
+The reference assemblies don't depend on the platform, so they come once per version from the
+`Microsoft.NETCore.App.Ref` and `Microsoft.AspNetCore.App.Ref` packages, in `dotnet_ref_<version>` and
+`dotnet_aspnetcore_ref_<version>`. An app runs on the ASP.NET Core runtime archive of its target platform, which
+also holds that platform's `dotnet`, in `dotnet_runtime_<version>_<platform>`, and its apphost comes from the
+`Microsoft.NETCore.App.Host.<rid>` package in `dotnet_apphost_<version>_<platform>`, so a cross build doesn't
+download the target platform's SDK at all.
 
 ## Example
 
@@ -154,7 +162,7 @@ through Bazel's [test environment](https://bazel.build/reference/test-encycloped
 
 ## Supported versions
 
-- Bazel 7, 8 and 9, with Bzlmod only.
+- Bazel 7.2 or newer, including 8 and 9, with Bzlmod only.
 - .NET SDK 8.0.428, 9.0.321 and 10.0.115 by default, which makes `net8.0`, `net9.0` and `net10.0` available.
   Apps built with them ship runtimes 8.0.34, 9.0.23 and 10.0.15. Pinning the earlier defaults 8.0.403,
   9.0.200 or 10.0.100 still works without `sdk_checksums`.
@@ -171,14 +179,17 @@ through Bazel's [test environment](https://bazel.build/reference/test-encycloped
   With 11.0.100 listed, targets without `target_framework` build on `net11.0`. Other versions need
   `sdk_checksums`. A target whose framework has no configured SDK fails with an error that names the
   framework.
-- Linux, macOS and Windows.
-- NuGet packages get their `runtimes/` files for `linux-x64`, `linux-arm64`, `osx-arm64`, `osx-x64`
-  and `win-x64`. Like `dotnet restore`, each RID falls back along the
+- Linux and macOS on x86_64 and arm64, and Windows on x64 and Arm64.
+- NuGet packages get their `runtimes/` files for `linux-x64`, `linux-arm64`, `osx-arm64`, `osx-x64`,
+  `win-x64` and `win-arm64`. Like `dotnet restore`, each RID falls back along the
   [RID graph](https://learn.microsoft.com/en-us/dotnet/core/rid-catalog) to the first match:
   `linux-x64` and `linux-arm64` to `linux` and then `unix`, `osx-arm64` and `osx-x64` to `osx`
-  and then `unix`, and `win-x64` to `win`. A package with none of them uses its `lib/` files.
+  and then `unix`, and `win-x64` and `win-arm64` to `win`. A package with none of them uses its `lib/` files.
 
 `bazel coverage` on Windows needs Bazel 9 or later.
+
+On Bazel 8 and newer, compiles support `--experimental_output_paths=strip`, so a library built in two
+configurations compiles once. Bazel 7 accepts the flag and runs compiles unmapped.
 
 ## Running fully offline
 
@@ -217,7 +228,12 @@ use_repo(nuget, "nuget")
 - A mirror or feed can also be a local directory as a `file://` URL, so a machine with no network
   can build from a copy on disk.
 - The mirror holds the archives at `{mirror}/dotnet/Sdk/{version}/{archive}` (see `url_templates`)
-  and `coverlet.console.10.1.0.nupkg` at `{mirror}/` for `bazel coverage`.
+  and `coverlet.console.10.1.0.nupkg` at `{mirror}/` for `bazel coverage`. With public sources on, Bazel
+  also looks for the targeting and apphost pack nupkgs, such as `microsoft.netcore.app.ref.10.0.15.nupkg`, at
+  `{mirror}/` before nuget.org, and for the runtime archives at
+  `{mirror}/dotnet/aspnetcore/Runtime/{runtime version}/{archive}` before builds.dotnet.microsoft.com. With them
+  off, the targeting packs come from the SDK archive of the platform the build runs on and the runtime and
+  apphost from the SDK archive of the target platform. So does an SDK version the rules don't know.
 - With public sources off, a package whose `contentHash` is empty in `packages.lock.json` fails
   instead of downloading unverified.
 

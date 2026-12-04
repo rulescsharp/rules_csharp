@@ -87,6 +87,36 @@ jobs:
           grep -q '_linux_arm64/host/fxr/' arm64.log
           grep -q '_linux_arm64/csc_worker/CscWorker.dll' arm64.log
 
+      - name: Check compiles map their output paths
+        # Under --experimental_output_paths=strip every path csc sees is mapped, so builds that differ only in their
+        # configuration share the compiled assemblies. The second build hits the disk cache, so it needs
+        # --remote_download_outputs=all to put the intermediate reference assembly on disk for cmp.
+        if: runner.os == 'Linux'
+        run: |
+          bazel aquery --experimental_output_paths=strip 'mnemonic("CSharp(Compile|PublicRef)", deps(//tests/integration:ivt_consumer_test))' > mapped.log
+          grep -q 'supports-path-mapping: 1' mapped.log
+          grep -q -- '-out:bazel-out/cfg/bin/tests/integration/ivt_consumer_test_/ivt_consumer_test.dll' mapped.log
+          if grep -v -E '^  (Inputs|Outputs):' mapped.log | grep -E 'bazel-out/k8-'; then exit 1; fi
+          for suffix in a b; do bazel build --experimental_output_paths=strip --remote_download_outputs=all --platform_suffix=$suffix //tests/integration:ivt_consumer_test; done
+          out="$(bazel info output_path)"
+          for f in ivt_consumer_test_/ivt_consumer_test.dll abi_var1/ivt_lib_public_ref/ivt_lib.dll; do cmp "$out/k8-fastbuild-a/bin/tests/integration/$f" "$out/k8-fastbuild-b/bin/tests/integration/$f"; done
+
+      - name: Cross build apps for Arm64 without their SDKs
+        # No hosted runner runs Windows on Arm, so this checks the win-arm64 runtime, apphost and patched exe. A fresh
+        # output base keeps repos fetched by other steps out, so it shows only the host's SDK gets fetched.
+        if: runner.os == 'Linux'
+        run: |
+          ob="$RUNNER_TEMP/cross_output_base"
+          bazel --output_base="$ob" build //tests/analysis:cross_app --platforms=//csharp/constraints:linux_arm64_platform
+          file -L bazel-bin/tests/analysis/cross_app | grep 'ELF 64-bit LSB .*ARM aarch64'
+          file -L "$(find -L bazel-bin/tests/analysis/cross_app_/dotnet/host/fxr -name libhostfxr.so)" | grep 'ELF 64-bit LSB .*ARM aarch64'
+          bazel --output_base="$ob" build //tests/analysis:cross_app --platforms=//csharp/constraints:windows_arm64_platform
+          if ls "$ob/external" | grep -E 'dotnet_exec_.*_(linux|windows)_arm64$|dotnet_sdk_'; then exit 1; fi
+          bazel --output_base="$ob" shutdown
+          file -L bazel-bin/tests/analysis/cross_app.exe | grep 'PE32+ executable'
+          # 0xAA64 is the PE machine type of an Arm64 image.
+          python3 -c "import struct,sys; b=open(sys.argv[1],'rb').read(); o=struct.unpack_from('<I',b,0x3c)[0]; sys.exit(struct.unpack_from('<H',b,o+4)[0]!=0xAA64)" bazel-bin/tests/analysis/cross_app.exe
+
       - name: Check library test filters and results
         run: |
           # Bazel exits with 3 when tests ran and failed, so a build error can't pass for a test failure.
@@ -219,7 +249,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        bazel: [7.x, 8.x, 9.x]
+        # 7.2.0 is the oldest release MODULE.bazel allows
+        bazel: [7.2.0, 7.x, 8.x, 9.x]
     env:
       USE_BAZEL_VERSION: ${{ matrix.bazel }}
     steps:

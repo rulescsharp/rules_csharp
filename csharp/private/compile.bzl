@@ -197,8 +197,16 @@ def framework_references(ctx, deps):
     transitive = [getattr(dep[CSharpInfo], "framework_references", None) for dep in deps if CSharpInfo in dep]
     return depset(own, transitive = [d for d in transitive if d])
 
-def _slash_path(f):
-    return f.path.replace("\\", "/")
+def _add_flags(args, flags):
+    """Adds csc flags, where a (format, File) pair stays a File so Bazel can map its path."""
+    for flag in flags:
+        if type(flag) == "tuple":
+            args.add(flag[1], format = flag[0])
+        else:
+            args.add(flag)
+
+def _dirname(f):
+    return f.dirname
 
 def _net_version(tfm):
     """Returns (major, minor) for netX.Y monikers and None for others such as netstandard2.0."""
@@ -323,7 +331,7 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
 
     # Toolchain reference assemblies
     for ref in toolchain.ref_pack.to_list():
-        args.append("-reference:" + ref.path.replace("\\", "/"))
+        args.append(("-reference:%s", ref))
 
     sdk_flavor = getattr(ctx.attr, "sdk", "Microsoft.NET.Sdk")
     frameworks = framework_references(ctx, direct_deps_and_exports)
@@ -332,7 +340,7 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
     if uses_aspnetcore and hasattr(toolchain, "aspnetcore_ref_pack") and toolchain.aspnetcore_ref_pack:
         aspnet_depsets.append(toolchain.aspnetcore_ref_pack)
         for ref in toolchain.aspnetcore_ref_pack.to_list():
-            args.append("-reference:" + ref.path.replace("\\", "/"))
+            args.append(("-reference:%s", ref))
 
     # dotnet build runs the generators of every targeting pack the project references.
     pack_analyzers = [getattr(toolchain, "ref_pack_analyzers", None) or depset()]
@@ -376,7 +384,7 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
     ]
     all_compile_refs = [internal_refs.get(ref, ref) for ref in dep_compile_refs]
     for ref in all_compile_refs:
-        args.append("-reference:" + ref.path.replace("\\", "/"))
+        args.append(("-reference:%s", ref))
 
     # Analyzers. dotnet build adds the SDK's CA analyzers and the AnalysisLevel config of the target framework,
     # unless the Microsoft.CodeAnalysis.NetAnalyzers package already brings its own copy. A package that ships
@@ -395,9 +403,9 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
         analysis_level_configs = {a.basename: a for a in all_analyzers if a.extension == "globalconfig"} or analysis_level_configs
     analysis_level_config = analysis_level_configs.get("analysislevel_%d_default.globalconfig" % major)
     for analyzer in net_analyzers.to_list() + analyzers:
-        args.append("-analyzer:" + analyzer.path.replace("\\", "/"))
+        args.append(("-analyzer:%s", analyzer))
     if analysis_level_config:
-        args.append("-analyzerconfig:" + analysis_level_config.path.replace("\\", "/"))
+        args.append(("-analyzerconfig:%s", analysis_level_config))
 
     # The build properties dotnet build gives analyzers, such as the platforms CA1416 checks calls against.
     global_configs = [analysis_level_config] if analysis_level_config else []
@@ -409,12 +417,12 @@ build_property.TargetFrameworkIdentifier = .NETCoreApp
 build_property.TargetFrameworkVersion = v{version}
 build_property._SupportedPlatformList = Linux,macOS,Windows
 """.format(tfm = target_framework, version = framework_version))
-        args.append("-analyzerconfig:" + build_properties.path.replace("\\", "/"))
+        args.append(("-analyzerconfig:%s", build_properties))
         global_configs.append(build_properties)
 
     editorconfig_files = getattr(ctx.files, "editorconfig_files", [])
     for f in editorconfig_files:
-        args.append("-analyzerconfig:" + f.path.replace("\\", "/"))
+        args.append(("-analyzerconfig:%s", f))
 
     # Synthesized GlobalUsings
     synthesized_srcs = []
@@ -509,13 +517,13 @@ implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
                     log_name = logical_name if logical_name else (assembly + "." + default_name)
                     culture = _resx_culture(f)
                     if culture:
-                        culture_resources.setdefault(culture, []).append((f, "-resource:" + f.path.replace("\\", "/") + "," + log_name))
+                        culture_resources.setdefault(culture, []).append(("-resource:%s," + log_name.replace("%", "%%"), f))
                     else:
-                        args.append("-resource:" + f.path.replace("\\", "/") + "," + log_name)
+                        args.append(("-resource:%s," + log_name.replace("%", "%%"), f))
         else:
             for f in ctx.files.resources:
                 resource_files.append(f)
-                args.append("-resource:" + f.path.replace("\\", "/"))
+                args.append(("-resource:%s", f))
 
     # Sources
     shared_srcs = ctx.files.srcs + synthesized_srcs + extra_srcs
@@ -524,7 +532,7 @@ implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
     src_dirs = [s for s in shared_srcs if s.is_directory]
     for s in shared_srcs:
         if not s.is_directory:
-            args.append(s.path.replace("\\", "/"))
+            args.append(("%s", s))
 
     # Inputs strictly limited to srcs, resources, toolchain ref_pack, analyzers, and transitive_compile_refs
     direct_inputs = [toolchain.csc_dll] + shared_srcs + resource_files + editorconfig_files + internal_refs.values() + global_configs
@@ -533,24 +541,32 @@ implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
     # Bazel keys a persistent worker on its tools, so a changed CscWorker.dll starts a new worker.
     worker_tools = toolchain.csc_worker_files
     compiler_executable = toolchain.dotnet_muxer
-    compiler_prefix = ["exec", toolchain.csc_worker.path, "--roslyn-dir=" + toolchain.csc_dll.dirname, "--persistent_worker"]
+    worker_args = ctx.actions.args()
+    worker_args.add("exec")
+    worker_args.add(toolchain.csc_worker)
+    worker_args.add_all([toolchain.csc_dll], format_each = "--roslyn-dir=%s", map_each = _dirname)
+    worker_args.add("--persistent_worker")
+    compiler_prefix = [worker_args]
     execution_requirements = {
         "requires-worker-protocol": "proto",
         # CscWorker handles one request at a time, so Bazel runs one worker per concurrent compile.
         "supports-workers": "1",
     }
+    if getattr(toolchain, "supports_path_mapping", False):
+        # Every path reaches csc through an Args File, so Bazel can map them all.
+        execution_requirements["supports-path-mapping"] = "1"
 
     compile_args = ctx.actions.args()
     compile_args.use_param_file("@%s", use_always = True)
     compile_args.set_param_file_format("multiline")
-    compile_args.add("-out:" + out_dll.path.replace("\\", "/"))
-    compile_args.add("-refout:" + refout_dll.path.replace("\\", "/"))
-    compile_args.add("-pdb:" + pdb.path.replace("\\", "/"))
+    compile_args.add(out_dll, format = "-out:%s")
+    compile_args.add(refout_dll, format = "-refout:%s")
+    compile_args.add(pdb, format = "-pdb:%s")
     if xml_doc:
-        compile_args.add("-doc:" + xml_doc.path.replace("\\", "/"))
-    compile_args.add_all(args)
-    compile_args.add_all(src_dirs, map_each = _slash_path)
-    compile_args.add(assembly_info_file.path.replace("\\", "/"))
+        compile_args.add(xml_doc, format = "-doc:%s")
+    _add_flags(compile_args, args)
+    compile_args.add_all(src_dirs)
+    compile_args.add(assembly_info_file)
     compile_env = dict(toolchain.dotnet_env) if hasattr(toolchain, "dotnet_env") and toolchain.dotnet_env else dict(SEALED_DOTNET_ENV)
     compile_env["DOTNET_ROOT"] = toolchain.dotnet_muxer.dirname
     is_win = "win" in toolchain.host_rid
@@ -587,14 +603,14 @@ implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
         public_args = ctx.actions.args()
         public_args.use_param_file("@%s", use_always = True)
         public_args.set_param_file_format("multiline")
-        public_args.add("-out:" + public_ref.path.replace("\\", "/"))
+        public_args.add(public_ref, format = "-out:%s")
         public_args.add("-refonly")
-        public_args.add_all(args)
-        public_args.add_all(src_dirs, map_each = _slash_path)
+        _add_flags(public_args, args)
+        public_args.add_all(src_dirs)
 
         # The compile action already reports every warning and runs the analyzers. Generators still run.
         public_args.add_all(["-warn:0", "-warnaserror-", "-skipanalyzers+"])
-        public_args.add(public_info_file.path.replace("\\", "/"))
+        public_args.add(public_info_file)
         ctx.actions.run(
             toolchain = Label("//csharp:toolchain_type"),
             outputs = [public_ref],
@@ -626,15 +642,15 @@ implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
         satellite_args = ctx.actions.args()
         satellite_args.use_param_file("@%s", use_always = True)
         satellite_args.set_param_file_format("multiline")
-        satellite_args.add("-out:" + satellite.path.replace("\\", "/"))
+        satellite_args.add(satellite, format = "-out:%s")
         satellite_args.add_all(["-target:library", "-noconfig", "-nostdlib+", "-deterministic+", "-utf8output", "-nologo"])
         satellite_args.add_all(toolchain.ref_pack, format_each = "-reference:%s")
-        satellite_args.add_all([arg for _, arg in resources])
-        satellite_args.add(satellite_info.path.replace("\\", "/"))
+        _add_flags(satellite_args, resources)
+        satellite_args.add(satellite_info)
         ctx.actions.run(
             toolchain = Label("//csharp:toolchain_type"),
             outputs = [satellite],
-            inputs = depset(direct = [toolchain.csc_dll, satellite_info] + [f for f, _ in resources], transitive = [toolchain.ref_pack]),
+            inputs = depset(direct = [toolchain.csc_dll, satellite_info] + [f for _, f in resources], transitive = [toolchain.ref_pack]),
             tools = worker_tools,
             executable = compiler_executable,
             arguments = compiler_prefix + [satellite_args],

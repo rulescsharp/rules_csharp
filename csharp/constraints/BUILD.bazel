@@ -33,6 +33,14 @@ config_setting(
 )
 
 config_setting(
+    name = "win_arm64",
+    constraint_values = [
+        "@platforms//os:windows",
+        "@platforms//cpu:aarch64",
+    ],
+)
+
+config_setting(
     name = "win_x64",
     constraint_values = [
         "@platforms//os:windows",
@@ -72,3 +80,11 @@ platform(
     ],
 )
 
+
+platform(
+    name = "windows_arm64_platform",
+    constraint_values = [
+        "@platforms//os:windows",
+        "@platforms//cpu:aarch64",
+    ],
+)

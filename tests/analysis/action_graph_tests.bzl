@@ -1,4 +1,5 @@
 load("@bazel_skylib//lib:unittest.bzl", "analysistest", "asserts")
+load("@dotnet_toolchains//:defs.bzl", "SUPPORTS_PATH_MAPPING")
 load("//csharp:defs.bzl", "CSharpInfo")
 
 
@@ -71,11 +72,12 @@ def _cross_windows_action_test_impl(ctx):
     asserts.equals(env, 1, len(patch_actions))
     patch_action = patch_actions[0]
 
-    patch_inputs = [f.basename for f in patch_action.inputs.to_list()]
+    pack = ctx.attr.pack_platform + "/"
+    patch_inputs = [f.path for f in patch_action.inputs.to_list() if f.basename == "apphost.exe"]
     asserts.true(
         env,
-        "apphost.exe" in patch_inputs,
-        "Expected Windows apphost.exe template in AppHostPatch inputs, got: %s" % patch_inputs,
+        [f for f in patch_inputs if pack in f],
+        "Expected the apphost.exe template of the %s runtime pack, got: %s" % (ctx.attr.pack_platform, patch_inputs),
     )
 
     patch_outputs = [f.basename for f in patch_action.outputs.to_list()]
@@ -110,10 +112,10 @@ def _cross_windows_action_test_impl(ctx):
     tree_action = tree_actions[0]
     asserts.equals(env, [outputs[0]], tree_action.outputs.to_list())
     asserts.true(env, "--link-tree=" + outputs[0].path in tree_action.argv, "Expected the patcher to fill the tree, got: %s" % tree_action.argv)
-    sources = [f for f in tree_action.inputs.to_list() if "win" in f.path and f.is_source]
+    sources = [f for f in tree_action.inputs.to_list() if pack in f.path and f.is_source]
     asserts.true(env, [f for f in sources if "/host/fxr/" in f.path], "Expected hostfxr of the Windows runtime pack")
     asserts.true(env, [f for f in sources if "/shared/Microsoft.NETCore.App/" in f.path], "Expected the shared framework of the Windows runtime pack")
-    asserts.equals(env, [], [f for f in tree_action.inputs.to_list() if "AspNetCore" in f.path and "win" in f.path], "Expected only the frameworks the app references")
+    asserts.equals(env, [], [f for f in tree_action.inputs.to_list() if "AspNetCore" in f.path and pack in f.path], "Expected only the frameworks the app references")
 
     # bazel run reaches the runtime from <exe>.runfiles and from <exe>.runfiles/<workspace>
     exe = target[DefaultInfo].files_to_run.executable
@@ -121,16 +123,25 @@ def _cross_windows_action_test_impl(ctx):
     up = ctx.workspace_name + "/" + "../" * (len(exe.path.split("/")) + 1)
     asserts.true(
         env,
-        dotnet_root.startswith(up + "external/") and "dotnet_sdk_" in dotnet_root and "windows" in dotnet_root,
-        "Expected DOTNET_ROOT to go from the run directory up to the Windows SDK, got: %s" % dotnet_root,
+        dotnet_root.startswith(up + "external/") and "dotnet_runtime_" in dotnet_root and "windows" in dotnet_root,
+        "Expected DOTNET_ROOT to go from the run directory up to the Windows runtime, got: %s" % dotnet_root,
     )
 
     return analysistest.end(env)
 
 cross_windows_action_test = analysistest.make(
     _cross_windows_action_test_impl,
+    attrs = {"pack_platform": attr.string(default = "windows_x86_64")},
     config_settings = {
         "//command_line_option:platforms": str(Label("//csharp/constraints:windows_x64_platform")),
+    },
+)
+
+cross_windows_arm64_action_test = analysistest.make(
+    _cross_windows_action_test_impl,
+    attrs = {"pack_platform": attr.string(default = "windows_arm64")},
+    config_settings = {
+        "//command_line_option:platforms": str(Label("//csharp/constraints:windows_arm64_platform")),
     },
 )
 
@@ -178,6 +189,82 @@ cross_linux_action_test = analysistest.make(
     },
 )
 
+def _sdk_repo(f):
+    # The extension names SDK repos dotnet_exec_<version>_<platform>; the canonical name adds a prefix.
+    repo = f.owner.repo_name if f.owner else ""
+    i = repo.find("dotnet_exec_")
+    return repo[i:] if i >= 0 else None
+
+def _compile_reads_exec_sdk_only_test_impl(ctx):
+    env = analysistest.begin(ctx)
+
+    compile_actions = [a for a in analysistest.target_actions(env) if a.mnemonic == "CSharpCompile"]
+    asserts.equals(env, 1, len(compile_actions))
+    inputs = compile_actions[0].inputs.to_list()
+    csc = [f for f in inputs if f.basename == "csc.dll"]
+    asserts.equals(env, 1, len(csc), "Expected one csc.dll in compile inputs")
+    exec_repo = _sdk_repo(csc[0])
+
+    # The compiler and the reference assemblies don't depend on the target RID, so a cross build
+    # shouldn't read, and so shouldn't fetch, the target platform's SDK.
+    other = {}
+    for f in inputs:
+        repo = _sdk_repo(f)
+        if repo and repo != exec_repo:
+            other.setdefault(repo, []).append(f.short_path)
+    asserts.equals(
+        env,
+        {},
+        {repo: "%d files, such as %s" % (len(paths), paths[0]) for repo, paths in other.items()},
+        "Expected compile inputs only from the exec SDK %s" % exec_repo,
+    )
+
+    return analysistest.end(env)
+
+compile_reads_exec_sdk_only_test = analysistest.make(
+    _compile_reads_exec_sdk_only_test_impl,
+    config_settings = {
+        "//command_line_option:platforms": str(Label("//csharp/constraints:linux_arm64_platform")),
+    },
+)
+
+def _repo(f):
+    # The canonical name of an extension repo ends in the name the extension gave it.
+    return f.owner.repo_name.replace("~", "+").rpartition("+")[2] if f.owner else ""
+
+def _cross_app_reads_target_runtime_test_impl(ctx):
+    env = analysistest.begin(ctx)
+    actions = analysistest.target_actions(env)
+    target = analysistest.target_under_test(env)
+
+    # The apphost comes from the target's Host pack, the runtime and the dotnet in the app directory from the target's runtime.
+    patch = [a for a in actions if a.mnemonic == "CSharpAppHostPatch"][0]
+    apphosts = [_repo(f) for f in patch.inputs.to_list() if f.basename == "apphost"]
+    asserts.equals(env, 1, len(apphosts), "Expected one apphost template")
+    asserts.true(env, apphosts[0].startswith("dotnet_apphost_") and apphosts[0].endswith("_linux_arm64"), "Expected the linux_arm64 apphost, got: %s" % apphosts)
+
+    tree = [a for a in actions if a.mnemonic == "CSharpRuntimeTree"][0]
+    target_files = [f for f in tree.inputs.to_list() if _repo(f).endswith("_linux_arm64")]
+    asserts.true(env, [f for f in target_files if "/host/fxr/" in f.path], "Expected the linux_arm64 hostfxr")
+    asserts.true(env, [f for f in target_files if f.basename == "dotnet"], "Expected the linux_arm64 dotnet in the app directory")
+    asserts.equals(env, [], sorted({_repo(f): None for f in target_files if not _repo(f).startswith("dotnet_runtime_")}.keys()), "Expected the runtime only from dotnet_runtime_*_linux_arm64")
+    runfiles = target[DefaultInfo].default_runfiles.files.to_list()
+    asserts.true(env, [f for f in runfiles if f.basename == "dotnet" and _repo(f).startswith("dotnet_runtime_") and _repo(f).endswith("_linux_arm64")], "Expected the linux_arm64 dotnet in the runfiles")
+
+    # Nothing reads the target platform's SDK, so a cross build doesn't fetch it.
+    files = runfiles + [f for a in actions for f in a.inputs.to_list()]
+    sdk = sorted({_repo(f): None for f in files if _repo(f).startswith("dotnet_exec_") and _repo(f).endswith("_linux_arm64")}.keys())
+    asserts.equals(env, [], sdk, "Expected no file of the linux_arm64 SDK")
+
+    return analysistest.end(env)
+
+cross_app_reads_target_runtime_test = analysistest.make(
+    _cross_app_reads_target_runtime_test_impl,
+    config_settings = {
+        "//command_line_option:platforms": str(Label("//csharp/constraints:linux_arm64_platform")),
+    },
+)
+
 def _csc_worker_action_test_impl(ctx):
     env = analysistest.begin(ctx)
 
@@ -201,6 +288,26 @@ def _csc_worker_action_test_impl(ctx):
     return analysistest.end(env)
 
 csc_worker_action_test = analysistest.make(_csc_worker_action_test_impl)
+
+_PathMappingInfo = provider(doc = "supports_path_mapping of the resolved C# toolchain.", fields = ["supports_path_mapping"])
+
+def _resolved_path_mapping_impl(ctx):
+    return [_PathMappingInfo(supports_path_mapping = ctx.toolchains[Label("//csharp:toolchain_type")].csharp_info.supports_path_mapping)]
+
+resolved_path_mapping = rule(
+    implementation = _resolved_path_mapping_impl,
+    toolchains = [Label("//csharp:toolchain_type")],
+)
+
+def _toolchain_path_mapping_test_impl(ctx):
+    env = analysistest.begin(ctx)
+
+    # Compiles carry supports-path-mapping exactly when this is True, which the CI step checks with aquery.
+    asserts.equals(env, SUPPORTS_PATH_MAPPING, analysistest.target_under_test(env)[_PathMappingInfo].supports_path_mapping)
+
+    return analysistest.end(env)
+
+toolchain_path_mapping_test = analysistest.make(_toolchain_path_mapping_test_impl)
 
 def _web_sdk_action_test_impl(ctx):
     env = analysistest.begin(ctx)
@@ -435,12 +542,12 @@ expect_failure_test = analysistest.make(
     expect_failure = True,
 )
 
-# Windows on Arm64 has no .NET SDK toolchain.
+# Linux on RISC-V has no .NET SDK toolchain.
 no_sdk_platform_failure_test = analysistest.make(
     _expect_failure_test_impl,
     attrs = {"message": attr.string(mandatory = True)},
     config_settings = {
-        "//command_line_option:platforms": str(Label("//tests/analysis:windows_arm64_platform")),
+        "//command_line_option:platforms": str(Label("//tests/analysis:linux_riscv64_platform")),
         str(Label("//csharp/settings:target_framework")): "net10.0",
     },
     expect_failure = True,

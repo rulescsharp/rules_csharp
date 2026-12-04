@@ -216,14 +216,14 @@
     },
     "@@rules_csharp+//csharp:extensions.bzl%csharp": {
       "general": {
-        "bzlTransitiveDigest": "QdTBODsmJ9VRHkaA9svH0Lk00QiJtA92J3X95Hhm6sE=",
+        "bzlTransitiveDigest": "RB3Wo4RHeSU/oF4V/bp/chin5c1mFka6H1SSCZhMQIQ=",
         "usagesDigest": "c2LakH3bpMum/Zp8SZPnpBf/N2oIYLYoZfAfC9YndJU=",
         "recordedInputs": [
           "REPO_MAPPING:rules_csharp+,bazel_skylib bazel_skylib+",
           "REPO_MAPPING:rules_csharp+,bazel_tools bazel_tools"
         ],
         "generatedRepoSpecs": {
-          "dotnet_sdk_8_0_428_darwin_arm64": {
+          "dotnet_exec_8_0_428_darwin_arm64": {
             "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "tar.gz",
@@ -233,11 +233,18 @@
               "platform": "darwin_arm64",
               "rid": "osx-arm64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-osx-arm64.tar.gz"
+                "https://builds.dotnet.microsoft.com/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-osx-arm64.tar.gz"
               ]
             }
           },
-          "dotnet_sdk_8_0_428_darwin_x86_64": {
+          "dotnet_sdk_8_0_428_darwin_arm64": {
+            "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
+            "attributes": {
+              "dotnet_bin": "dotnet",
+              "exec_repo": "dotnet_exec_8_0_428_darwin_arm64"
+            }
+          },
+          "dotnet_exec_8_0_428_darwin_x86_64": {
             "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "tar.gz",
@@ -247,11 +254,18 @@
               "platform": "darwin_x86_64",
               "rid": "osx-x64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-osx-x64.tar.gz"
+                "https://builds.dotnet.microsoft.com/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-osx-x64.tar.gz"
               ]
             }
           },
-          "dotnet_sdk_8_0_428_linux_arm64": {
+          "dotnet_sdk_8_0_428_darwin_x86_64": {
+            "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
+            "attributes": {
+              "dotnet_bin": "dotnet",
+              "exec_repo": "dotnet_exec_8_0_428_darwin_x86_64"
+            }
+          },
+          "dotnet_exec_8_0_428_linux_arm64": {
             "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "tar.gz",
@@ -261,11 +275,18 @@
               "platform": "linux_arm64",
               "rid": "linux-arm64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-linux-arm64.tar.gz"
+                "https://builds.dotnet.microsoft.com/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-linux-arm64.tar.gz"
               ]
             }
           },
-          "dotnet_sdk_8_0_428_linux_x86_64": {
+          "dotnet_sdk_8_0_428_linux_arm64": {
+            "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
+            "attributes": {
+              "dotnet_bin": "dotnet",
+              "exec_repo": "dotnet_exec_8_0_428_linux_arm64"
+            }
+          },
+          "dotnet_exec_8_0_428_linux_x86_64": {
             "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "tar.gz",
@@ -275,11 +296,39 @@
               "platform": "linux_x86_64",
               "rid": "linux-x64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-linux-x64.tar.gz"
+                "https://builds.dotnet.microsoft.com/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-linux-x64.tar.gz"
               ]
             }
           },
-          "dotnet_sdk_8_0_428_windows_x86_64": {
+          "dotnet_sdk_8_0_428_linux_x86_64": {
+            "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
+            "attributes": {
+              "dotnet_bin": "dotnet",
+              "exec_repo": "dotnet_exec_8_0_428_linux_x86_64"
+            }
+          },
+          "dotnet_exec_8_0_428_windows_arm64": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%sdk_exec",
+            "attributes": {
+              "archive_ext": "zip",
+              "auth_patterns": {},
+              "dotnet_version": "8.0.428",
+              "integrity": "sha512-kJQ35gAb3TtfmloJFPmQwWX1aHVwQwRCYx3qh3Xdv15vs+t4QMu7qvANSDCiBdG+aPTgSNS7U07FoDztD0uD+Q==",
+              "platform": "windows_arm64",
+              "rid": "win-arm64",
+              "urls": [
+                "https://builds.dotnet.microsoft.com/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-win-arm64.zip"
+              ]
+            }
+          },
+          "dotnet_sdk_8_0_428_windows_arm64": {
+            "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
+            "attributes": {
+              "dotnet_bin": "dotnet.exe",
+              "exec_repo": "dotnet_exec_8_0_428_windows_arm64"
+            }
+          },
+          "dotnet_exec_8_0_428_windows_x86_64": {
             "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "zip",
@@ -289,11 +338,18 @@
               "platform": "windows_x86_64",
               "rid": "win-x64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-win-x64.zip"
+                "https://builds.dotnet.microsoft.com/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-win-x64.zip"
               ]
             }
           },
-          "dotnet_sdk_9_0_321_darwin_arm64": {
+          "dotnet_sdk_8_0_428_windows_x86_64": {
+            "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
+            "attributes": {
+              "dotnet_bin": "dotnet.exe",
+              "exec_repo": "dotnet_exec_8_0_428_windows_x86_64"
+            }
+          },
+          "dotnet_exec_9_0_321_darwin_arm64": {
             "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "tar.gz",
@@ -303,11 +359,18 @@
               "platform": "darwin_arm64",
               "rid": "osx-arm64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/9.0.321/dotnet-sdk-9.0.321-osx-arm64.tar.gz"
+                "https://builds.dotnet.microsoft.com/dotnet/Sdk/9.0.321/dotnet-sdk-9.0.321-osx-arm64.tar.gz"
               ]
             }
           },
-          "dotnet_sdk_9_0_321_darwin_x86_64": {
+          "dotnet_sdk_9_0_321_darwin_arm64": {
+            "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
+            "attributes": {
+              "dotnet_bin": "dotnet",
+              "exec_repo": "dotnet_exec_9_0_321_darwin_arm64"
+            }
+          },
+          "dotnet_exec_9_0_321_darwin_x86_64": {
             "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "tar.gz",
@@ -317,11 +380,18 @@
               "platform": "darwin_x86_64",
               "rid": "osx-x64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/9.0.321/dotnet-sdk-9.0.321-osx-x64.tar.gz"
+                "https://builds.dotnet.microsoft.com/dotnet/Sdk/9.0.321/dotnet-sdk-9.0.321-osx-x64.tar.gz"
               ]
             }
           },
-          "dotnet_sdk_9_0_321_linux_arm64": {
+          "dotnet_sdk_9_0_321_darwin_x86_64": {
+            "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
+            "attributes": {
+              "dotnet_bin": "dotnet",
+              "exec_repo": "dotnet_exec_9_0_321_darwin_x86_64"
+            }
+          },
+          "dotnet_exec_9_0_321_linux_arm64": {
             "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "tar.gz",
@@ -331,11 +401,18 @@
               "platform": "linux_arm64",
               "rid": "linux-arm64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/9.0.321/dotnet-sdk-9.0.321-linux-arm64.tar.gz"
+                "https://builds.dotnet.microsoft.com/dotnet/Sdk/9.0.321/dotnet-sdk-9.0.321-linux-arm64.tar.gz"
               ]
             }
           },
-          "dotnet_sdk_9_0_321_linux_x86_64": {
+          "dotnet_sdk_9_0_321_linux_arm64": {
+            "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
+            "attributes": {
+              "dotnet_bin": "dotnet",
+              "exec_repo": "dotnet_exec_9_0_321_linux_arm64"
+            }
+          },
+          "dotnet_exec_9_0_321_linux_x86_64": {
             "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "tar.gz",
@@ -345,11 +422,39 @@
               "platform": "linux_x86_64",
               "rid": "linux-x64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/9.0.321/dotnet-sdk-9.0.321-linux-x64.tar.gz"
+                "https://builds.dotnet.microsoft.com/dotnet/Sdk/9.0.321/dotnet-sdk-9.0.321-linux-x64.tar.gz"
               ]
             }
           },
-          "dotnet_sdk_9_0_321_windows_x86_64": {
+          "dotnet_sdk_9_0_321_linux_x86_64": {
+            "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
+            "attributes": {
+              "dotnet_bin": "dotnet",
+              "exec_repo": "dotnet_exec_9_0_321_linux_x86_64"
+            }
+          },
+          "dotnet_exec_9_0_321_windows_arm64": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%sdk_exec",
+            "attributes": {
+              "archive_ext": "zip",
+              "auth_patterns": {},
+              "dotnet_version": "9.0.321",
+              "integrity": "sha512-Ygjze7IofbloUvVq1Yl86Ui9NCmiJiIrwZaCNPKnuYF4caIxxrD7XOJx3WSr5PJqBg65V09vd1JdpV4eiyKyjw==",
+              "platform": "windows_arm64",
+              "rid": "win-arm64",
+              "urls": [
+                "https://builds.dotnet.microsoft.com/dotnet/Sdk/9.0.321/dotnet-sdk-9.0.321-win-arm64.zip"
+              ]
+            }
+          },
+          "dotnet_sdk_9_0_321_windows_arm64": {
+            "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
+            "attributes": {
+              "dotnet_bin": "dotnet.exe",
+              "exec_repo": "dotnet_exec_9_0_321_windows_arm64"
+            }
+          },
+          "dotnet_exec_9_0_321_windows_x86_64": {
             "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "zip",
@@ -359,11 +464,18 @@
               "platform": "windows_x86_64",
               "rid": "win-x64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/9.0.321/dotnet-sdk-9.0.321-win-x64.zip"
+                "https://builds.dotnet.microsoft.com/dotnet/Sdk/9.0.321/dotnet-sdk-9.0.321-win-x64.zip"
               ]
             }
           },
-          "dotnet_sdk_10_0_115_darwin_arm64": {
+          "dotnet_sdk_9_0_321_windows_x86_64": {
+            "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
+            "attributes": {
+              "dotnet_bin": "dotnet.exe",
+              "exec_repo": "dotnet_exec_9_0_321_windows_x86_64"
+            }
+          },
+          "dotnet_exec_10_0_115_darwin_arm64": {
             "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "tar.gz",
@@ -373,11 +485,18 @@
               "platform": "darwin_arm64",
               "rid": "osx-arm64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/10.0.115/dotnet-sdk-10.0.115-osx-arm64.tar.gz"
+                "https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.115/dotnet-sdk-10.0.115-osx-arm64.tar.gz"
               ]
             }
           },
-          "dotnet_sdk_10_0_115_darwin_x86_64": {
+          "dotnet_sdk_10_0_115_darwin_arm64": {
+            "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
+            "attributes": {
+              "dotnet_bin": "dotnet",
+              "exec_repo": "dotnet_exec_10_0_115_darwin_arm64"
+            }
+          },
+          "dotnet_exec_10_0_115_darwin_x86_64": {
             "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "tar.gz",
@@ -387,11 +506,18 @@
               "platform": "darwin_x86_64",
               "rid": "osx-x64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/10.0.115/dotnet-sdk-10.0.115-osx-x64.tar.gz"
+                "https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.115/dotnet-sdk-10.0.115-osx-x64.tar.gz"
               ]
             }
           },
-          "dotnet_sdk_10_0_115_linux_arm64": {
+          "dotnet_sdk_10_0_115_darwin_x86_64": {
+            "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
+            "attributes": {
+              "dotnet_bin": "dotnet",
+              "exec_repo": "dotnet_exec_10_0_115_darwin_x86_64"
+            }
+          },
+          "dotnet_exec_10_0_115_linux_arm64": {
             "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "tar.gz",
@@ -401,11 +527,18 @@
               "platform": "linux_arm64",
               "rid": "linux-arm64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/10.0.115/dotnet-sdk-10.0.115-linux-arm64.tar.gz"
+                "https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.115/dotnet-sdk-10.0.115-linux-arm64.tar.gz"
               ]
             }
           },
-          "dotnet_sdk_10_0_115_linux_x86_64": {
+          "dotnet_sdk_10_0_115_linux_arm64": {
+            "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
+            "attributes": {
+              "dotnet_bin": "dotnet",
+              "exec_repo": "dotnet_exec_10_0_115_linux_arm64"
+            }
+          },
+          "dotnet_exec_10_0_115_linux_x86_64": {
             "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "tar.gz",
@@ -415,11 +548,39 @@
               "platform": "linux_x86_64",
               "rid": "linux-x64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/10.0.115/dotnet-sdk-10.0.115-linux-x64.tar.gz"
+                "https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.115/dotnet-sdk-10.0.115-linux-x64.tar.gz"
               ]
             }
           },
-          "dotnet_sdk_10_0_115_windows_x86_64": {
+          "dotnet_sdk_10_0_115_linux_x86_64": {
+            "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
+            "attributes": {
+              "dotnet_bin": "dotnet",
+              "exec_repo": "dotnet_exec_10_0_115_linux_x86_64"
+            }
+          },
+          "dotnet_exec_10_0_115_windows_arm64": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%sdk_exec",
+            "attributes": {
+              "archive_ext": "zip",
+              "auth_patterns": {},
+              "dotnet_version": "10.0.115",
+              "integrity": "sha512-N5EpxtCbCwwp08gka5PNPFDStnGYnVD32oC31/RppGtFZ1AFgldXfgsyq44zkvFAOEAMyqfV+Vw+yyc4EAk/Xg==",
+              "platform": "windows_arm64",
+              "rid": "win-arm64",
+              "urls": [
+                "https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.115/dotnet-sdk-10.0.115-win-arm64.zip"
+              ]
+            }
+          },
+          "dotnet_sdk_10_0_115_windows_arm64": {
+            "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
+            "attributes": {
+              "dotnet_bin": "dotnet.exe",
+              "exec_repo": "dotnet_exec_10_0_115_windows_arm64"
+            }
+          },
+          "dotnet_exec_10_0_115_windows_x86_64": {
             "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%sdk_exec",
             "attributes": {
               "archive_ext": "zip",
@@ -429,7 +590,506 @@
               "platform": "windows_x86_64",
               "rid": "win-x64",
               "urls": [
-                "https://dotnetcli.azureedge.net/dotnet/Sdk/10.0.115/dotnet-sdk-10.0.115-win-x64.zip"
+                "https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.115/dotnet-sdk-10.0.115-win-x64.zip"
+              ]
+            }
+          },
+          "dotnet_sdk_10_0_115_windows_x86_64": {
+            "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
+            "attributes": {
+              "dotnet_bin": "dotnet.exe",
+              "exec_repo": "dotnet_exec_10_0_115_windows_x86_64"
+            }
+          },
+          "dotnet_ref_8_0_428": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
+            "attributes": {
+              "add_prefix": "packs/Microsoft.NETCore.App.Ref/8.0.34",
+              "auth_patterns": {},
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"ref_pack\",\n    srcs = glob([\"packs/Microsoft.NETCore.App.Ref/*/ref/*/*.dll\"]),\n)\n\n# The source generators dotnet build runs for every project, such as [GeneratedRegex] and [LibraryImport].\nfilegroup(\n    name = \"ref_pack_analyzers\",\n    srcs = glob([\"packs/Microsoft.NETCore.App.Ref/*/analyzers/dotnet/cs/*.dll\"], allow_empty = True),\n)\n",
+              "integrity": "sha512-QLps42KPNzKF1BPqXDJmCsUlImQbvXOs4J9ZaKJPAOGaH3Js0MCalnq213Hu93+meiiIu1GnajfDJb9EYOkBZg==",
+              "type": "zip",
+              "urls": [
+                "https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.ref/8.0.34/microsoft.netcore.app.ref.8.0.34.nupkg"
+              ]
+            }
+          },
+          "dotnet_aspnetcore_ref_8_0_428": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
+            "attributes": {
+              "add_prefix": "packs/Microsoft.AspNetCore.App.Ref/8.0.34",
+              "auth_patterns": {},
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"aspnetcore_ref_pack\",\n    srcs = glob([\"packs/Microsoft.AspNetCore.App.Ref/*/ref/*/*.dll\"]),\n)\n\n# dotnet build leaves the request delegate and configuration binding generators off unless the app is trimmed.\nfilegroup(\n    name = \"aspnetcore_ref_pack_analyzers\",\n    srcs = glob(\n        [\n            \"packs/Microsoft.AspNetCore.App.Ref/*/analyzers/dotnet/cs/*.dll\",\n            \"packs/Microsoft.AspNetCore.App.Ref/*/analyzers/dotnet/roslyn*/cs/*.dll\",\n        ],\n        exclude = [\n            \"**/Microsoft.AspNetCore.Http.RequestDelegateGenerator.dll\",\n            \"**/Microsoft.Extensions.Configuration.Binder.SourceGeneration.dll\",\n        ],\n        allow_empty = True,\n    ),\n)\n",
+              "integrity": "sha512-U8ra1o/i+Sfb3QF30/f5MKfc7UVymmkhUd67UDxdx2cqZdMrX4mKS7ongx3mbRQmlX1YNnyUaW9IOtje/YTumw==",
+              "type": "zip",
+              "urls": [
+                "https://api.nuget.org/v3-flatcontainer/microsoft.aspnetcore.app.ref/8.0.34/microsoft.aspnetcore.app.ref.8.0.34.nupkg"
+              ]
+            }
+          },
+          "dotnet_ref_9_0_321": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
+            "attributes": {
+              "add_prefix": "packs/Microsoft.NETCore.App.Ref/9.0.23",
+              "auth_patterns": {},
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"ref_pack\",\n    srcs = glob([\"packs/Microsoft.NETCore.App.Ref/*/ref/*/*.dll\"]),\n)\n\n# The source generators dotnet build runs for every project, such as [GeneratedRegex] and [LibraryImport].\nfilegroup(\n    name = \"ref_pack_analyzers\",\n    srcs = glob([\"packs/Microsoft.NETCore.App.Ref/*/analyzers/dotnet/cs/*.dll\"], allow_empty = True),\n)\n",
+              "integrity": "sha512-+Ry23+CwUQr6X/qIST4CXk5gqyvHInI/MSX1oqWAF0cwHcxiZN8uJqBYwgD3JytVDw4ToAqkV4G3FwXTe55YwA==",
+              "type": "zip",
+              "urls": [
+                "https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.ref/9.0.23/microsoft.netcore.app.ref.9.0.23.nupkg"
+              ]
+            }
+          },
+          "dotnet_aspnetcore_ref_9_0_321": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
+            "attributes": {
+              "add_prefix": "packs/Microsoft.AspNetCore.App.Ref/9.0.23",
+              "auth_patterns": {},
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"aspnetcore_ref_pack\",\n    srcs = glob([\"packs/Microsoft.AspNetCore.App.Ref/*/ref/*/*.dll\"]),\n)\n\n# dotnet build leaves the request delegate and configuration binding generators off unless the app is trimmed.\nfilegroup(\n    name = \"aspnetcore_ref_pack_analyzers\",\n    srcs = glob(\n        [\n            \"packs/Microsoft.AspNetCore.App.Ref/*/analyzers/dotnet/cs/*.dll\",\n            \"packs/Microsoft.AspNetCore.App.Ref/*/analyzers/dotnet/roslyn*/cs/*.dll\",\n        ],\n        exclude = [\n            \"**/Microsoft.AspNetCore.Http.RequestDelegateGenerator.dll\",\n            \"**/Microsoft.Extensions.Configuration.Binder.SourceGeneration.dll\",\n        ],\n        allow_empty = True,\n    ),\n)\n",
+              "integrity": "sha512-tTUJLRivsRqJGITvyAYp732ZU5byuuaFOx4dbfl8sOpIkCvUckkpjL+occOQmeTVOMo0PIjE18biHqDdewwETg==",
+              "type": "zip",
+              "urls": [
+                "https://api.nuget.org/v3-flatcontainer/microsoft.aspnetcore.app.ref/9.0.23/microsoft.aspnetcore.app.ref.9.0.23.nupkg"
+              ]
+            }
+          },
+          "dotnet_ref_10_0_115": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
+            "attributes": {
+              "add_prefix": "packs/Microsoft.NETCore.App.Ref/10.0.15",
+              "auth_patterns": {},
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"ref_pack\",\n    srcs = glob([\"packs/Microsoft.NETCore.App.Ref/*/ref/*/*.dll\"]),\n)\n\n# The source generators dotnet build runs for every project, such as [GeneratedRegex] and [LibraryImport].\nfilegroup(\n    name = \"ref_pack_analyzers\",\n    srcs = glob([\"packs/Microsoft.NETCore.App.Ref/*/analyzers/dotnet/cs/*.dll\"], allow_empty = True),\n)\n",
+              "integrity": "sha512-fS+R/OlE7AEqsnQ5FzHYUAR5dw4l3jF4eXpmk8dCCas0BFRd4LNlpzZ4BYcLoOOY3IM7JuEoF/1gwdgr8rfF8Q==",
+              "type": "zip",
+              "urls": [
+                "https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.ref/10.0.15/microsoft.netcore.app.ref.10.0.15.nupkg"
+              ]
+            }
+          },
+          "dotnet_aspnetcore_ref_10_0_115": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
+            "attributes": {
+              "add_prefix": "packs/Microsoft.AspNetCore.App.Ref/10.0.15",
+              "auth_patterns": {},
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"aspnetcore_ref_pack\",\n    srcs = glob([\"packs/Microsoft.AspNetCore.App.Ref/*/ref/*/*.dll\"]),\n)\n\n# dotnet build leaves the request delegate and configuration binding generators off unless the app is trimmed.\nfilegroup(\n    name = \"aspnetcore_ref_pack_analyzers\",\n    srcs = glob(\n        [\n            \"packs/Microsoft.AspNetCore.App.Ref/*/analyzers/dotnet/cs/*.dll\",\n            \"packs/Microsoft.AspNetCore.App.Ref/*/analyzers/dotnet/roslyn*/cs/*.dll\",\n        ],\n        exclude = [\n            \"**/Microsoft.AspNetCore.Http.RequestDelegateGenerator.dll\",\n            \"**/Microsoft.Extensions.Configuration.Binder.SourceGeneration.dll\",\n        ],\n        allow_empty = True,\n    ),\n)\n",
+              "integrity": "sha512-scmS5owAPL7EYn5egcNtAU4AbuMFmOCkpf26W9m2GRgosPd6bL1KurB4jRADbfc0jOeBjuII6oxK3/EnOUBstA==",
+              "type": "zip",
+              "urls": [
+                "https://api.nuget.org/v3-flatcontainer/microsoft.aspnetcore.app.ref/10.0.15/microsoft.aspnetcore.app.ref.10.0.15.nupkg"
+              ]
+            }
+          },
+          "dotnet_runtime_8_0_428_darwin_arm64": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
+            "attributes": {
+              "auth_patterns": {},
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nexports_files([\"dotnet\"])\n\nfilegroup(\n    name = \"dotnet_muxer\",\n    srcs = [\"dotnet\"],\n)\n\nfilegroup(\n    name = \"runtime_pack\",\n    srcs = glob([\n        \"shared/Microsoft.NETCore.App/**\",\n        \"shared/Microsoft.AspNetCore.App/**\",\n        \"host/fxr/**\",\n    ]),\n)\n",
+              "integrity": "sha512-EADCbJvmVeEkZ4Vp5TmCyEF1lJyvc9o1FLI+1f05/o/QZn1AEkxlC2uXaYwmS9NMhFAFX3NPuigPD7lDtBc6CQ==",
+              "urls": [
+                "https://builds.dotnet.microsoft.com/dotnet/aspnetcore/Runtime/8.0.34/aspnetcore-runtime-8.0.34-osx-arm64.tar.gz"
+              ]
+            }
+          },
+          "dotnet_apphost_8_0_428_darwin_arm64": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
+            "attributes": {
+              "auth_patterns": {},
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"host_pack\",\n    srcs = [\"runtimes/osx-arm64/native/apphost\"],\n)\n",
+              "integrity": "sha512-FPf5y0ncSURlTDO4W2HZub669PsAedyVgZHhQnTgaQXtxUJUmZjs8/wmYoCy8TLSWA47AZ7WuxDNPpQKxLZnXg==",
+              "type": "zip",
+              "urls": [
+                "https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.host.osx-arm64/8.0.34/microsoft.netcore.app.host.osx-arm64.8.0.34.nupkg"
+              ]
+            }
+          },
+          "dotnet_runtime_8_0_428_darwin_x86_64": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
+            "attributes": {
+              "auth_patterns": {},
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nexports_files([\"dotnet\"])\n\nfilegroup(\n    name = \"dotnet_muxer\",\n    srcs = [\"dotnet\"],\n)\n\nfilegroup(\n    name = \"runtime_pack\",\n    srcs = glob([\n        \"shared/Microsoft.NETCore.App/**\",\n        \"shared/Microsoft.AspNetCore.App/**\",\n        \"host/fxr/**\",\n    ]),\n)\n",
+              "integrity": "sha512-L31uD6b7sdLbeAip2YQ02vCJ/sZUbObd6ox8udrOwVkWRpzzNSE/JOyQYqYcXUM2HUngIGMf1eHjIS2N74D6pg==",
+              "urls": [
+                "https://builds.dotnet.microsoft.com/dotnet/aspnetcore/Runtime/8.0.34/aspnetcore-runtime-8.0.34-osx-x64.tar.gz"
+              ]
+            }
+          },
+          "dotnet_apphost_8_0_428_darwin_x86_64": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
+            "attributes": {
+              "auth_patterns": {},
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"host_pack\",\n    srcs = [\"runtimes/osx-x64/native/apphost\"],\n)\n",
+              "integrity": "sha512-R5DjILTLRVjc3IkUYtCIu9pYLFLbIxqesjDNSD8s0gWFQbth2dRRV1uqVigcrImzspp5wLNuXc2gBm9iK/Z7dw==",
+              "type": "zip",
+              "urls": [
+                "https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.host.osx-x64/8.0.34/microsoft.netcore.app.host.osx-x64.8.0.34.nupkg"
+              ]
+            }
+          },
+          "dotnet_runtime_8_0_428_linux_arm64": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
+            "attributes": {
+              "auth_patterns": {},
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nexports_files([\"dotnet\"])\n\nfilegroup(\n    name = \"dotnet_muxer\",\n    srcs = [\"dotnet\"],\n)\n\nfilegroup(\n    name = \"runtime_pack\",\n    srcs = glob([\n        \"shared/Microsoft.NETCore.App/**\",\n        \"shared/Microsoft.AspNetCore.App/**\",\n        \"host/fxr/**\",\n    ]),\n)\n",
+              "integrity": "sha512-NHwL8eXB5QDBWn5Fvd0velSuoZZbCq4Yel8PIUg+Nl2Nyt0cYWaRa8yIVh71moCLCeDA6MqJTm+UbfC6Zo+5Lg==",
+              "urls": [
+                "https://builds.dotnet.microsoft.com/dotnet/aspnetcore/Runtime/8.0.34/aspnetcore-runtime-8.0.34-linux-arm64.tar.gz"
+              ]
+            }
+          },
+          "dotnet_apphost_8_0_428_linux_arm64": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
+            "attributes": {
+              "auth_patterns": {},
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"host_pack\",\n    srcs = [\"runtimes/linux-arm64/native/apphost\"],\n)\n",
+              "integrity": "sha512-DtVYmb1Kj/hecIVDiaYiD6RgFwalgvTnUuoyAmhhsaL1cDgSC8K183VeJHKc1tbWeMvM2pP2Wymst7p4nJQNWw==",
+              "type": "zip",
+              "urls": [
+                "https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.host.linux-arm64/8.0.34/microsoft.netcore.app.host.linux-arm64.8.0.34.nupkg"
+              ]
+            }
+          },
+          "dotnet_runtime_8_0_428_linux_x86_64": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
+            "attributes": {
+              "auth_patterns": {},
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nexports_files([\"dotnet\"])\n\nfilegroup(\n    name = \"dotnet_muxer\",\n    srcs = [\"dotnet\"],\n)\n\nfilegroup(\n    name = \"runtime_pack\",\n    srcs = glob([\n        \"shared/Microsoft.NETCore.App/**\",\n        \"shared/Microsoft.AspNetCore.App/**\",\n        \"host/fxr/**\",\n    ]),\n)\n",
+              "integrity": "sha512-7PWxTYp+wyo2YvEx50xA+QA1NOmLJMaCwHwNaPZT0I+x1nybNJfv3T0nkBecvtqfyAsfiHNpZEEXGdlP6tqVMw==",
+              "urls": [
+                "https://builds.dotnet.microsoft.com/dotnet/aspnetcore/Runtime/8.0.34/aspnetcore-runtime-8.0.34-linux-x64.tar.gz"
+              ]
+            }
+          },
+          "dotnet_apphost_8_0_428_linux_x86_64": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
+            "attributes": {
+              "auth_patterns": {},
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"host_pack\",\n    srcs = [\"runtimes/linux-x64/native/apphost\"],\n)\n",
+              "integrity": "sha512-5KWYsmss0Mof30sjjCiNrN8tKM61+aSU0Qt+nQZ9a6W4TKymTOohO82N8vPawMoKMhEWHe32ConIwhT2EO89+Q==",
+              "type": "zip",
+              "urls": [
+                "https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.host.linux-x64/8.0.34/microsoft.netcore.app.host.linux-x64.8.0.34.nupkg"
+              ]
+            }
+          },
+          "dotnet_runtime_8_0_428_windows_arm64": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
+            "attributes": {
+              "auth_patterns": {},
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nexports_files([\"dotnet.exe\"])\n\nfilegroup(\n    name = \"dotnet_muxer\",\n    srcs = [\"dotnet.exe\"],\n)\n\nfilegroup(\n    name = \"runtime_pack\",\n    srcs = glob([\n        \"shared/Microsoft.NETCore.App/**\",\n        \"shared/Microsoft.AspNetCore.App/**\",\n        \"host/fxr/**\",\n    ]),\n)\n",
+              "integrity": "sha512-zzygUMiazMh4V/walR776QmiCpGZ4xAyI0/tOC0L8jGHob9vKxCuuR+NuxhDcDbEpNl8PWUyiRT7Zp4qi1sEyQ==",
+              "urls": [
+                "https://builds.dotnet.microsoft.com/dotnet/aspnetcore/Runtime/8.0.34/aspnetcore-runtime-8.0.34-win-arm64.zip"
+              ]
+            }
+          },
+          "dotnet_apphost_8_0_428_windows_arm64": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
+            "attributes": {
+              "auth_patterns": {},
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"host_pack\",\n    srcs = [\"runtimes/win-arm64/native/apphost.exe\"],\n)\n",
+              "integrity": "sha512-9Sx971IXZUAp6a906c810WClq1O/cTZXejMkIYbix2EjJ6NguDieY2c4ejNwfzw32Cmzo0mfxoQ0lznUOkEmsw==",
+              "type": "zip",
+              "urls": [
+                "https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.host.win-arm64/8.0.34/microsoft.netcore.app.host.win-arm64.8.0.34.nupkg"
+              ]
+            }
+          },
+          "dotnet_runtime_8_0_428_windows_x86_64": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
+            "attributes": {
+              "auth_patterns": {},
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nexports_files([\"dotnet.exe\"])\n\nfilegroup(\n    name = \"dotnet_muxer\",\n    srcs = [\"dotnet.exe\"],\n)\n\nfilegroup(\n    name = \"runtime_pack\",\n    srcs = glob([\n        \"shared/Microsoft.NETCore.App/**\",\n        \"shared/Microsoft.AspNetCore.App/**\",\n        \"host/fxr/**\",\n    ]),\n)\n",
+              "integrity": "sha512-wZ9VYv//Tcv0eB6F0NRgHX1bVXvb3D697u7wyH9aH2B1y4tH0jDThZGDCUQLwSOHtwtZUwW0ktxNcb1Ax7F7AQ==",
+              "urls": [
+                "https://builds.dotnet.microsoft.com/dotnet/aspnetcore/Runtime/8.0.34/aspnetcore-runtime-8.0.34-win-x64.zip"
+              ]
+            }
+          },
+          "dotnet_apphost_8_0_428_windows_x86_64": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
+            "attributes": {
+              "auth_patterns": {},
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"host_pack\",\n    srcs = [\"runtimes/win-x64/native/apphost.exe\"],\n)\n",
+              "integrity": "sha512-LL28BkGTJlcDiyoGmG1hWlmq077vOA874a4LVmwpLVXGTwDRujrY1dRx59y6AyEtvguv9wO2uLA9o9AWyfkBBA==",
+              "type": "zip",
+              "urls": [
+                "https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.host.win-x64/8.0.34/microsoft.netcore.app.host.win-x64.8.0.34.nupkg"
+              ]
+            }
+          },
+          "dotnet_runtime_9_0_321_darwin_arm64": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
+            "attributes": {
+              "auth_patterns": {},
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nexports_files([\"dotnet\"])\n\nfilegroup(\n    name = \"dotnet_muxer\",\n    srcs = [\"dotnet\"],\n)\n\nfilegroup(\n    name = \"runtime_pack\",\n    srcs = glob([\n        \"shared/Microsoft.NETCore.App/**\",\n        \"shared/Microsoft.AspNetCore.App/**\",\n        \"host/fxr/**\",\n    ]),\n)\n",
+              "integrity": "sha512-Zl60+a7lkpjw8ihS2HjMOv4oub31wD/T+v3nzeZUpV0MPgJi/RK1jh0E1upRTosjIZCVcEB+Rl9H3gd+hPCa/Q==",
+              "urls": [
+                "https://builds.dotnet.microsoft.com/dotnet/aspnetcore/Runtime/9.0.23/aspnetcore-runtime-9.0.23-osx-arm64.tar.gz"
+              ]
+            }
+          },
+          "dotnet_apphost_9_0_321_darwin_arm64": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
+            "attributes": {
+              "auth_patterns": {},
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"host_pack\",\n    srcs = [\"runtimes/osx-arm64/native/apphost\"],\n)\n",
+              "integrity": "sha512-RNBmcbeTBlsMd+gUOlPbzN/3p7Nq5PqK2/sFV7pO/GIROcAwvqT6RQCsFVhp3LWXGeE6v+1xS0KoIcric/fenA==",
+              "type": "zip",
+              "urls": [
+                "https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.host.osx-arm64/9.0.23/microsoft.netcore.app.host.osx-arm64.9.0.23.nupkg"
+              ]
+            }
+          },
+          "dotnet_runtime_9_0_321_darwin_x86_64": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
+            "attributes": {
+              "auth_patterns": {},
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nexports_files([\"dotnet\"])\n\nfilegroup(\n    name = \"dotnet_muxer\",\n    srcs = [\"dotnet\"],\n)\n\nfilegroup(\n    name = \"runtime_pack\",\n    srcs = glob([\n        \"shared/Microsoft.NETCore.App/**\",\n        \"shared/Microsoft.AspNetCore.App/**\",\n        \"host/fxr/**\",\n    ]),\n)\n",
+              "integrity": "sha512-L5+WAOW+6scdYQGpoMII9dlkMW3jLk0VNmvGE8mF1VjwtOESHDxLO7w242N8/zVG3JfIG/ANxAy54Cyj87mDyg==",
+              "urls": [
+                "https://builds.dotnet.microsoft.com/dotnet/aspnetcore/Runtime/9.0.23/aspnetcore-runtime-9.0.23-osx-x64.tar.gz"
+              ]
+            }
+          },
+          "dotnet_apphost_9_0_321_darwin_x86_64": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
+            "attributes": {
+              "auth_patterns": {},
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"host_pack\",\n    srcs = [\"runtimes/osx-x64/native/apphost\"],\n)\n",
+              "integrity": "sha512-+Q5wU7ZN/M73gGKsvtwpor+dbkcxJOM/n3NFYgXbjdLoA3RZActTpSS2tdZzizMx+9CiXS/gfOfelsINRuas1g==",
+              "type": "zip",
+              "urls": [
+                "https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.host.osx-x64/9.0.23/microsoft.netcore.app.host.osx-x64.9.0.23.nupkg"
+              ]
+            }
+          },
+          "dotnet_runtime_9_0_321_linux_arm64": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
+            "attributes": {
+              "auth_patterns": {},
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nexports_files([\"dotnet\"])\n\nfilegroup(\n    name = \"dotnet_muxer\",\n    srcs = [\"dotnet\"],\n)\n\nfilegroup(\n    name = \"runtime_pack\",\n    srcs = glob([\n        \"shared/Microsoft.NETCore.App/**\",\n        \"shared/Microsoft.AspNetCore.App/**\",\n        \"host/fxr/**\",\n    ]),\n)\n",
+              "integrity": "sha512-7aDWpcWAGfgyhPQossDRXHaJ+xQcRS9Y8wrcsENm6+SZpZlgAMbNH3tJeZiejiZx7dysCpDYYyOmKEjdbGgbCw==",
+              "urls": [
+                "https://builds.dotnet.microsoft.com/dotnet/aspnetcore/Runtime/9.0.23/aspnetcore-runtime-9.0.23-linux-arm64.tar.gz"
+              ]
+            }
+          },
+          "dotnet_apphost_9_0_321_linux_arm64": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
+            "attributes": {
+              "auth_patterns": {},
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"host_pack\",\n    srcs = [\"runtimes/linux-arm64/native/apphost\"],\n)\n",
+              "integrity": "sha512-bSDoS/I3TtLATaVPTGU1g0V2pUHwvNArXth/RW5LWkW8t66CbWsaBXOLDp5QN0l1uv0Y6AD03Lo5fM0DwdooZw==",
+              "type": "zip",
+              "urls": [
+                "https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.host.linux-arm64/9.0.23/microsoft.netcore.app.host.linux-arm64.9.0.23.nupkg"
+              ]
+            }
+          },
+          "dotnet_runtime_9_0_321_linux_x86_64": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
+            "attributes": {
+              "auth_patterns": {},
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nexports_files([\"dotnet\"])\n\nfilegroup(\n    name = \"dotnet_muxer\",\n    srcs = [\"dotnet\"],\n)\n\nfilegroup(\n    name = \"runtime_pack\",\n    srcs = glob([\n        \"shared/Microsoft.NETCore.App/**\",\n        \"shared/Microsoft.AspNetCore.App/**\",\n        \"host/fxr/**\",\n    ]),\n)\n",
+              "integrity": "sha512-1PXS48cpbDc2gX29ObSUKoqKshNwMoVjifUz6TyUJ1sR4ga1gPPS4n36Lav5al7H6526kSD5ehKF5t9UOHSyGw==",
+              "urls": [
+                "https://builds.dotnet.microsoft.com/dotnet/aspnetcore/Runtime/9.0.23/aspnetcore-runtime-9.0.23-linux-x64.tar.gz"
+              ]
+            }
+          },
+          "dotnet_apphost_9_0_321_linux_x86_64": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
+            "attributes": {
+              "auth_patterns": {},
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"host_pack\",\n    srcs = [\"runtimes/linux-x64/native/apphost\"],\n)\n",
+              "integrity": "sha512-5401zjNq7VzTp2aha3id+7dLVCjtKlM+J2PPBkelpHtht3ojKoHqpePfwLFAntD14WNm3O8UavpfoT7CsZnFyA==",
+              "type": "zip",
+              "urls": [
+                "https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.host.linux-x64/9.0.23/microsoft.netcore.app.host.linux-x64.9.0.23.nupkg"
+              ]
+            }
+          },
+          "dotnet_runtime_9_0_321_windows_arm64": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
+            "attributes": {
+              "auth_patterns": {},
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nexports_files([\"dotnet.exe\"])\n\nfilegroup(\n    name = \"dotnet_muxer\",\n    srcs = [\"dotnet.exe\"],\n)\n\nfilegroup(\n    name = \"runtime_pack\",\n    srcs = glob([\n        \"shared/Microsoft.NETCore.App/**\",\n        \"shared/Microsoft.AspNetCore.App/**\",\n        \"host/fxr/**\",\n    ]),\n)\n",
+              "integrity": "sha512-F4AIulm1C9w54ar8m3sCpbcI5vee/7p2MX1kRi2M+UYypgUzfJb9MvLjbheKiY6i+erzTKrX9RdD19ehX1JcEA==",
+              "urls": [
+                "https://builds.dotnet.microsoft.com/dotnet/aspnetcore/Runtime/9.0.23/aspnetcore-runtime-9.0.23-win-arm64.zip"
+              ]
+            }
+          },
+          "dotnet_apphost_9_0_321_windows_arm64": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
+            "attributes": {
+              "auth_patterns": {},
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"host_pack\",\n    srcs = [\"runtimes/win-arm64/native/apphost.exe\"],\n)\n",
+              "integrity": "sha512-hxhwmsuRBzX8V7ttcNa/v1kKEbTV5NRJdie8vmpa7wTL83YTSHpRDx+cbvTTkV9fMyTui3pYMmsCHrYjhPsrKg==",
+              "type": "zip",
+              "urls": [
+                "https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.host.win-arm64/9.0.23/microsoft.netcore.app.host.win-arm64.9.0.23.nupkg"
+              ]
+            }
+          },
+          "dotnet_runtime_9_0_321_windows_x86_64": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
+            "attributes": {
+              "auth_patterns": {},
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nexports_files([\"dotnet.exe\"])\n\nfilegroup(\n    name = \"dotnet_muxer\",\n    srcs = [\"dotnet.exe\"],\n)\n\nfilegroup(\n    name = \"runtime_pack\",\n    srcs = glob([\n        \"shared/Microsoft.NETCore.App/**\",\n        \"shared/Microsoft.AspNetCore.App/**\",\n        \"host/fxr/**\",\n    ]),\n)\n",
+              "integrity": "sha512-OG4CBTIaey1C+cYnCU7ajJlovz2HAlLh945EObleu1ZbQ22vwLIJFonu+EXHdbkhFQD/SyEH5/lsOponoTYwhA==",
+              "urls": [
+                "https://builds.dotnet.microsoft.com/dotnet/aspnetcore/Runtime/9.0.23/aspnetcore-runtime-9.0.23-win-x64.zip"
+              ]
+            }
+          },
+          "dotnet_apphost_9_0_321_windows_x86_64": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
+            "attributes": {
+              "auth_patterns": {},
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"host_pack\",\n    srcs = [\"runtimes/win-x64/native/apphost.exe\"],\n)\n",
+              "integrity": "sha512-v4V/Bnqahcar4q3WPmfPpr+rReBkcfAo3Wp7zRcnEvjohBxtxZ8tdTcBN5welrMMTvQabFlg6CRqjYUeWa5ueQ==",
+              "type": "zip",
+              "urls": [
+                "https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.host.win-x64/9.0.23/microsoft.netcore.app.host.win-x64.9.0.23.nupkg"
+              ]
+            }
+          },
+          "dotnet_runtime_10_0_115_darwin_arm64": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
+            "attributes": {
+              "auth_patterns": {},
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nexports_files([\"dotnet\"])\n\nfilegroup(\n    name = \"dotnet_muxer\",\n    srcs = [\"dotnet\"],\n)\n\nfilegroup(\n    name = \"runtime_pack\",\n    srcs = glob([\n        \"shared/Microsoft.NETCore.App/**\",\n        \"shared/Microsoft.AspNetCore.App/**\",\n        \"host/fxr/**\",\n    ]),\n)\n",
+              "integrity": "sha512-aLjSAb4S49j4vZ47D1m1AJf7Og01svWZomm7Ju111bfDwArs0PxZebwiRVlVC2lKvgR9T5Ysy1i1DphfB+39cg==",
+              "urls": [
+                "https://builds.dotnet.microsoft.com/dotnet/aspnetcore/Runtime/10.0.15/aspnetcore-runtime-10.0.15-osx-arm64.tar.gz"
+              ]
+            }
+          },
+          "dotnet_apphost_10_0_115_darwin_arm64": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
+            "attributes": {
+              "auth_patterns": {},
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"host_pack\",\n    srcs = [\"runtimes/osx-arm64/native/apphost\"],\n)\n",
+              "integrity": "sha512-J8TsmON3LmqJhoazQ3ru6DcD3XMOvVT2uMCDRjoDYwIbgFOgTyJKDffJwUMhOJ9TA+UGvrXBMF08og/yC5BCgQ==",
+              "type": "zip",
+              "urls": [
+                "https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.host.osx-arm64/10.0.15/microsoft.netcore.app.host.osx-arm64.10.0.15.nupkg"
+              ]
+            }
+          },
+          "dotnet_runtime_10_0_115_darwin_x86_64": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
+            "attributes": {
+              "auth_patterns": {},
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nexports_files([\"dotnet\"])\n\nfilegroup(\n    name = \"dotnet_muxer\",\n    srcs = [\"dotnet\"],\n)\n\nfilegroup(\n    name = \"runtime_pack\",\n    srcs = glob([\n        \"shared/Microsoft.NETCore.App/**\",\n        \"shared/Microsoft.AspNetCore.App/**\",\n        \"host/fxr/**\",\n    ]),\n)\n",
+              "integrity": "sha512-WYGj/kMoWwJ3RY27M+xsPNtWH23jfvfMLRWjtcLWCGJYhxJMx/MbrkEqN7PMRD/odnFtgJ84mD+RJNK14zTHww==",
+              "urls": [
+                "https://builds.dotnet.microsoft.com/dotnet/aspnetcore/Runtime/10.0.15/aspnetcore-runtime-10.0.15-osx-x64.tar.gz"
+              ]
+            }
+          },
+          "dotnet_apphost_10_0_115_darwin_x86_64": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
+            "attributes": {
+              "auth_patterns": {},
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"host_pack\",\n    srcs = [\"runtimes/osx-x64/native/apphost\"],\n)\n",
+              "integrity": "sha512-n9c7GRq+Zv91X8FMul/ZG+jlI/sN7ibL2S3DREQPeR9X54NOHZTWxY2tJX8Ik6Vc9sYTNAhsazFQVbhXyK+W9Q==",
+              "type": "zip",
+              "urls": [
+                "https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.host.osx-x64/10.0.15/microsoft.netcore.app.host.osx-x64.10.0.15.nupkg"
+              ]
+            }
+          },
+          "dotnet_runtime_10_0_115_linux_arm64": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
+            "attributes": {
+              "auth_patterns": {},
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nexports_files([\"dotnet\"])\n\nfilegroup(\n    name = \"dotnet_muxer\",\n    srcs = [\"dotnet\"],\n)\n\nfilegroup(\n    name = \"runtime_pack\",\n    srcs = glob([\n        \"shared/Microsoft.NETCore.App/**\",\n        \"shared/Microsoft.AspNetCore.App/**\",\n        \"host/fxr/**\",\n    ]),\n)\n",
+              "integrity": "sha512-HYKmgihxwOdQ0tPTubJ2V9JKIIPrmZwveLObDNEIYheMssbSH5QVec1SG69XOKeNM3jldUxYlak9dUYTXrQOxg==",
+              "urls": [
+                "https://builds.dotnet.microsoft.com/dotnet/aspnetcore/Runtime/10.0.15/aspnetcore-runtime-10.0.15-linux-arm64.tar.gz"
+              ]
+            }
+          },
+          "dotnet_apphost_10_0_115_linux_arm64": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
+            "attributes": {
+              "auth_patterns": {},
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"host_pack\",\n    srcs = [\"runtimes/linux-arm64/native/apphost\"],\n)\n",
+              "integrity": "sha512-NdFrCsJT3SoSvAafvCKq624GY+0ZeEbJUUANETisZt2LNzp4UNhkr2fJSleKq42JN2ZGT76A4p7Da7T7BbmLpg==",
+              "type": "zip",
+              "urls": [
+                "https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.host.linux-arm64/10.0.15/microsoft.netcore.app.host.linux-arm64.10.0.15.nupkg"
+              ]
+            }
+          },
+          "dotnet_runtime_10_0_115_linux_x86_64": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
+            "attributes": {
+              "auth_patterns": {},
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nexports_files([\"dotnet\"])\n\nfilegroup(\n    name = \"dotnet_muxer\",\n    srcs = [\"dotnet\"],\n)\n\nfilegroup(\n    name = \"runtime_pack\",\n    srcs = glob([\n        \"shared/Microsoft.NETCore.App/**\",\n        \"shared/Microsoft.AspNetCore.App/**\",\n        \"host/fxr/**\",\n    ]),\n)\n",
+              "integrity": "sha512-cEdRxtZxtyCTWhiEno8QzbaThUnpzyVJMFDryDipXrXLHKqZNtLtrjuFxZdXeO2SbptzbjolgthhQRurujIpww==",
+              "urls": [
+                "https://builds.dotnet.microsoft.com/dotnet/aspnetcore/Runtime/10.0.15/aspnetcore-runtime-10.0.15-linux-x64.tar.gz"
+              ]
+            }
+          },
+          "dotnet_apphost_10_0_115_linux_x86_64": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
+            "attributes": {
+              "auth_patterns": {},
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"host_pack\",\n    srcs = [\"runtimes/linux-x64/native/apphost\"],\n)\n",
+              "integrity": "sha512-u2aoKAq4ibayYLDoa48qERtNo6bQZxVNr+DCj9PSa25nsXBVzbNxnyRbQWcZrdAGXe9j849vTxhqBlKhrzUrTA==",
+              "type": "zip",
+              "urls": [
+                "https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.host.linux-x64/10.0.15/microsoft.netcore.app.host.linux-x64.10.0.15.nupkg"
+              ]
+            }
+          },
+          "dotnet_runtime_10_0_115_windows_arm64": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
+            "attributes": {
+              "auth_patterns": {},
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nexports_files([\"dotnet.exe\"])\n\nfilegroup(\n    name = \"dotnet_muxer\",\n    srcs = [\"dotnet.exe\"],\n)\n\nfilegroup(\n    name = \"runtime_pack\",\n    srcs = glob([\n        \"shared/Microsoft.NETCore.App/**\",\n        \"shared/Microsoft.AspNetCore.App/**\",\n        \"host/fxr/**\",\n    ]),\n)\n",
+              "integrity": "sha512-aaKYJI4I5ZAlYLmCwEdoN+E1pFUHg5W2CnC+x+9fRqf9PK2g2YFGPpwIZoupO4AtqDButsoef9r/U6j8TZ6piA==",
+              "urls": [
+                "https://builds.dotnet.microsoft.com/dotnet/aspnetcore/Runtime/10.0.15/aspnetcore-runtime-10.0.15-win-arm64.zip"
+              ]
+            }
+          },
+          "dotnet_apphost_10_0_115_windows_arm64": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
+            "attributes": {
+              "auth_patterns": {},
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"host_pack\",\n    srcs = [\"runtimes/win-arm64/native/apphost.exe\"],\n)\n",
+              "integrity": "sha512-5XLmA4VF93j8Gvtnh8P/Q9E24qAX7+rh4k2trsejbHuW6PkvxEzjnoZew3lv4+vRM345kkoEvTWbgMSM9+Rx7Q==",
+              "type": "zip",
+              "urls": [
+                "https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.host.win-arm64/10.0.15/microsoft.netcore.app.host.win-arm64.10.0.15.nupkg"
+              ]
+            }
+          },
+          "dotnet_runtime_10_0_115_windows_x86_64": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
+            "attributes": {
+              "auth_patterns": {},
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nexports_files([\"dotnet.exe\"])\n\nfilegroup(\n    name = \"dotnet_muxer\",\n    srcs = [\"dotnet.exe\"],\n)\n\nfilegroup(\n    name = \"runtime_pack\",\n    srcs = glob([\n        \"shared/Microsoft.NETCore.App/**\",\n        \"shared/Microsoft.AspNetCore.App/**\",\n        \"host/fxr/**\",\n    ]),\n)\n",
+              "integrity": "sha512-jyRqseKynrL71vpYWFzJHywgxtrLkqonWc1JuQzIkBzwQGaei0f0HbItm8Y++sWhM+/tJHhzQqO/yt4huHpRww==",
+              "urls": [
+                "https://builds.dotnet.microsoft.com/dotnet/aspnetcore/Runtime/10.0.15/aspnetcore-runtime-10.0.15-win-x64.zip"
+              ]
+            }
+          },
+          "dotnet_apphost_10_0_115_windows_x86_64": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
+            "attributes": {
+              "auth_patterns": {},
+              "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"host_pack\",\n    srcs = [\"runtimes/win-x64/native/apphost.exe\"],\n)\n",
+              "integrity": "sha512-V8gSxJdJ3p167B4PbNNJyTckE89iv74T4adJmX1V3d+Ko8HmXVLZxCoYJeNjO5mER9wmG83OVoFzKGGwPe772A==",
+              "type": "zip",
+              "urls": [
+                "https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.host.win-x64/10.0.15/microsoft.netcore.app.host.win-x64.10.0.15.nupkg"
               ]
             }
           },
@@ -452,6 +1112,16 @@
                 "8.0.428",
                 "9.0.321",
                 "10.0.115"
+              ],
+              "ref_pack_versions": [
+                "8.0.428",
+                "9.0.321",
+                "10.0.115"
+              ],
+              "runtime_versions": [
+                "8.0.428",
+                "9.0.321",
+                "10.0.115"
               ]
             }
           },
@@ -463,6 +1133,16 @@
                 "8.0.428",
                 "9.0.321",
                 "10.0.115"
+              ],
+              "ref_pack_versions": [
+                "8.0.428",
+                "9.0.321",
+                "10.0.115"
+              ],
+              "runtime_versions": [
+                "8.0.428",
+                "9.0.321",
+                "10.0.115"
               ]
             }
           }
@@ -471,7 +1151,7 @@
     },
     "@@rules_csharp+//csharp:extensions.bzl%nuget": {
       "general": {
-        "bzlTransitiveDigest": "QdTBODsmJ9VRHkaA9svH0Lk00QiJtA92J3X95Hhm6sE=",
+        "bzlTransitiveDigest": "RB3Wo4RHeSU/oF4V/bp/chin5c1mFka6H1SSCZhMQIQ=",
         "usagesDigest": "IjoYjMqlvKwm0U72hL5w0nN0kQ+WHbho0yoCZ5qiHgA=",
         "recordedInputs": [
           "REPO_MAPPING:rules_csharp+,bazel_skylib bazel_skylib+",

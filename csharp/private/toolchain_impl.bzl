@@ -46,7 +46,9 @@ def _csharp_toolchain_impl(ctx):
         analysis_level_configs = {f.basename: f for f in ctx.files.net_analyzers if f.extension == "globalconfig"},
         ref_pack = depset(ref_files),
         ref_pack_analyzers = depset(ctx.files.ref_pack_analyzers),
+        runtime_muxer = ctx.file.runtime_muxer or ctx.file.dotnet_muxer,
         runtime_pack = depset(runtime_files),
+        supports_path_mapping = ctx.attr.supports_path_mapping,
         target_framework = ctx.attr.target_framework,
         target_rid = ctx.attr.target_rid,
         vstest_dll = ctx.file.vstest_dll if hasattr(ctx.file, "vstest_dll") else None,
@@ -123,10 +125,18 @@ csharp_toolchain = rule(
             cfg = "target",
             doc = "Source generator and analyzer files the targeting pack ships for every project of its framework.",
         ),
+        "runtime_muxer": attr.label(
+            allow_single_file = True,
+            cfg = "target",
+            doc = "The dotnet of the target platform, which the app's runtime directory carries. Defaults to dotnet_muxer.",
+        ),
         "runtime_pack": attr.label_list(
             allow_files = True,
             cfg = "target",
             doc = "Runtime assembly files for target framework.",
+        ),
+        "supports_path_mapping": attr.bool(
+            doc = "Whether compiles let Bazel map their paths under `--experimental_output_paths=strip`. Bazel 7 starts an unsandboxed worker outside the mapped paths, so set this only from Bazel 8 on.",
         ),
         "target_framework": attr.string(
             doc = "Target framework moniker string.",

@@ -1,7 +1,7 @@
 """Module extensions for rules_csharp."""
 
 load("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
-load("//csharp:toolchains.bzl", "DOTNET_ARTIFACTS", "PLATFORMS", "csharp_toolchains_hub", "merge_dotnet_versions", "sdk_exec")
+load("//csharp:toolchains.bzl", "DOTNET_ARTIFACTS", "DOTNET_REF_PACKS", "DOTNET_RUNTIME_PACKS", "PLATFORMS", "csharp_toolchains_hub", "dotnet_archive", "merge_dotnet_versions", "sdk_archive_urls", "sdk_exec")
 load("//csharp/private:nuget_repo.bzl", "nuget_hub_repo", "nuget_package_repo", "package_auth", "package_urls")
 load("//csharp/private:nupkg.bzl", "base64_to_hex", "hex_to_sri", "sha512_files", "strip_signature")
 
@@ -75,10 +75,116 @@ checksum fails when Bazel fetches it and names the file.""",
 
 When False, the SDK archives and coverlet.console come only from
 `mirror_urls`, and Bazel never contacts a public host for them. This is the
-same as a NuGet.Config whose `<packageSources>` starts with `<clear />`.
+same as a NuGet.Config whose `<packageSources>` starts with `<clear />`. The
+targeting packs, which otherwise come from nuget.org once for every platform
+(or from a mirror that serves the `.nupkg` at its root, like coverlet.console),
+then come from the SDK archive of the platform the build runs on, and the
+runtime and apphost an app runs on, which otherwise come from the runtime
+archive and the Microsoft.NETCore.App.Host nupkg of the target platform, from
+that platform's SDK archive.
 Setting it needs `mirror_urls`. Once any `csharp.toolchain` tag sets it to
 False, other tags can't turn it back on.""",
         ),
+    },
+)
+
+_REF_PACK_BUILD = """package(default_visibility = ["//visibility:public"])
+
+filegroup(
+    name = "ref_pack",
+    srcs = glob(["packs/Microsoft.NETCore.App.Ref/*/ref/*/*.dll"]),
+)
+
+# The source generators dotnet build runs for every project, such as [GeneratedRegex] and [LibraryImport].
+filegroup(
+    name = "ref_pack_analyzers",
+    srcs = glob(["packs/Microsoft.NETCore.App.Ref/*/analyzers/dotnet/cs/*.dll"], allow_empty = True),
+)
+"""
+
+_ASPNETCORE_REF_PACK_BUILD = """package(default_visibility = ["//visibility:public"])
+
+filegroup(
+    name = "aspnetcore_ref_pack",
+    srcs = glob(["packs/Microsoft.AspNetCore.App.Ref/*/ref/*/*.dll"]),
+)
+
+# dotnet build leaves the request delegate and configuration binding generators off unless the app is trimmed.
+filegroup(
+    name = "aspnetcore_ref_pack_analyzers",
+    srcs = glob(
+        [
+            "packs/Microsoft.AspNetCore.App.Ref/*/analyzers/dotnet/cs/*.dll",
+            "packs/Microsoft.AspNetCore.App.Ref/*/analyzers/dotnet/roslyn*/cs/*.dll",
+        ],
+        exclude = [
+            "**/Microsoft.AspNetCore.Http.RequestDelegateGenerator.dll",
+            "**/Microsoft.Extensions.Configuration.Binder.SourceGeneration.dll",
+        ],
+        allow_empty = True,
+    ),
+)
+"""
+
+# The same targets as the SDK's, with the dotnet of the target platform that the app directory carries.
+_RUNTIME_BUILD = """package(default_visibility = ["//visibility:public"])
+
+exports_files(["{dotnet_bin}"])
+
+filegroup(
+    name = "dotnet_muxer",
+    srcs = ["{dotnet_bin}"],
+)
+
+filegroup(
+    name = "runtime_pack",
+    srcs = glob([
+        "shared/Microsoft.NETCore.App/**",
+        "shared/Microsoft.AspNetCore.App/**",
+        "host/fxr/**",
+    ]),
+)
+"""
+
+_APPHOST_BUILD = """package(default_visibility = ["//visibility:public"])
+
+filegroup(
+    name = "host_pack",
+    srcs = ["runtimes/{rid}/native/{apphost_name}"],
+)
+"""
+
+_SDK_TARGETS = [
+    "aspnetcore_ref_pack",
+    "aspnetcore_ref_pack_analyzers",
+    "csc_dll",
+    "csc_worker",
+    "csc_worker_files",
+    "dotnet_muxer",
+    "dotnet_runtime_files",
+    "host_pack",
+    "net_analyzers",
+    "ref_pack",
+    "ref_pack_analyzers",
+    "runtime_pack",
+    "sdk_files",
+    "vstest_dll",
+    "vstest_files",
+]
+
+def _sdk_alias_impl(repository_ctx):
+    names = [repository_ctx.attr.dotnet_bin] + _SDK_TARGETS
+    repository_ctx.file("BUILD.bazel", "".join([
+        'alias(name = "{0}", actual = "@{1}//:{0}", visibility = ["//visibility:public"])\n'.format(n, repository_ctx.attr.exec_repo)
+        for n in names
+    ]))
+
+# dotnet_sdk_<version>_<platform> was the SDK repository's name before the exec tools got dotnet_exec_*.
+_sdk_alias = repository_rule(
+    implementation = _sdk_alias_impl,
+    attrs = {
+        "dotnet_bin": attr.string(mandatory = True),
+        "exec_repo": attr.string(mandatory = True),
     },
 )
 
@@ -130,26 +236,16 @@ def _csharp_impl(module_ctx):
             ext = p_info["archive_ext"]
             archive = "dotnet-sdk-{}-{}.{}".format(version, rid, ext)
 
-            candidate_urls = []
-            for base in mirrors:
-                for tmpl in url_templates:
-                    candidate_urls.append(tmpl.format(
-                        archive = archive,
-                        mirror = base,
-                        rid = rid,
-                        version = version,
-                    ))
-            if use_public_sources:
-                candidate_urls.append("https://dotnetcli.azureedge.net/dotnet/Sdk/{}/{}".format(version, archive))
+            candidate_urls = sdk_archive_urls(version, rid, ext, mirrors, url_templates, use_public_sources)
 
             if archive in sdk_checksums:
                 integrity = hex_to_sri(sdk_checksums[archive])
             else:
                 integrity = DOTNET_ARTIFACTS.get(version, {}).get(rid, "")
 
-            sdk_name = "dotnet_sdk_{}_{}".format(v_slug, p_name)
+            exec_name = "dotnet_exec_{}_{}".format(v_slug, p_name)
             sdk_exec(
-                name = sdk_name,
+                name = exec_name,
                 archive_ext = ext,
                 auth_patterns = auth_patterns,
                 dotnet_version = version,
@@ -158,6 +254,64 @@ def _csharp_impl(module_ctx):
                 platform = p_name,
                 rid = rid,
                 urls = candidate_urls,
+            )
+            _sdk_alias(
+                name = "dotnet_sdk_{}_{}".format(v_slug, p_name),
+                dotnet_bin = "dotnet.exe" if "win" in rid else "dotnet",
+                exec_repo = exec_name,
+            )
+
+    # The targeting packs come from nuget.org like coverlet. With public sources off they stay in the SDK.
+    ref_pack_versions = [v for v in dotnet_versions if v in DOTNET_REF_PACKS] if use_public_sources else []
+    for version in ref_pack_versions:
+        v_slug = version.replace(".", "_")
+        for name, pack, build in [
+            ("dotnet_ref_" + v_slug, "Microsoft.NETCore.App.Ref", _REF_PACK_BUILD),
+            ("dotnet_aspnetcore_ref_" + v_slug, "Microsoft.AspNetCore.App.Ref", _ASPNETCORE_REF_PACK_BUILD),
+        ]:
+            nupkg = "{}.{}.nupkg".format(pack.lower(), DOTNET_REF_PACKS[version]["version"])
+            # Laid out like the packs/ directory of an SDK.
+            dotnet_archive(
+                name = name,
+                add_prefix = "packs/{}/{}".format(pack, DOTNET_REF_PACKS[version]["version"]),
+                auth_patterns = auth_patterns,
+                build_file_content = build,
+                integrity = DOTNET_REF_PACKS[version][pack],
+                netrc = netrc,
+                type = "zip",
+                urls = [base + "/" + nupkg for base in mirrors] + [
+                    "https://api.nuget.org/v3-flatcontainer/{}/{}/{}".format(pack.lower(), DOTNET_REF_PACKS[version]["version"], nupkg),
+                ],
+            )
+
+    # The runtime and apphost of each target platform, so a cross build needs no SDK of the platform it targets.
+    runtime_versions = [v for v in dotnet_versions if v in DOTNET_RUNTIME_PACKS] if use_public_sources else []
+    for version in runtime_versions:
+        v_slug = version.replace(".", "_")
+        packs = DOTNET_RUNTIME_PACKS[version]
+        for p_name, p_info in PLATFORMS.items():
+            rid = p_info["rid"]
+            archive = "aspnetcore-runtime-{}-{}.{}".format(packs["version"], rid, p_info["archive_ext"])
+            path = "dotnet/aspnetcore/Runtime/{}/{}".format(packs["version"], archive)
+            dotnet_archive(
+                name = "dotnet_runtime_{}_{}".format(v_slug, p_name),
+                auth_patterns = auth_patterns,
+                build_file_content = _RUNTIME_BUILD.format(dotnet_bin = "dotnet.exe" if "win" in rid else "dotnet"),
+                integrity = packs["aspnetcore-runtime"][rid],
+                netrc = netrc,
+                urls = [base + "/" + path for base in mirrors] + ["https://builds.dotnet.microsoft.com/" + path],
+            )
+            nupkg = "microsoft.netcore.app.host.{}.{}.nupkg".format(rid, packs["version"])
+            dotnet_archive(
+                name = "dotnet_apphost_{}_{}".format(v_slug, p_name),
+                auth_patterns = auth_patterns,
+                build_file_content = _APPHOST_BUILD.format(apphost_name = p_info["apphost_name"], rid = rid),
+                integrity = packs["Microsoft.NETCore.App.Host"][rid],
+                netrc = netrc,
+                type = "zip",
+                urls = [base + "/" + nupkg for base in mirrors] + [
+                    "https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.host.{}/{}/{}".format(rid, packs["version"], nupkg),
+                ],
             )
 
     coverlet_urls = [base + "/" + _COVERLET for base in mirrors]
@@ -181,11 +335,15 @@ def _csharp_impl(module_ctx):
         name = "dotnet_toolchains",
         default_version = default_version,
         dotnet_versions = dotnet_versions,
+        ref_pack_versions = ref_pack_versions,
+        runtime_versions = runtime_versions,
     )
     csharp_toolchains_hub(
         name = "csharp_toolchains",
         default_version = default_version,
         dotnet_versions = dotnet_versions,
+        ref_pack_versions = ref_pack_versions,
+        runtime_versions = runtime_versions,
     )
 
 csharp = module_extension(

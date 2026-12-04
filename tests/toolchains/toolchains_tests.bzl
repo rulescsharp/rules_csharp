@@ -1,7 +1,7 @@
-"""Unit tests for the SDK version merge of the csharp extension."""
+"""Unit tests for the SDK version merge, SDK download URLs and targeting pack table of the csharp extension."""
 
 load("@bazel_skylib//lib:unittest.bzl", "asserts", "unittest")
-load("//csharp:toolchains.bzl", "merge_dotnet_versions")
+load("//csharp:toolchains.bzl", "DEFAULT_SDK_BASE", "DOTNET_REF_PACKS", "DOTNET_RUNTIME_PACKS", "PLATFORMS", "bazel_supports_path_mapping", "merge_dotnet_versions", "sdk_archive_urls")
 
 _DEFAULTS = ["8.0.403", "9.0.200", "10.0.100"]
 
@@ -29,10 +29,108 @@ def _newest_dependency_version_wins_impl(ctx):
 
 newest_dependency_version_wins_test = unittest.make(_newest_dependency_version_wins_impl)
 
+def _default_sdk_url_impl(ctx):
+    env = unittest.begin(ctx)
+    asserts.equals(env, "https://builds.dotnet.microsoft.com/dotnet", DEFAULT_SDK_BASE)
+    asserts.equals(
+        env,
+        ["https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.115/dotnet-sdk-10.0.115-linux-x64.tar.gz"],
+        sdk_archive_urls("10.0.115", "linux-x64", "tar.gz"),
+    )
+    asserts.equals(
+        env,
+        ["https://builds.dotnet.microsoft.com/dotnet/Sdk/9.0.321/dotnet-sdk-9.0.321-win-arm64.zip"],
+        sdk_archive_urls("9.0.321", "win-arm64", "zip"),
+    )
+    return unittest.end(env)
+
+default_sdk_url_test = unittest.make(_default_sdk_url_impl)
+
+def _mirror_url_comes_first_impl(ctx):
+    env = unittest.begin(ctx)
+    templates = ["{mirror}/dotnet/Sdk/{version}/{archive}", "{mirror}/sdk/{rid}/{archive}"]
+    asserts.equals(
+        env,
+        [
+            "https://a.example/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-osx-arm64.tar.gz",
+            "https://a.example/sdk/osx-arm64/dotnet-sdk-8.0.428-osx-arm64.tar.gz",
+            "https://b.example/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-osx-arm64.tar.gz",
+            "https://b.example/sdk/osx-arm64/dotnet-sdk-8.0.428-osx-arm64.tar.gz",
+            "https://builds.dotnet.microsoft.com/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-osx-arm64.tar.gz",
+        ],
+        sdk_archive_urls("8.0.428", "osx-arm64", "tar.gz", ["https://a.example", "https://b.example"], templates),
+    )
+    return unittest.end(env)
+
+mirror_url_comes_first_test = unittest.make(_mirror_url_comes_first_impl)
+
+def _mirror_only_without_public_sources_impl(ctx):
+    env = unittest.begin(ctx)
+    asserts.equals(
+        env,
+        ["https://a.example/dotnet/Sdk/10.0.115/dotnet-sdk-10.0.115-linux-arm64.tar.gz"],
+        sdk_archive_urls(
+            "10.0.115",
+            "linux-arm64",
+            "tar.gz",
+            ["https://a.example"],
+            ["{mirror}/dotnet/Sdk/{version}/{archive}"],
+            use_public_sources = False,
+        ),
+    )
+    asserts.equals(env, [], sdk_archive_urls("10.0.115", "linux-arm64", "tar.gz", use_public_sources = False))
+    return unittest.end(env)
+
+mirror_only_without_public_sources_test = unittest.make(_mirror_only_without_public_sources_impl)
+
+def _ref_packs_cover_builtin_sdks_impl(ctx):
+    env = unittest.begin(ctx)
+    for sdk in ["8.0.428", "9.0.321", "10.0.115", "11.0.100"]:
+        asserts.true(env, sdk in DOTNET_REF_PACKS, "No targeting packs for SDK " + sdk)
+    for sdk, packs in DOTNET_REF_PACKS.items():
+        major_minor = ".".join(sdk.split(".")[:2]) + "."
+        asserts.true(env, packs["version"].startswith(major_minor), "SDK {} bundles packs {}".format(sdk, packs["version"]))
+        for pack in ["Microsoft.NETCore.App.Ref", "Microsoft.AspNetCore.App.Ref"]:
+            asserts.true(env, packs[pack].startswith("sha512-"), "{} of SDK {} needs a sha512 integrity".format(pack, sdk))
+    return unittest.end(env)
+
+ref_packs_cover_builtin_sdks_test = unittest.make(_ref_packs_cover_builtin_sdks_impl)
+
+def _runtime_packs_cover_builtin_sdks_impl(ctx):
+    env = unittest.begin(ctx)
+    rids = sorted([p["rid"] for p in PLATFORMS.values()])
+    asserts.equals(env, sorted(DOTNET_REF_PACKS.keys()), sorted(DOTNET_RUNTIME_PACKS.keys()))
+    for sdk, packs in DOTNET_RUNTIME_PACKS.items():
+        # The runtime an SDK bundles is the version of its targeting packs.
+        asserts.equals(env, DOTNET_REF_PACKS[sdk]["version"], packs["version"])
+        for kind in ["aspnetcore-runtime", "Microsoft.NETCore.App.Host"]:
+            asserts.equals(env, rids, sorted(packs[kind].keys()), "{} of SDK {}".format(kind, sdk))
+            for rid, integrity in packs[kind].items():
+                asserts.true(env, integrity.startswith("sha512-"), "{} {} of SDK {} needs a sha512 integrity".format(kind, rid, sdk))
+    return unittest.end(env)
+
+runtime_packs_cover_builtin_sdks_test = unittest.make(_runtime_packs_cover_builtin_sdks_impl)
+
+def _path_mapping_from_bazel_8_impl(ctx):
+    env = unittest.begin(ctx)
+    for version in ["7.2.0", "7.7.3"]:
+        asserts.false(env, bazel_supports_path_mapping(version), version)
+    for version in ["8.0.0", "8.0.0rc1", "9.3.1", "10.0.0-pre.20261201.1", "", "development version"]:
+        asserts.true(env, bazel_supports_path_mapping(version), version)
+    return unittest.end(env)
+
+path_mapping_from_bazel_8_test = unittest.make(_path_mapping_from_bazel_8_impl)
+
 def toolchains_test_suite(name):
     unittest.suite(
         name,
         dependency_keeps_root_sdks_test,
         dependency_adds_missing_framework_test,
         newest_dependency_version_wins_test,
+        default_sdk_url_test,
+        mirror_url_comes_first_test,
+        mirror_only_without_public_sources_test,
+        ref_packs_cover_builtin_sdks_test,
+        runtime_packs_cover_builtin_sdks_test,
+        path_mapping_from_bazel_8_test,
     )
