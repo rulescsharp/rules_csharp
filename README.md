@@ -232,6 +232,10 @@ use_repo(nuget, "nuget")
 - A feed in `feeds` or `nuget_config` can be its v3 `index.json`, as in a NuGet.Config. Packages
   come from the `PackageBaseAddress/3.0.0` that `index.json` lists, the same place `dotnet restore`
   gets them.
+- A `<packageSourceMapping>` in `nuget_config` works as it does for restore. Each package comes
+  only from the sources whose pattern matches it best (an exact id, then the longest `Prefix.*`,
+  then `*`), and a package that no pattern matches fails. With public sources on, nuget.org is
+  the source with key `nuget.org`. `local_package_dirs` are not mapped.
 - `sdk_checksums` pins any SDK version by archive file name. Copy the `hash` for each file from
   the version's [releases.json](https://builds.dotnet.microsoft.com/dotnet/release-metadata/8.0/releases.json).
   The defaults in `dotnet_versions` are already pinned.

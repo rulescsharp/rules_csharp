@@ -81,6 +81,11 @@ bzl_library(
 )
 
 bzl_library(
+    name = "nuget_config_bzl",
+    srcs = ["nuget_config.bzl"],
+)
+
+bzl_library(
     name = "nuget_repo_bzl",
     srcs = ["nuget_repo.bzl"],
     deps = [

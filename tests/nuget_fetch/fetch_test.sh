@@ -37,6 +37,9 @@
 # 11. A feed whose index.json is not a v3 service index fails and names it.
 # 12. The targeting and apphost packs come from a mirror that needs the
 #    toolchain tag's netrc, with its auth_patterns.
+# 13. A nuget_config with a <packageSourceMapping> fetches each package only
+#    from the sources its best pattern names, and a package that no pattern
+#    matches fails and names the package and the patterns.
 #
 # Output bases and feeds sit under a path with a space and a %.
 set -euo pipefail
@@ -569,6 +572,55 @@ if [[ -n "${FACTS-}" ]]; then
   echo "--- nuget_config with a v3 index.json, edited packages.lock.json, downloads disabled"
   sed -i 's/"requested": "\[/"requested": "[ /' "$WORK/v3 config/packages.lock.json"
   fetch "$WORK/v3 config" "$WORK/output base 12b" --repository_disable_download
+fi
+
+echo "--- nuget_config with a <packageSourceMapping>"
+# The tampered copy sits on the first source. The package is mapped only to
+# the second, so it passes only if the first is never tried.
+BAD_FEED="$WORK/bad v3 feed"
+mkdir -p "$BAD_FEED/flat/polysharp/$PACKAGE_VERSION"
+cp "$NUPKG" "$BAD_FEED/flat/polysharp/$PACKAGE_VERSION/polysharp.$PACKAGE_VERSION.nupkg"
+cat >"$BAD_FEED/index.json" <<INDEX
+{
+  "version": "3.0.0",
+  "resources": [
+    {"@id": "$(file_url "$BAD_FEED/flat")/", "@type": "PackageBaseAddress/3.0.0"}
+  ]
+}
+INDEX
+write_mapped_config() {
+  local dir="$1" patterns="$2"
+  write_module "$dir" 'packages_lock_json = "//:packages.lock.json",
+    nuget_config = "//:NuGet.Config",'
+  cat >"$dir/NuGet.Config" <<CONFIG
+<?xml version="1.0" encoding="utf-8"?>
+<configuration>
+  <packageSources>
+    <clear />
+    <add key="bad" value="$(file_url "$BAD_FEED/index.json")" />
+    <add key="private" value="$(file_url "$V3_FEED/index.json")" />
+  </packageSources>
+  <packageSourceMapping>
+    $patterns
+  </packageSourceMapping>
+</configuration>
+CONFIG
+}
+write_mapped_config "$WORK/mapped config" '<packageSource key="bad"><package pattern="*" /><package pattern="Poly.*" /></packageSource>
+    <packageSource key="private"><package pattern="polysharp" /></packageSource>'
+fetch "$WORK/mapped config" "$WORK/output base 18"
+
+echo "--- nuget_config with a <packageSourceMapping> that matches no pattern"
+write_mapped_config "$WORK/unmapped config" '<packageSource key="private"><package pattern="Contoso.*" /></packageSource>'
+if fetch "$WORK/unmapped config" "$WORK/output base 19" >"$WORK/unmapped.log" 2>&1; then
+  cat "$WORK/unmapped.log"
+  echo "FAIL: a package that no pattern matches fetched" >&2
+  exit 1
+fi
+if ! grep -q "PolySharp matches no package pattern in the <packageSourceMapping> of .*Contoso" "$WORK/unmapped.log"; then
+  cat "$WORK/unmapped.log"
+  echo "FAIL: the error does not name the package and the patterns" >&2
+  exit 1
 fi
 
 echo "--- nuget_config with an index.json that is not a service index"
