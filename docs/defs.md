@@ -387,8 +387,8 @@ load("@rules_csharp//csharp:defs.bzl", "CSharpToolchainInfo")
 CSharpToolchainInfo(<a href="#CSharpToolchainInfo-aspnetcore_ref_pack">aspnetcore_ref_pack</a>, <a href="#CSharpToolchainInfo-aspnetcore_ref_pack_analyzers">aspnetcore_ref_pack_analyzers</a>, <a href="#CSharpToolchainInfo-csc_dll">csc_dll</a>, <a href="#CSharpToolchainInfo-csc_worker">csc_worker</a>,
                     <a href="#CSharpToolchainInfo-csc_worker_files">csc_worker_files</a>, <a href="#CSharpToolchainInfo-dotnet_env">dotnet_env</a>, <a href="#CSharpToolchainInfo-dotnet_muxer">dotnet_muxer</a>, <a href="#CSharpToolchainInfo-dotnet_runtime_files">dotnet_runtime_files</a>, <a href="#CSharpToolchainInfo-host_pack">host_pack</a>,
                     <a href="#CSharpToolchainInfo-host_rid">host_rid</a>, <a href="#CSharpToolchainInfo-analysis_level_configs">analysis_level_configs</a>, <a href="#CSharpToolchainInfo-net_analyzers">net_analyzers</a>, <a href="#CSharpToolchainInfo-ref_pack">ref_pack</a>, <a href="#CSharpToolchainInfo-ref_pack_analyzers">ref_pack_analyzers</a>,
-                    <a href="#CSharpToolchainInfo-runtime_muxer">runtime_muxer</a>, <a href="#CSharpToolchainInfo-runtime_pack">runtime_pack</a>, <a href="#CSharpToolchainInfo-target_framework">target_framework</a>, <a href="#CSharpToolchainInfo-target_rid">target_rid</a>, <a href="#CSharpToolchainInfo-vstest_dll">vstest_dll</a>,
-                    <a href="#CSharpToolchainInfo-vstest_files">vstest_files</a>)
+                    <a href="#CSharpToolchainInfo-runtime_muxer">runtime_muxer</a>, <a href="#CSharpToolchainInfo-runtime_pack">runtime_pack</a>, <a href="#CSharpToolchainInfo-supports_path_mapping">supports_path_mapping</a>, <a href="#CSharpToolchainInfo-target_framework">target_framework</a>, <a href="#CSharpToolchainInfo-target_rid">target_rid</a>,
+                    <a href="#CSharpToolchainInfo-vstest_dll">vstest_dll</a>, <a href="#CSharpToolchainInfo-vstest_files">vstest_files</a>)
 </pre>
 
 Defines resolved C# SDK tools, packs, and target monikers.
@@ -413,6 +413,7 @@ Defines resolved C# SDK tools, packs, and target monikers.
 | <a id="CSharpToolchainInfo-ref_pack_analyzers"></a>ref_pack_analyzers |  Depset of source generator and analyzer Files from the target framework's targeting pack.    |
 | <a id="CSharpToolchainInfo-runtime_muxer"></a>runtime_muxer |  The target platform's dotnet File, which the app's runtime directory carries.    |
 | <a id="CSharpToolchainInfo-runtime_pack"></a>runtime_pack |  Depset of runtime assembly Files for target platform.    |
+| <a id="CSharpToolchainInfo-supports_path_mapping"></a>supports_path_mapping |  Whether compiles let Bazel map their paths under --experimental_output_paths=strip. Providers created before this field existed lack it, so read it with getattr.    |
 | <a id="CSharpToolchainInfo-target_framework"></a>target_framework |  Target framework moniker string.    |
 | <a id="CSharpToolchainInfo-target_rid"></a>target_rid |  Target runtime identifier string.    |
 | <a id="CSharpToolchainInfo-vstest_dll"></a>vstest_dll |  Host File for vstest.console.dll.    |

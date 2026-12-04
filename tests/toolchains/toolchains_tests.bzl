@@ -1,7 +1,7 @@
 """Unit tests for the SDK version merge, SDK download URLs and targeting pack table of the csharp extension."""
 
 load("@bazel_skylib//lib:unittest.bzl", "asserts", "unittest")
-load("//csharp:toolchains.bzl", "DEFAULT_SDK_BASE", "DOTNET_REF_PACKS", "DOTNET_RUNTIME_PACKS", "PLATFORMS", "merge_dotnet_versions", "sdk_archive_urls")
+load("//csharp:toolchains.bzl", "DEFAULT_SDK_BASE", "DOTNET_REF_PACKS", "DOTNET_RUNTIME_PACKS", "PLATFORMS", "bazel_supports_path_mapping", "merge_dotnet_versions", "sdk_archive_urls")
 
 _DEFAULTS = ["8.0.403", "9.0.200", "10.0.100"]
 
@@ -111,6 +111,16 @@ def _runtime_packs_cover_builtin_sdks_impl(ctx):
 
 runtime_packs_cover_builtin_sdks_test = unittest.make(_runtime_packs_cover_builtin_sdks_impl)
 
+def _path_mapping_from_bazel_8_impl(ctx):
+    env = unittest.begin(ctx)
+    for version in ["7.2.0", "7.7.3"]:
+        asserts.false(env, bazel_supports_path_mapping(version), version)
+    for version in ["8.0.0", "8.0.0rc1", "9.3.1", "10.0.0-pre.20261201.1", "", "development version"]:
+        asserts.true(env, bazel_supports_path_mapping(version), version)
+    return unittest.end(env)
+
+path_mapping_from_bazel_8_test = unittest.make(_path_mapping_from_bazel_8_impl)
+
 def toolchains_test_suite(name):
     unittest.suite(
         name,
@@ -122,4 +132,5 @@ def toolchains_test_suite(name):
         mirror_only_without_public_sources_test,
         ref_packs_cover_builtin_sdks_test,
         runtime_packs_cover_builtin_sdks_test,
+        path_mapping_from_bazel_8_test,
     )

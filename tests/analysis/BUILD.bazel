@@ -34,6 +34,7 @@ load(
     "pack_analyzers_first_action_test",
     "package_analyzer_language_action_test",
     "proto_moved_test",
+    "resolved_path_mapping",
     "runfiles_no_shadow_test",
     "runtime_outside_package_test",
     "runtimeconfig_action_test",
@@ -41,6 +42,7 @@ load(
     "sdk_ca_analyzers_package_action_test",
     "sdk_ca_analyzers_package_cs_only_action_test",
     "target_framework_action_test",
+    "toolchain_path_mapping_test",
     "usings_action_test",
     "web_sdk_action_test",
     "worker_sdk_action_test",
@@ -290,6 +292,14 @@ cross_app_reads_target_runtime_test(
 csc_worker_action_test(
     name = "csc_worker_action_test",
     target_under_test = ":lib_a",
+)
+
+# The hub turns path mapping on for the Bazel that runs the build, from Bazel 8 on.
+resolved_path_mapping(name = "resolved_path_mapping")
+
+toolchain_path_mapping_test(
+    name = "toolchain_path_mapping_test",
+    target_under_test = ":resolved_path_mapping",
 )
 
 web_sdk_action_test(

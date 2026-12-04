@@ -552,6 +552,9 @@ implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
         # CscWorker handles one request at a time, so Bazel runs one worker per concurrent compile.
         "supports-workers": "1",
     }
+    if getattr(toolchain, "supports_path_mapping", False):
+        # Every path reaches csc through an Args File, so Bazel can map them all.
+        execution_requirements["supports-path-mapping"] = "1"
 
     compile_args = ctx.actions.args()
     compile_args.use_param_file("@%s", use_always = True)

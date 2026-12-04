@@ -1,4 +1,5 @@
 load("@bazel_skylib//lib:unittest.bzl", "analysistest", "asserts")
+load("@dotnet_toolchains//:defs.bzl", "SUPPORTS_PATH_MAPPING")
 load("//csharp:defs.bzl", "CSharpInfo")
 
 
@@ -287,6 +288,26 @@ def _csc_worker_action_test_impl(ctx):
     return analysistest.end(env)
 
 csc_worker_action_test = analysistest.make(_csc_worker_action_test_impl)
+
+_PathMappingInfo = provider(doc = "supports_path_mapping of the resolved C# toolchain.", fields = ["supports_path_mapping"])
+
+def _resolved_path_mapping_impl(ctx):
+    return [_PathMappingInfo(supports_path_mapping = ctx.toolchains[Label("//csharp:toolchain_type")].csharp_info.supports_path_mapping)]
+
+resolved_path_mapping = rule(
+    implementation = _resolved_path_mapping_impl,
+    toolchains = [Label("//csharp:toolchain_type")],
+)
+
+def _toolchain_path_mapping_test_impl(ctx):
+    env = analysistest.begin(ctx)
+
+    # Compiles carry supports-path-mapping exactly when this is True, which the CI step checks with aquery.
+    asserts.equals(env, SUPPORTS_PATH_MAPPING, analysistest.target_under_test(env)[_PathMappingInfo].supports_path_mapping)
+
+    return analysistest.end(env)
+
+toolchain_path_mapping_test = analysistest.make(_toolchain_path_mapping_test_impl)
 
 def _web_sdk_action_test_impl(ctx):
     env = analysistest.begin(ctx)

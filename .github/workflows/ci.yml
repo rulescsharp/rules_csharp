@@ -87,6 +87,19 @@ jobs:
           grep -q '_linux_arm64/host/fxr/' arm64.log
           grep -q '_linux_arm64/csc_worker/CscWorker.dll' arm64.log
 
+      - name: Check compiles map their output paths
+        # Under --experimental_output_paths=strip every path csc sees is mapped, so builds that differ only in their
+        # configuration share the compiled assemblies.
+        if: runner.os == 'Linux'
+        run: |
+          bazel aquery --experimental_output_paths=strip 'mnemonic("CSharp(Compile|PublicRef)", deps(//tests/integration:ivt_consumer_test))' > mapped.log
+          grep -q 'supports-path-mapping: 1' mapped.log
+          grep -q -- '-out:bazel-out/cfg/bin/tests/integration/ivt_consumer_test_/ivt_consumer_test.dll' mapped.log
+          if grep -v -E '^  (Inputs|Outputs):' mapped.log | grep -E 'bazel-out/k8-'; then exit 1; fi
+          for suffix in a b; do bazel build --experimental_output_paths=strip --platform_suffix=$suffix //tests/integration:ivt_consumer_test; done
+          out="$(bazel info output_path)"
+          for f in ivt_consumer_test_/ivt_consumer_test.dll abi_var1/ivt_lib_public_ref/ivt_lib.dll; do cmp "$out/k8-fastbuild-a/bin/tests/integration/$f" "$out/k8-fastbuild-b/bin/tests/integration/$f"; done
+
       - name: Cross build apps for Arm64 without their SDKs
         # No hosted runner runs Windows on Arm, so this checks the win-arm64 runtime, apphost and patched exe. A fresh
         # output base keeps repos fetched by other steps out, so it shows only the host's SDK gets fetched.

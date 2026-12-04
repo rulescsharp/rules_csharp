@@ -48,6 +48,7 @@ def _csharp_toolchain_impl(ctx):
         ref_pack_analyzers = depset(ctx.files.ref_pack_analyzers),
         runtime_muxer = ctx.file.runtime_muxer or ctx.file.dotnet_muxer,
         runtime_pack = depset(runtime_files),
+        supports_path_mapping = ctx.attr.supports_path_mapping,
         target_framework = ctx.attr.target_framework,
         target_rid = ctx.attr.target_rid,
         vstest_dll = ctx.file.vstest_dll if hasattr(ctx.file, "vstest_dll") else None,
@@ -133,6 +134,9 @@ csharp_toolchain = rule(
             allow_files = True,
             cfg = "target",
             doc = "Runtime assembly files for target framework.",
+        ),
+        "supports_path_mapping": attr.bool(
+            doc = "Whether compiles let Bazel map their paths under `--experimental_output_paths=strip`. Bazel 7 starts an unsandboxed worker outside the mapped paths, so set this only from Bazel 8 on.",
         ),
         "target_framework": attr.string(
             doc = "Target framework moniker string.",

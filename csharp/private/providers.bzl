@@ -48,6 +48,7 @@ CSharpToolchainInfo = provider(
         "ref_pack_analyzers": "Depset of source generator and analyzer Files from the target framework's targeting pack.",
         "runtime_muxer": "The target platform's dotnet File, which the app's runtime directory carries.",
         "runtime_pack": "Depset of runtime assembly Files for target platform.",
+        "supports_path_mapping": "Whether compiles let Bazel map their paths under --experimental_output_paths=strip. Providers created before this field existed lack it, so read it with getattr.",
         "target_framework": "Target framework moniker string.",
         "target_rid": "Target runtime identifier string.",
         "vstest_dll": "Host File for vstest.console.dll.",

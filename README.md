@@ -188,6 +188,9 @@ through Bazel's [test environment](https://bazel.build/reference/test-encycloped
 
 `bazel coverage` on Windows needs Bazel 9 or later.
 
+On Bazel 8 and newer, compiles support `--experimental_output_paths=strip`, so a library built in two
+configurations compiles once. Bazel 7 accepts the flag and runs compiles unmapped.
+
 ## Running fully offline
 
 By default the SDK comes from `mirror_urls` first and then from Microsoft's download CDN, and NuGet

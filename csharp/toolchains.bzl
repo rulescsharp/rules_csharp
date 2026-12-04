@@ -251,6 +251,21 @@ def version_to_tfm(version):
     major = version.split(".")[0]
     return "net" + major + ".0"
 
+def bazel_supports_path_mapping(bazel_version):
+    """Whether this Bazel runs persistent workers with --experimental_output_paths=strip.
+
+    Bazel 7 maps the worker's startup arguments but still starts an unsandboxed worker in the plain execroot,
+    so its compiles can't find CscWorker.dll. Development builds report no version and count as new.
+
+    Args:
+      bazel_version: native.bazel_version, for example "9.3.1", "8.0.0rc1" or "".
+
+    Returns:
+      True from Bazel 8 on.
+    """
+    major = bazel_version.split(".")[0]
+    return not major.isdigit() or int(major) >= 8
+
 def _version_key(version):
     return [int(p) for p in version.split(".")]
 
@@ -531,6 +546,9 @@ def _csharp_toolchains_hub_impl(repository_ctx):
     if int(newest.split(".")[0]) < 9:
         fail("csharp.toolchain dotnet_versions needs an SDK of .NET 9 or later, whose apphost csharp_binary stamps for every target_framework. Got: {}.".format(", ".join(versions)))
     newest_slug = newest.replace(".", "_")
+
+    # The Bazel that runs the build, since Bazel fetches the repo again when its version changes.
+    supports_path_mapping = bazel_supports_path_mapping(native.bazel_version)
     for tfm in [""] + [version_to_tfm(v) for v in versions]:
         lines.append("""config_setting(
     name = "target_framework_{name}",
@@ -576,6 +594,7 @@ def _csharp_toolchains_hub_impl(repository_ctx):
     net_analyzers = ["@dotnet_exec_{v_slug}_{exec_p}//:net_analyzers"],
     vstest_dll = "@dotnet_exec_{v_slug}_{exec_p}//:vstest_dll",
     vstest_files = ["@dotnet_exec_{v_slug}_{exec_p}//:vstest_files"],
+    supports_path_mapping = {supports_path_mapping},
 )
 """.format(
                     aspnetcore_ref = "dotnet_aspnetcore_ref_" + v_slug if has_ref else exec_repo,
@@ -583,6 +602,7 @@ def _csharp_toolchains_hub_impl(repository_ctx):
                     exec_p = exec_p,
                     host_rid = exec_info["rid"],
                     impl_name = impl_name,
+                    supports_path_mapping = supports_path_mapping,
                     ref = "dotnet_ref_" + v_slug if has_ref else exec_repo,
                     runtime_repo = runtime_repo,
                     target_p = target_p,
@@ -617,7 +637,7 @@ def _csharp_toolchains_hub_impl(repository_ctx):
                     ))
 
     repository_ctx.file("BUILD.bazel", "\n".join(lines))
-    repository_ctx.file("defs.bzl", "DEFAULT_TARGET_FRAMEWORK = \"{}\"\n".format(version_to_tfm(default)))
+    repository_ctx.file("defs.bzl", "DEFAULT_TARGET_FRAMEWORK = \"{}\"\nSUPPORTS_PATH_MAPPING = {}\n".format(version_to_tfm(default), supports_path_mapping))
 
 csharp_toolchains_hub = repository_rule(
     doc = "Generates toolchain target declarations for all platform combinations.",

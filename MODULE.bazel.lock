@@ -190,7 +190,7 @@
   "moduleExtensions": {
     "//csharp:extensions.bzl%csharp": {
       "general": {
-        "bzlTransitiveDigest": "QrHkyQBziVHnAXDbn4o9AKO0SokYi5Ds2iEQzaeXcEM=",
+        "bzlTransitiveDigest": "oi9zvqNkIM/DI62PsukgKHo+ZXEt4IypyIwtd/1pKXA=",
         "usagesDigest": "G4599j+MFb/iiuqCqxZuGeV3sZIQkZ2KkifoBk2g3VU=",
         "recordedInputs": [
           "REPO_MAPPING:,bazel_skylib bazel_skylib+",
@@ -1365,7 +1365,7 @@
     },
     "//csharp:extensions.bzl%nuget": {
       "general": {
-        "bzlTransitiveDigest": "QrHkyQBziVHnAXDbn4o9AKO0SokYi5Ds2iEQzaeXcEM=",
+        "bzlTransitiveDigest": "oi9zvqNkIM/DI62PsukgKHo+ZXEt4IypyIwtd/1pKXA=",
         "usagesDigest": "Svl5qT7KevSERT8tzsjJixzTXzynzTcWstxWpAOVu24=",
         "recordedInputs": [
           "REPO_MAPPING:,bazel_skylib bazel_skylib+",
