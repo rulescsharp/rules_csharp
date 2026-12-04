@@ -23,6 +23,8 @@
 #    mirror fails instead of falling back to Microsoft's CDN, also when a later
 #    tag leaves use_public_sources at its default.
 # 9. A feed whose index.json is not a v3 service index fails and names it.
+# 10. The targeting and apphost packs come from a mirror that needs the
+#    toolchain tag's netrc, with its auth_patterns.
 #
 # Output bases and feeds sit under a path with a space and a %.
 set -euo pipefail
@@ -291,6 +293,67 @@ write_sdk_module "$WORK/sdk" "$(file_url "$SDK_MIRROR")"
 OUTPUT_BASES+=("$WORK/output base 8")
 (cd "$WORK/sdk" && bazel --output_base="$WORK/output base 8" query \
   --repository_cache="$WORK/sdk repo cache" "@dotnet_exec_8_0_404_linux_x86_64//:all + @csharp_coverlet//:files")
+
+echo "--- targeting and apphost packs from a mirror behind the tag's netrc"
+PACK_VERSION=10.0.15
+AUTH_MIRROR="$WORK/auth mirror"
+mkdir -p "$AUTH_MIRROR"
+for nupkg in microsoft.netcore.app.ref microsoft.netcore.app.host.linux-x64; do
+  curl -fsSL -o "$AUTH_MIRROR/$nupkg.$PACK_VERSION.nupkg" \
+    "https://api.nuget.org/v3-flatcontainer/$nupkg/$PACK_VERSION/$nupkg.$PACK_VERSION.nupkg"
+done
+# Serves the mirror only to "Bearer secret" and logs each file it serves, so a
+# fetch that skips the netrc falls back to nuget.org and leaves the log empty.
+python3 - "$AUTH_MIRROR" "$WORK/auth_port" "$WORK/auth_served" <<'PY' &
+import http.server, os, sys
+root, port_file, served = sys.argv[1:]
+class H(http.server.SimpleHTTPRequestHandler):
+    def __init__(self, *a, **k):
+        super().__init__(*a, directory=root, **k)
+    def do_GET(self):
+        if self.headers.get("Authorization") != "Bearer secret":
+            self.send_error(401)
+            return
+        with open(served, "a") as f:
+            f.write(self.path + "\n")
+        super().do_GET()
+s = http.server.HTTPServer(("127.0.0.1", 0), H)
+open(port_file + ".tmp", "w").write(str(s.server_port))
+os.rename(port_file + ".tmp", port_file)
+s.serve_forever()
+PY
+AUTH_SERVER=$!
+trap 'kill $AUTH_SERVER 2>/dev/null || true; cleanup' EXIT
+for _ in $(seq 50); do [[ -f "$WORK/auth_port" ]] && break; sleep 0.1; done
+mkdir -p "$WORK/auth"
+cat >"$WORK/auth/MODULE.bazel" <<MODULE
+bazel_dep(name = "rules_csharp")
+local_path_override(
+    module_name = "rules_csharp",
+    path = "$RULES_CSHARP",
+)
+
+csharp = use_extension("@rules_csharp//csharp:extensions.bzl", "csharp")
+csharp.toolchain(
+    auth_patterns = {"127.0.0.1": "Bearer <password>"},
+    dotnet_versions = ["10.0.115"],
+    mirror_urls = ["http://127.0.0.1:$(cat "$WORK/auth_port")"],
+    netrc = "//:custom.netrc",
+)
+use_repo(csharp, "dotnet_apphost_10_0_115_linux_x86_64", "dotnet_ref_10_0_115")
+MODULE
+touch "$WORK/auth/BUILD.bazel"
+echo "machine 127.0.0.1 password secret" >"$WORK/auth/custom.netrc"
+OUTPUT_BASES+=("$WORK/output base 14")
+(cd "$WORK/auth" && bazel --output_base="$WORK/output base 14" query \
+  --repository_cache="$WORK/auth repo cache" \
+  "@dotnet_ref_10_0_115//:ref_pack + @dotnet_apphost_10_0_115_linux_x86_64//:host_pack")
+for nupkg in microsoft.netcore.app.ref microsoft.netcore.app.host.linux-x64; do
+  if ! grep -qx "/$nupkg.$PACK_VERSION.nupkg" "$WORK/auth_served" 2>/dev/null; then
+    echo "FAIL: $nupkg did not come from the mirror with the netrc" >&2
+    exit 1
+  fi
+done
 
 echo "--- nuget_config with <clear /> and another feed's index.json"
 V3_FEED="$WORK/v3 feed"

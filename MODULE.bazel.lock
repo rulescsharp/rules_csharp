@@ -190,7 +190,7 @@
   "moduleExtensions": {
     "//csharp:extensions.bzl%csharp": {
       "general": {
-        "bzlTransitiveDigest": "oi9zvqNkIM/DI62PsukgKHo+ZXEt4IypyIwtd/1pKXA=",
+        "bzlTransitiveDigest": "RB3Wo4RHeSU/oF4V/bp/chin5c1mFka6H1SSCZhMQIQ=",
         "usagesDigest": "G4599j+MFb/iiuqCqxZuGeV3sZIQkZ2KkifoBk2g3VU=",
         "recordedInputs": [
           "REPO_MAPPING:,bazel_skylib bazel_skylib+",
@@ -702,9 +702,10 @@
             }
           },
           "dotnet_ref_8_0_428": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
               "add_prefix": "packs/Microsoft.NETCore.App.Ref/8.0.34",
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"ref_pack\",\n    srcs = glob([\"packs/Microsoft.NETCore.App.Ref/*/ref/*/*.dll\"]),\n)\n\n# The source generators dotnet build runs for every project, such as [GeneratedRegex] and [LibraryImport].\nfilegroup(\n    name = \"ref_pack_analyzers\",\n    srcs = glob([\"packs/Microsoft.NETCore.App.Ref/*/analyzers/dotnet/cs/*.dll\"], allow_empty = True),\n)\n",
               "integrity": "sha512-QLps42KPNzKF1BPqXDJmCsUlImQbvXOs4J9ZaKJPAOGaH3Js0MCalnq213Hu93+meiiIu1GnajfDJb9EYOkBZg==",
               "type": "zip",
@@ -714,9 +715,10 @@
             }
           },
           "dotnet_aspnetcore_ref_8_0_428": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
               "add_prefix": "packs/Microsoft.AspNetCore.App.Ref/8.0.34",
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"aspnetcore_ref_pack\",\n    srcs = glob([\"packs/Microsoft.AspNetCore.App.Ref/*/ref/*/*.dll\"]),\n)\n\n# dotnet build leaves the request delegate and configuration binding generators off unless the app is trimmed.\nfilegroup(\n    name = \"aspnetcore_ref_pack_analyzers\",\n    srcs = glob(\n        [\n            \"packs/Microsoft.AspNetCore.App.Ref/*/analyzers/dotnet/cs/*.dll\",\n            \"packs/Microsoft.AspNetCore.App.Ref/*/analyzers/dotnet/roslyn*/cs/*.dll\",\n        ],\n        exclude = [\n            \"**/Microsoft.AspNetCore.Http.RequestDelegateGenerator.dll\",\n            \"**/Microsoft.Extensions.Configuration.Binder.SourceGeneration.dll\",\n        ],\n        allow_empty = True,\n    ),\n)\n",
               "integrity": "sha512-U8ra1o/i+Sfb3QF30/f5MKfc7UVymmkhUd67UDxdx2cqZdMrX4mKS7ongx3mbRQmlX1YNnyUaW9IOtje/YTumw==",
               "type": "zip",
@@ -726,9 +728,10 @@
             }
           },
           "dotnet_ref_9_0_321": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
               "add_prefix": "packs/Microsoft.NETCore.App.Ref/9.0.23",
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"ref_pack\",\n    srcs = glob([\"packs/Microsoft.NETCore.App.Ref/*/ref/*/*.dll\"]),\n)\n\n# The source generators dotnet build runs for every project, such as [GeneratedRegex] and [LibraryImport].\nfilegroup(\n    name = \"ref_pack_analyzers\",\n    srcs = glob([\"packs/Microsoft.NETCore.App.Ref/*/analyzers/dotnet/cs/*.dll\"], allow_empty = True),\n)\n",
               "integrity": "sha512-+Ry23+CwUQr6X/qIST4CXk5gqyvHInI/MSX1oqWAF0cwHcxiZN8uJqBYwgD3JytVDw4ToAqkV4G3FwXTe55YwA==",
               "type": "zip",
@@ -738,9 +741,10 @@
             }
           },
           "dotnet_aspnetcore_ref_9_0_321": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
               "add_prefix": "packs/Microsoft.AspNetCore.App.Ref/9.0.23",
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"aspnetcore_ref_pack\",\n    srcs = glob([\"packs/Microsoft.AspNetCore.App.Ref/*/ref/*/*.dll\"]),\n)\n\n# dotnet build leaves the request delegate and configuration binding generators off unless the app is trimmed.\nfilegroup(\n    name = \"aspnetcore_ref_pack_analyzers\",\n    srcs = glob(\n        [\n            \"packs/Microsoft.AspNetCore.App.Ref/*/analyzers/dotnet/cs/*.dll\",\n            \"packs/Microsoft.AspNetCore.App.Ref/*/analyzers/dotnet/roslyn*/cs/*.dll\",\n        ],\n        exclude = [\n            \"**/Microsoft.AspNetCore.Http.RequestDelegateGenerator.dll\",\n            \"**/Microsoft.Extensions.Configuration.Binder.SourceGeneration.dll\",\n        ],\n        allow_empty = True,\n    ),\n)\n",
               "integrity": "sha512-tTUJLRivsRqJGITvyAYp732ZU5byuuaFOx4dbfl8sOpIkCvUckkpjL+occOQmeTVOMo0PIjE18biHqDdewwETg==",
               "type": "zip",
@@ -750,9 +754,10 @@
             }
           },
           "dotnet_ref_10_0_115": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
               "add_prefix": "packs/Microsoft.NETCore.App.Ref/10.0.15",
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"ref_pack\",\n    srcs = glob([\"packs/Microsoft.NETCore.App.Ref/*/ref/*/*.dll\"]),\n)\n\n# The source generators dotnet build runs for every project, such as [GeneratedRegex] and [LibraryImport].\nfilegroup(\n    name = \"ref_pack_analyzers\",\n    srcs = glob([\"packs/Microsoft.NETCore.App.Ref/*/analyzers/dotnet/cs/*.dll\"], allow_empty = True),\n)\n",
               "integrity": "sha512-fS+R/OlE7AEqsnQ5FzHYUAR5dw4l3jF4eXpmk8dCCas0BFRd4LNlpzZ4BYcLoOOY3IM7JuEoF/1gwdgr8rfF8Q==",
               "type": "zip",
@@ -762,9 +767,10 @@
             }
           },
           "dotnet_aspnetcore_ref_10_0_115": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
               "add_prefix": "packs/Microsoft.AspNetCore.App.Ref/10.0.15",
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"aspnetcore_ref_pack\",\n    srcs = glob([\"packs/Microsoft.AspNetCore.App.Ref/*/ref/*/*.dll\"]),\n)\n\n# dotnet build leaves the request delegate and configuration binding generators off unless the app is trimmed.\nfilegroup(\n    name = \"aspnetcore_ref_pack_analyzers\",\n    srcs = glob(\n        [\n            \"packs/Microsoft.AspNetCore.App.Ref/*/analyzers/dotnet/cs/*.dll\",\n            \"packs/Microsoft.AspNetCore.App.Ref/*/analyzers/dotnet/roslyn*/cs/*.dll\",\n        ],\n        exclude = [\n            \"**/Microsoft.AspNetCore.Http.RequestDelegateGenerator.dll\",\n            \"**/Microsoft.Extensions.Configuration.Binder.SourceGeneration.dll\",\n        ],\n        allow_empty = True,\n    ),\n)\n",
               "integrity": "sha512-scmS5owAPL7EYn5egcNtAU4AbuMFmOCkpf26W9m2GRgosPd6bL1KurB4jRADbfc0jOeBjuII6oxK3/EnOUBstA==",
               "type": "zip",
@@ -774,9 +780,10 @@
             }
           },
           "dotnet_ref_11_0_100": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
               "add_prefix": "packs/Microsoft.NETCore.App.Ref/11.0.0",
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"ref_pack\",\n    srcs = glob([\"packs/Microsoft.NETCore.App.Ref/*/ref/*/*.dll\"]),\n)\n\n# The source generators dotnet build runs for every project, such as [GeneratedRegex] and [LibraryImport].\nfilegroup(\n    name = \"ref_pack_analyzers\",\n    srcs = glob([\"packs/Microsoft.NETCore.App.Ref/*/analyzers/dotnet/cs/*.dll\"], allow_empty = True),\n)\n",
               "integrity": "sha512-ayOUxbNOZF/+5LIvk+x4a1MVWzezfT21L51sUNjrSPXI9hXyy1RhHGvnzzsFCaY2fcT++B7sXjY2mRtf/GFz9A==",
               "type": "zip",
@@ -786,9 +793,10 @@
             }
           },
           "dotnet_aspnetcore_ref_11_0_100": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
               "add_prefix": "packs/Microsoft.AspNetCore.App.Ref/11.0.0",
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"aspnetcore_ref_pack\",\n    srcs = glob([\"packs/Microsoft.AspNetCore.App.Ref/*/ref/*/*.dll\"]),\n)\n\n# dotnet build leaves the request delegate and configuration binding generators off unless the app is trimmed.\nfilegroup(\n    name = \"aspnetcore_ref_pack_analyzers\",\n    srcs = glob(\n        [\n            \"packs/Microsoft.AspNetCore.App.Ref/*/analyzers/dotnet/cs/*.dll\",\n            \"packs/Microsoft.AspNetCore.App.Ref/*/analyzers/dotnet/roslyn*/cs/*.dll\",\n        ],\n        exclude = [\n            \"**/Microsoft.AspNetCore.Http.RequestDelegateGenerator.dll\",\n            \"**/Microsoft.Extensions.Configuration.Binder.SourceGeneration.dll\",\n        ],\n        allow_empty = True,\n    ),\n)\n",
               "integrity": "sha512-T9BWMgotaWwAXEEVKvh+5ShetSaGVkGPnb9KTSJn12kOy7fsta1S/l99min5DOeeTdXQnz0M1CwoVwHS1iWBCA==",
               "type": "zip",
@@ -798,8 +806,9 @@
             }
           },
           "dotnet_runtime_8_0_428_darwin_arm64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nexports_files([\"dotnet\"])\n\nfilegroup(\n    name = \"dotnet_muxer\",\n    srcs = [\"dotnet\"],\n)\n\nfilegroup(\n    name = \"runtime_pack\",\n    srcs = glob([\n        \"shared/Microsoft.NETCore.App/**\",\n        \"shared/Microsoft.AspNetCore.App/**\",\n        \"host/fxr/**\",\n    ]),\n)\n",
               "integrity": "sha512-EADCbJvmVeEkZ4Vp5TmCyEF1lJyvc9o1FLI+1f05/o/QZn1AEkxlC2uXaYwmS9NMhFAFX3NPuigPD7lDtBc6CQ==",
               "urls": [
@@ -808,8 +817,9 @@
             }
           },
           "dotnet_apphost_8_0_428_darwin_arm64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"host_pack\",\n    srcs = [\"runtimes/osx-arm64/native/apphost\"],\n)\n",
               "integrity": "sha512-FPf5y0ncSURlTDO4W2HZub669PsAedyVgZHhQnTgaQXtxUJUmZjs8/wmYoCy8TLSWA47AZ7WuxDNPpQKxLZnXg==",
               "type": "zip",
@@ -819,8 +829,9 @@
             }
           },
           "dotnet_runtime_8_0_428_darwin_x86_64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nexports_files([\"dotnet\"])\n\nfilegroup(\n    name = \"dotnet_muxer\",\n    srcs = [\"dotnet\"],\n)\n\nfilegroup(\n    name = \"runtime_pack\",\n    srcs = glob([\n        \"shared/Microsoft.NETCore.App/**\",\n        \"shared/Microsoft.AspNetCore.App/**\",\n        \"host/fxr/**\",\n    ]),\n)\n",
               "integrity": "sha512-L31uD6b7sdLbeAip2YQ02vCJ/sZUbObd6ox8udrOwVkWRpzzNSE/JOyQYqYcXUM2HUngIGMf1eHjIS2N74D6pg==",
               "urls": [
@@ -829,8 +840,9 @@
             }
           },
           "dotnet_apphost_8_0_428_darwin_x86_64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"host_pack\",\n    srcs = [\"runtimes/osx-x64/native/apphost\"],\n)\n",
               "integrity": "sha512-R5DjILTLRVjc3IkUYtCIu9pYLFLbIxqesjDNSD8s0gWFQbth2dRRV1uqVigcrImzspp5wLNuXc2gBm9iK/Z7dw==",
               "type": "zip",
@@ -840,8 +852,9 @@
             }
           },
           "dotnet_runtime_8_0_428_linux_arm64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nexports_files([\"dotnet\"])\n\nfilegroup(\n    name = \"dotnet_muxer\",\n    srcs = [\"dotnet\"],\n)\n\nfilegroup(\n    name = \"runtime_pack\",\n    srcs = glob([\n        \"shared/Microsoft.NETCore.App/**\",\n        \"shared/Microsoft.AspNetCore.App/**\",\n        \"host/fxr/**\",\n    ]),\n)\n",
               "integrity": "sha512-NHwL8eXB5QDBWn5Fvd0velSuoZZbCq4Yel8PIUg+Nl2Nyt0cYWaRa8yIVh71moCLCeDA6MqJTm+UbfC6Zo+5Lg==",
               "urls": [
@@ -850,8 +863,9 @@
             }
           },
           "dotnet_apphost_8_0_428_linux_arm64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"host_pack\",\n    srcs = [\"runtimes/linux-arm64/native/apphost\"],\n)\n",
               "integrity": "sha512-DtVYmb1Kj/hecIVDiaYiD6RgFwalgvTnUuoyAmhhsaL1cDgSC8K183VeJHKc1tbWeMvM2pP2Wymst7p4nJQNWw==",
               "type": "zip",
@@ -861,8 +875,9 @@
             }
           },
           "dotnet_runtime_8_0_428_linux_x86_64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nexports_files([\"dotnet\"])\n\nfilegroup(\n    name = \"dotnet_muxer\",\n    srcs = [\"dotnet\"],\n)\n\nfilegroup(\n    name = \"runtime_pack\",\n    srcs = glob([\n        \"shared/Microsoft.NETCore.App/**\",\n        \"shared/Microsoft.AspNetCore.App/**\",\n        \"host/fxr/**\",\n    ]),\n)\n",
               "integrity": "sha512-7PWxTYp+wyo2YvEx50xA+QA1NOmLJMaCwHwNaPZT0I+x1nybNJfv3T0nkBecvtqfyAsfiHNpZEEXGdlP6tqVMw==",
               "urls": [
@@ -871,8 +886,9 @@
             }
           },
           "dotnet_apphost_8_0_428_linux_x86_64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"host_pack\",\n    srcs = [\"runtimes/linux-x64/native/apphost\"],\n)\n",
               "integrity": "sha512-5KWYsmss0Mof30sjjCiNrN8tKM61+aSU0Qt+nQZ9a6W4TKymTOohO82N8vPawMoKMhEWHe32ConIwhT2EO89+Q==",
               "type": "zip",
@@ -882,8 +898,9 @@
             }
           },
           "dotnet_runtime_8_0_428_windows_arm64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nexports_files([\"dotnet.exe\"])\n\nfilegroup(\n    name = \"dotnet_muxer\",\n    srcs = [\"dotnet.exe\"],\n)\n\nfilegroup(\n    name = \"runtime_pack\",\n    srcs = glob([\n        \"shared/Microsoft.NETCore.App/**\",\n        \"shared/Microsoft.AspNetCore.App/**\",\n        \"host/fxr/**\",\n    ]),\n)\n",
               "integrity": "sha512-zzygUMiazMh4V/walR776QmiCpGZ4xAyI0/tOC0L8jGHob9vKxCuuR+NuxhDcDbEpNl8PWUyiRT7Zp4qi1sEyQ==",
               "urls": [
@@ -892,8 +909,9 @@
             }
           },
           "dotnet_apphost_8_0_428_windows_arm64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"host_pack\",\n    srcs = [\"runtimes/win-arm64/native/apphost.exe\"],\n)\n",
               "integrity": "sha512-9Sx971IXZUAp6a906c810WClq1O/cTZXejMkIYbix2EjJ6NguDieY2c4ejNwfzw32Cmzo0mfxoQ0lznUOkEmsw==",
               "type": "zip",
@@ -903,8 +921,9 @@
             }
           },
           "dotnet_runtime_8_0_428_windows_x86_64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nexports_files([\"dotnet.exe\"])\n\nfilegroup(\n    name = \"dotnet_muxer\",\n    srcs = [\"dotnet.exe\"],\n)\n\nfilegroup(\n    name = \"runtime_pack\",\n    srcs = glob([\n        \"shared/Microsoft.NETCore.App/**\",\n        \"shared/Microsoft.AspNetCore.App/**\",\n        \"host/fxr/**\",\n    ]),\n)\n",
               "integrity": "sha512-wZ9VYv//Tcv0eB6F0NRgHX1bVXvb3D697u7wyH9aH2B1y4tH0jDThZGDCUQLwSOHtwtZUwW0ktxNcb1Ax7F7AQ==",
               "urls": [
@@ -913,8 +932,9 @@
             }
           },
           "dotnet_apphost_8_0_428_windows_x86_64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"host_pack\",\n    srcs = [\"runtimes/win-x64/native/apphost.exe\"],\n)\n",
               "integrity": "sha512-LL28BkGTJlcDiyoGmG1hWlmq077vOA874a4LVmwpLVXGTwDRujrY1dRx59y6AyEtvguv9wO2uLA9o9AWyfkBBA==",
               "type": "zip",
@@ -924,8 +944,9 @@
             }
           },
           "dotnet_runtime_9_0_321_darwin_arm64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nexports_files([\"dotnet\"])\n\nfilegroup(\n    name = \"dotnet_muxer\",\n    srcs = [\"dotnet\"],\n)\n\nfilegroup(\n    name = \"runtime_pack\",\n    srcs = glob([\n        \"shared/Microsoft.NETCore.App/**\",\n        \"shared/Microsoft.AspNetCore.App/**\",\n        \"host/fxr/**\",\n    ]),\n)\n",
               "integrity": "sha512-Zl60+a7lkpjw8ihS2HjMOv4oub31wD/T+v3nzeZUpV0MPgJi/RK1jh0E1upRTosjIZCVcEB+Rl9H3gd+hPCa/Q==",
               "urls": [
@@ -934,8 +955,9 @@
             }
           },
           "dotnet_apphost_9_0_321_darwin_arm64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"host_pack\",\n    srcs = [\"runtimes/osx-arm64/native/apphost\"],\n)\n",
               "integrity": "sha512-RNBmcbeTBlsMd+gUOlPbzN/3p7Nq5PqK2/sFV7pO/GIROcAwvqT6RQCsFVhp3LWXGeE6v+1xS0KoIcric/fenA==",
               "type": "zip",
@@ -945,8 +967,9 @@
             }
           },
           "dotnet_runtime_9_0_321_darwin_x86_64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nexports_files([\"dotnet\"])\n\nfilegroup(\n    name = \"dotnet_muxer\",\n    srcs = [\"dotnet\"],\n)\n\nfilegroup(\n    name = \"runtime_pack\",\n    srcs = glob([\n        \"shared/Microsoft.NETCore.App/**\",\n        \"shared/Microsoft.AspNetCore.App/**\",\n        \"host/fxr/**\",\n    ]),\n)\n",
               "integrity": "sha512-L5+WAOW+6scdYQGpoMII9dlkMW3jLk0VNmvGE8mF1VjwtOESHDxLO7w242N8/zVG3JfIG/ANxAy54Cyj87mDyg==",
               "urls": [
@@ -955,8 +978,9 @@
             }
           },
           "dotnet_apphost_9_0_321_darwin_x86_64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"host_pack\",\n    srcs = [\"runtimes/osx-x64/native/apphost\"],\n)\n",
               "integrity": "sha512-+Q5wU7ZN/M73gGKsvtwpor+dbkcxJOM/n3NFYgXbjdLoA3RZActTpSS2tdZzizMx+9CiXS/gfOfelsINRuas1g==",
               "type": "zip",
@@ -966,8 +990,9 @@
             }
           },
           "dotnet_runtime_9_0_321_linux_arm64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nexports_files([\"dotnet\"])\n\nfilegroup(\n    name = \"dotnet_muxer\",\n    srcs = [\"dotnet\"],\n)\n\nfilegroup(\n    name = \"runtime_pack\",\n    srcs = glob([\n        \"shared/Microsoft.NETCore.App/**\",\n        \"shared/Microsoft.AspNetCore.App/**\",\n        \"host/fxr/**\",\n    ]),\n)\n",
               "integrity": "sha512-7aDWpcWAGfgyhPQossDRXHaJ+xQcRS9Y8wrcsENm6+SZpZlgAMbNH3tJeZiejiZx7dysCpDYYyOmKEjdbGgbCw==",
               "urls": [
@@ -976,8 +1001,9 @@
             }
           },
           "dotnet_apphost_9_0_321_linux_arm64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"host_pack\",\n    srcs = [\"runtimes/linux-arm64/native/apphost\"],\n)\n",
               "integrity": "sha512-bSDoS/I3TtLATaVPTGU1g0V2pUHwvNArXth/RW5LWkW8t66CbWsaBXOLDp5QN0l1uv0Y6AD03Lo5fM0DwdooZw==",
               "type": "zip",
@@ -987,8 +1013,9 @@
             }
           },
           "dotnet_runtime_9_0_321_linux_x86_64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nexports_files([\"dotnet\"])\n\nfilegroup(\n    name = \"dotnet_muxer\",\n    srcs = [\"dotnet\"],\n)\n\nfilegroup(\n    name = \"runtime_pack\",\n    srcs = glob([\n        \"shared/Microsoft.NETCore.App/**\",\n        \"shared/Microsoft.AspNetCore.App/**\",\n        \"host/fxr/**\",\n    ]),\n)\n",
               "integrity": "sha512-1PXS48cpbDc2gX29ObSUKoqKshNwMoVjifUz6TyUJ1sR4ga1gPPS4n36Lav5al7H6526kSD5ehKF5t9UOHSyGw==",
               "urls": [
@@ -997,8 +1024,9 @@
             }
           },
           "dotnet_apphost_9_0_321_linux_x86_64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"host_pack\",\n    srcs = [\"runtimes/linux-x64/native/apphost\"],\n)\n",
               "integrity": "sha512-5401zjNq7VzTp2aha3id+7dLVCjtKlM+J2PPBkelpHtht3ojKoHqpePfwLFAntD14WNm3O8UavpfoT7CsZnFyA==",
               "type": "zip",
@@ -1008,8 +1036,9 @@
             }
           },
           "dotnet_runtime_9_0_321_windows_arm64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nexports_files([\"dotnet.exe\"])\n\nfilegroup(\n    name = \"dotnet_muxer\",\n    srcs = [\"dotnet.exe\"],\n)\n\nfilegroup(\n    name = \"runtime_pack\",\n    srcs = glob([\n        \"shared/Microsoft.NETCore.App/**\",\n        \"shared/Microsoft.AspNetCore.App/**\",\n        \"host/fxr/**\",\n    ]),\n)\n",
               "integrity": "sha512-F4AIulm1C9w54ar8m3sCpbcI5vee/7p2MX1kRi2M+UYypgUzfJb9MvLjbheKiY6i+erzTKrX9RdD19ehX1JcEA==",
               "urls": [
@@ -1018,8 +1047,9 @@
             }
           },
           "dotnet_apphost_9_0_321_windows_arm64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"host_pack\",\n    srcs = [\"runtimes/win-arm64/native/apphost.exe\"],\n)\n",
               "integrity": "sha512-hxhwmsuRBzX8V7ttcNa/v1kKEbTV5NRJdie8vmpa7wTL83YTSHpRDx+cbvTTkV9fMyTui3pYMmsCHrYjhPsrKg==",
               "type": "zip",
@@ -1029,8 +1059,9 @@
             }
           },
           "dotnet_runtime_9_0_321_windows_x86_64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nexports_files([\"dotnet.exe\"])\n\nfilegroup(\n    name = \"dotnet_muxer\",\n    srcs = [\"dotnet.exe\"],\n)\n\nfilegroup(\n    name = \"runtime_pack\",\n    srcs = glob([\n        \"shared/Microsoft.NETCore.App/**\",\n        \"shared/Microsoft.AspNetCore.App/**\",\n        \"host/fxr/**\",\n    ]),\n)\n",
               "integrity": "sha512-OG4CBTIaey1C+cYnCU7ajJlovz2HAlLh945EObleu1ZbQ22vwLIJFonu+EXHdbkhFQD/SyEH5/lsOponoTYwhA==",
               "urls": [
@@ -1039,8 +1070,9 @@
             }
           },
           "dotnet_apphost_9_0_321_windows_x86_64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"host_pack\",\n    srcs = [\"runtimes/win-x64/native/apphost.exe\"],\n)\n",
               "integrity": "sha512-v4V/Bnqahcar4q3WPmfPpr+rReBkcfAo3Wp7zRcnEvjohBxtxZ8tdTcBN5welrMMTvQabFlg6CRqjYUeWa5ueQ==",
               "type": "zip",
@@ -1050,8 +1082,9 @@
             }
           },
           "dotnet_runtime_10_0_115_darwin_arm64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nexports_files([\"dotnet\"])\n\nfilegroup(\n    name = \"dotnet_muxer\",\n    srcs = [\"dotnet\"],\n)\n\nfilegroup(\n    name = \"runtime_pack\",\n    srcs = glob([\n        \"shared/Microsoft.NETCore.App/**\",\n        \"shared/Microsoft.AspNetCore.App/**\",\n        \"host/fxr/**\",\n    ]),\n)\n",
               "integrity": "sha512-aLjSAb4S49j4vZ47D1m1AJf7Og01svWZomm7Ju111bfDwArs0PxZebwiRVlVC2lKvgR9T5Ysy1i1DphfB+39cg==",
               "urls": [
@@ -1060,8 +1093,9 @@
             }
           },
           "dotnet_apphost_10_0_115_darwin_arm64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"host_pack\",\n    srcs = [\"runtimes/osx-arm64/native/apphost\"],\n)\n",
               "integrity": "sha512-J8TsmON3LmqJhoazQ3ru6DcD3XMOvVT2uMCDRjoDYwIbgFOgTyJKDffJwUMhOJ9TA+UGvrXBMF08og/yC5BCgQ==",
               "type": "zip",
@@ -1071,8 +1105,9 @@
             }
           },
           "dotnet_runtime_10_0_115_darwin_x86_64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nexports_files([\"dotnet\"])\n\nfilegroup(\n    name = \"dotnet_muxer\",\n    srcs = [\"dotnet\"],\n)\n\nfilegroup(\n    name = \"runtime_pack\",\n    srcs = glob([\n        \"shared/Microsoft.NETCore.App/**\",\n        \"shared/Microsoft.AspNetCore.App/**\",\n        \"host/fxr/**\",\n    ]),\n)\n",
               "integrity": "sha512-WYGj/kMoWwJ3RY27M+xsPNtWH23jfvfMLRWjtcLWCGJYhxJMx/MbrkEqN7PMRD/odnFtgJ84mD+RJNK14zTHww==",
               "urls": [
@@ -1081,8 +1116,9 @@
             }
           },
           "dotnet_apphost_10_0_115_darwin_x86_64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"host_pack\",\n    srcs = [\"runtimes/osx-x64/native/apphost\"],\n)\n",
               "integrity": "sha512-n9c7GRq+Zv91X8FMul/ZG+jlI/sN7ibL2S3DREQPeR9X54NOHZTWxY2tJX8Ik6Vc9sYTNAhsazFQVbhXyK+W9Q==",
               "type": "zip",
@@ -1092,8 +1128,9 @@
             }
           },
           "dotnet_runtime_10_0_115_linux_arm64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nexports_files([\"dotnet\"])\n\nfilegroup(\n    name = \"dotnet_muxer\",\n    srcs = [\"dotnet\"],\n)\n\nfilegroup(\n    name = \"runtime_pack\",\n    srcs = glob([\n        \"shared/Microsoft.NETCore.App/**\",\n        \"shared/Microsoft.AspNetCore.App/**\",\n        \"host/fxr/**\",\n    ]),\n)\n",
               "integrity": "sha512-HYKmgihxwOdQ0tPTubJ2V9JKIIPrmZwveLObDNEIYheMssbSH5QVec1SG69XOKeNM3jldUxYlak9dUYTXrQOxg==",
               "urls": [
@@ -1102,8 +1139,9 @@
             }
           },
           "dotnet_apphost_10_0_115_linux_arm64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"host_pack\",\n    srcs = [\"runtimes/linux-arm64/native/apphost\"],\n)\n",
               "integrity": "sha512-NdFrCsJT3SoSvAafvCKq624GY+0ZeEbJUUANETisZt2LNzp4UNhkr2fJSleKq42JN2ZGT76A4p7Da7T7BbmLpg==",
               "type": "zip",
@@ -1113,8 +1151,9 @@
             }
           },
           "dotnet_runtime_10_0_115_linux_x86_64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nexports_files([\"dotnet\"])\n\nfilegroup(\n    name = \"dotnet_muxer\",\n    srcs = [\"dotnet\"],\n)\n\nfilegroup(\n    name = \"runtime_pack\",\n    srcs = glob([\n        \"shared/Microsoft.NETCore.App/**\",\n        \"shared/Microsoft.AspNetCore.App/**\",\n        \"host/fxr/**\",\n    ]),\n)\n",
               "integrity": "sha512-cEdRxtZxtyCTWhiEno8QzbaThUnpzyVJMFDryDipXrXLHKqZNtLtrjuFxZdXeO2SbptzbjolgthhQRurujIpww==",
               "urls": [
@@ -1123,8 +1162,9 @@
             }
           },
           "dotnet_apphost_10_0_115_linux_x86_64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"host_pack\",\n    srcs = [\"runtimes/linux-x64/native/apphost\"],\n)\n",
               "integrity": "sha512-u2aoKAq4ibayYLDoa48qERtNo6bQZxVNr+DCj9PSa25nsXBVzbNxnyRbQWcZrdAGXe9j849vTxhqBlKhrzUrTA==",
               "type": "zip",
@@ -1134,8 +1174,9 @@
             }
           },
           "dotnet_runtime_10_0_115_windows_arm64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nexports_files([\"dotnet.exe\"])\n\nfilegroup(\n    name = \"dotnet_muxer\",\n    srcs = [\"dotnet.exe\"],\n)\n\nfilegroup(\n    name = \"runtime_pack\",\n    srcs = glob([\n        \"shared/Microsoft.NETCore.App/**\",\n        \"shared/Microsoft.AspNetCore.App/**\",\n        \"host/fxr/**\",\n    ]),\n)\n",
               "integrity": "sha512-aaKYJI4I5ZAlYLmCwEdoN+E1pFUHg5W2CnC+x+9fRqf9PK2g2YFGPpwIZoupO4AtqDButsoef9r/U6j8TZ6piA==",
               "urls": [
@@ -1144,8 +1185,9 @@
             }
           },
           "dotnet_apphost_10_0_115_windows_arm64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"host_pack\",\n    srcs = [\"runtimes/win-arm64/native/apphost.exe\"],\n)\n",
               "integrity": "sha512-5XLmA4VF93j8Gvtnh8P/Q9E24qAX7+rh4k2trsejbHuW6PkvxEzjnoZew3lv4+vRM345kkoEvTWbgMSM9+Rx7Q==",
               "type": "zip",
@@ -1155,8 +1197,9 @@
             }
           },
           "dotnet_runtime_10_0_115_windows_x86_64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nexports_files([\"dotnet.exe\"])\n\nfilegroup(\n    name = \"dotnet_muxer\",\n    srcs = [\"dotnet.exe\"],\n)\n\nfilegroup(\n    name = \"runtime_pack\",\n    srcs = glob([\n        \"shared/Microsoft.NETCore.App/**\",\n        \"shared/Microsoft.AspNetCore.App/**\",\n        \"host/fxr/**\",\n    ]),\n)\n",
               "integrity": "sha512-jyRqseKynrL71vpYWFzJHywgxtrLkqonWc1JuQzIkBzwQGaei0f0HbItm8Y++sWhM+/tJHhzQqO/yt4huHpRww==",
               "urls": [
@@ -1165,8 +1208,9 @@
             }
           },
           "dotnet_apphost_10_0_115_windows_x86_64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"host_pack\",\n    srcs = [\"runtimes/win-x64/native/apphost.exe\"],\n)\n",
               "integrity": "sha512-V8gSxJdJ3p167B4PbNNJyTckE89iv74T4adJmX1V3d+Ko8HmXVLZxCoYJeNjO5mER9wmG83OVoFzKGGwPe772A==",
               "type": "zip",
@@ -1176,8 +1220,9 @@
             }
           },
           "dotnet_runtime_11_0_100_darwin_arm64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nexports_files([\"dotnet\"])\n\nfilegroup(\n    name = \"dotnet_muxer\",\n    srcs = [\"dotnet\"],\n)\n\nfilegroup(\n    name = \"runtime_pack\",\n    srcs = glob([\n        \"shared/Microsoft.NETCore.App/**\",\n        \"shared/Microsoft.AspNetCore.App/**\",\n        \"host/fxr/**\",\n    ]),\n)\n",
               "integrity": "sha512-YC0BTRu8YnfUr8kqau4RwuqRdzlmmL6RuwHMuwQMqgq+jAaQuSq6vrCdZ6DrYgHCfiBq4kJRp3siyu7CcwyVbw==",
               "urls": [
@@ -1186,8 +1231,9 @@
             }
           },
           "dotnet_apphost_11_0_100_darwin_arm64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"host_pack\",\n    srcs = [\"runtimes/osx-arm64/native/apphost\"],\n)\n",
               "integrity": "sha512-kPhRg+jIzNe2EktJ+SaJ9pxAG3yxx0CiFjfPJMdhsbOv0ulhVBw6YLXN87LSjxX8KijJPJC64lYEcj87BPi7yg==",
               "type": "zip",
@@ -1197,8 +1243,9 @@
             }
           },
           "dotnet_runtime_11_0_100_darwin_x86_64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nexports_files([\"dotnet\"])\n\nfilegroup(\n    name = \"dotnet_muxer\",\n    srcs = [\"dotnet\"],\n)\n\nfilegroup(\n    name = \"runtime_pack\",\n    srcs = glob([\n        \"shared/Microsoft.NETCore.App/**\",\n        \"shared/Microsoft.AspNetCore.App/**\",\n        \"host/fxr/**\",\n    ]),\n)\n",
               "integrity": "sha512-zWNOAeqnJ1I+7JEzcGaDESGqtKoly+rTEab8C6A+o00hOLHYADgYO2xYRtNjk2Jr/6Xqa4hSabcrTBEKU6+U1w==",
               "urls": [
@@ -1207,8 +1254,9 @@
             }
           },
           "dotnet_apphost_11_0_100_darwin_x86_64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"host_pack\",\n    srcs = [\"runtimes/osx-x64/native/apphost\"],\n)\n",
               "integrity": "sha512-ii0Rt6Vp8ZGrb6CdVU9BrSCWEB2AQzV51zvXS/PRVzS8Te2NcQ2WV7LFv/hn3mn9Oz3mLqnLLEK4pWX4LVWU/w==",
               "type": "zip",
@@ -1218,8 +1266,9 @@
             }
           },
           "dotnet_runtime_11_0_100_linux_arm64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nexports_files([\"dotnet\"])\n\nfilegroup(\n    name = \"dotnet_muxer\",\n    srcs = [\"dotnet\"],\n)\n\nfilegroup(\n    name = \"runtime_pack\",\n    srcs = glob([\n        \"shared/Microsoft.NETCore.App/**\",\n        \"shared/Microsoft.AspNetCore.App/**\",\n        \"host/fxr/**\",\n    ]),\n)\n",
               "integrity": "sha512-EaYlxaFmJ8+zAXlWcPPuId60Cw0fFqykASUbO1qxAgXLXvhM2qJyWk5qmmJ+y57lgjGLdggVA5df7auITvfqSA==",
               "urls": [
@@ -1228,8 +1277,9 @@
             }
           },
           "dotnet_apphost_11_0_100_linux_arm64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"host_pack\",\n    srcs = [\"runtimes/linux-arm64/native/apphost\"],\n)\n",
               "integrity": "sha512-toxKEygvaPBAhMGIX5+yy9HsrVV5mbqJq2xlfJWs7DiFtqH1xBWlTdfdfHAyLZQkBr2WBYSpp4QDlmYQA/kWpg==",
               "type": "zip",
@@ -1239,8 +1289,9 @@
             }
           },
           "dotnet_runtime_11_0_100_linux_x86_64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nexports_files([\"dotnet\"])\n\nfilegroup(\n    name = \"dotnet_muxer\",\n    srcs = [\"dotnet\"],\n)\n\nfilegroup(\n    name = \"runtime_pack\",\n    srcs = glob([\n        \"shared/Microsoft.NETCore.App/**\",\n        \"shared/Microsoft.AspNetCore.App/**\",\n        \"host/fxr/**\",\n    ]),\n)\n",
               "integrity": "sha512-T5TWWnxTS4LSUVPhx0DRqH2by8kYeTXWn7FPnd5fsoTmkwK94/4oGP+W6awMYtQ4Wqpo2Pbzy2ACqjnIWaJS8w==",
               "urls": [
@@ -1249,8 +1300,9 @@
             }
           },
           "dotnet_apphost_11_0_100_linux_x86_64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"host_pack\",\n    srcs = [\"runtimes/linux-x64/native/apphost\"],\n)\n",
               "integrity": "sha512-p9VMbSVN0vWAf1oj+NTm2Yuki5lU+7evJplPeiZ2C89B12L6Y2JrTAdzvETFKFzHPxn/4cRmy5tI4tJ/Ed5hbA==",
               "type": "zip",
@@ -1260,8 +1312,9 @@
             }
           },
           "dotnet_runtime_11_0_100_windows_arm64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nexports_files([\"dotnet.exe\"])\n\nfilegroup(\n    name = \"dotnet_muxer\",\n    srcs = [\"dotnet.exe\"],\n)\n\nfilegroup(\n    name = \"runtime_pack\",\n    srcs = glob([\n        \"shared/Microsoft.NETCore.App/**\",\n        \"shared/Microsoft.AspNetCore.App/**\",\n        \"host/fxr/**\",\n    ]),\n)\n",
               "integrity": "sha512-KVhFORhJadnAe0wt5T3wNxKC+bZPo97VZwx7K4AnpAGT124uc5xr73RLt2pcSLIJHh0mXg9X90slaGTqei1IKg==",
               "urls": [
@@ -1270,8 +1323,9 @@
             }
           },
           "dotnet_apphost_11_0_100_windows_arm64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"host_pack\",\n    srcs = [\"runtimes/win-arm64/native/apphost.exe\"],\n)\n",
               "integrity": "sha512-gT3WiR0ggF8wtTOG7IQNXcCUUA92Y8XKKSj721nRUN3wjuTiWrXa+BeaOT6oiFA5qAe9SWkD2bCnhTddbFgpAA==",
               "type": "zip",
@@ -1281,8 +1335,9 @@
             }
           },
           "dotnet_runtime_11_0_100_windows_x86_64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nexports_files([\"dotnet.exe\"])\n\nfilegroup(\n    name = \"dotnet_muxer\",\n    srcs = [\"dotnet.exe\"],\n)\n\nfilegroup(\n    name = \"runtime_pack\",\n    srcs = glob([\n        \"shared/Microsoft.NETCore.App/**\",\n        \"shared/Microsoft.AspNetCore.App/**\",\n        \"host/fxr/**\",\n    ]),\n)\n",
               "integrity": "sha512-3pZ2PWgcpy8L7GdH2Ja/vn/5tyA8xa21WweEfR+IE1rS+n4zU6XGtnJAVFqZG+I3gdUoD06lVFvSYclp6dARsA==",
               "urls": [
@@ -1291,8 +1346,9 @@
             }
           },
           "dotnet_apphost_11_0_100_windows_x86_64": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "package(default_visibility = [\"//visibility:public\"])\n\nfilegroup(\n    name = \"host_pack\",\n    srcs = [\"runtimes/win-x64/native/apphost.exe\"],\n)\n",
               "integrity": "sha512-7Lo4roW0o2e3SlN2SkKRUvpYv2ibVid0vgNGFylLpGjNSwAwGR/Fe50uvqdtSF1TdKXMOut9P88Z3nTltRAL7g==",
               "type": "zip",
@@ -1365,7 +1421,7 @@
     },
     "//csharp:extensions.bzl%nuget": {
       "general": {
-        "bzlTransitiveDigest": "oi9zvqNkIM/DI62PsukgKHo+ZXEt4IypyIwtd/1pKXA=",
+        "bzlTransitiveDigest": "RB3Wo4RHeSU/oF4V/bp/chin5c1mFka6H1SSCZhMQIQ=",
         "usagesDigest": "Svl5qT7KevSERT8tzsjJixzTXzynzTcWstxWpAOVu24=",
         "recordedInputs": [
           "REPO_MAPPING:,bazel_skylib bazel_skylib+",

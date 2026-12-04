@@ -1,7 +1,7 @@
 """Module extensions for rules_csharp."""
 
 load("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
-load("//csharp:toolchains.bzl", "DOTNET_ARTIFACTS", "DOTNET_REF_PACKS", "DOTNET_RUNTIME_PACKS", "PLATFORMS", "csharp_toolchains_hub", "merge_dotnet_versions", "sdk_archive_urls", "sdk_exec")
+load("//csharp:toolchains.bzl", "DOTNET_ARTIFACTS", "DOTNET_REF_PACKS", "DOTNET_RUNTIME_PACKS", "PLATFORMS", "csharp_toolchains_hub", "dotnet_archive", "merge_dotnet_versions", "sdk_archive_urls", "sdk_exec")
 load("//csharp/private:nuget_repo.bzl", "nuget_hub_repo", "nuget_package_repo", "package_auth", "package_urls")
 load("//csharp/private:nupkg.bzl", "base64_to_hex", "hex_to_sri", "sha512_files", "strip_signature")
 
@@ -271,11 +271,13 @@ def _csharp_impl(module_ctx):
         ]:
             nupkg = "{}.{}.nupkg".format(pack.lower(), DOTNET_REF_PACKS[version]["version"])
             # Laid out like the packs/ directory of an SDK.
-            http_archive(
+            dotnet_archive(
                 name = name,
                 add_prefix = "packs/{}/{}".format(pack, DOTNET_REF_PACKS[version]["version"]),
+                auth_patterns = auth_patterns,
                 build_file_content = build,
                 integrity = DOTNET_REF_PACKS[version][pack],
+                netrc = netrc,
                 type = "zip",
                 urls = [base + "/" + nupkg for base in mirrors] + [
                     "https://api.nuget.org/v3-flatcontainer/{}/{}/{}".format(pack.lower(), DOTNET_REF_PACKS[version]["version"], nupkg),
@@ -291,17 +293,21 @@ def _csharp_impl(module_ctx):
             rid = p_info["rid"]
             archive = "aspnetcore-runtime-{}-{}.{}".format(packs["version"], rid, p_info["archive_ext"])
             path = "dotnet/aspnetcore/Runtime/{}/{}".format(packs["version"], archive)
-            http_archive(
+            dotnet_archive(
                 name = "dotnet_runtime_{}_{}".format(v_slug, p_name),
+                auth_patterns = auth_patterns,
                 build_file_content = _RUNTIME_BUILD.format(dotnet_bin = "dotnet.exe" if "win" in rid else "dotnet"),
                 integrity = packs["aspnetcore-runtime"][rid],
+                netrc = netrc,
                 urls = [base + "/" + path for base in mirrors] + ["https://builds.dotnet.microsoft.com/" + path],
             )
             nupkg = "microsoft.netcore.app.host.{}.{}.nupkg".format(rid, packs["version"])
-            http_archive(
+            dotnet_archive(
                 name = "dotnet_apphost_{}_{}".format(v_slug, p_name),
+                auth_patterns = auth_patterns,
                 build_file_content = _APPHOST_BUILD.format(apphost_name = p_info["apphost_name"], rid = rid),
                 integrity = packs["Microsoft.NETCore.App.Host"][rid],
+                netrc = netrc,
                 type = "zip",
                 urls = [base + "/" + nupkg for base in mirrors] + [
                     "https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.host.{}/{}/{}".format(rid, packs["version"], nupkg),

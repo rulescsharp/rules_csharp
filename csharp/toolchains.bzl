@@ -527,6 +527,48 @@ sdk_exec = repository_rule(
     },
 )
 
+def _dotnet_archive_impl(repository_ctx):
+    repository_ctx.download_and_extract(
+        auth = _resolve_netrc_auth(repository_ctx, repository_ctx.attr.urls),
+        integrity = repository_ctx.attr.integrity,
+        output = repository_ctx.attr.add_prefix,
+        type = repository_ctx.attr.type,
+        url = repository_ctx.attr.urls,
+    )
+    repository_ctx.file("BUILD.bazel", repository_ctx.attr.build_file_content)
+
+# http_archive only takes netrc as a path, so the packs get the SDK's netrc label and auth_patterns through this.
+dotnet_archive = repository_rule(
+    doc = "Downloads a .NET pack or runtime archive with the netrc and auth_patterns of the csharp.toolchain tag.",
+    implementation = _dotnet_archive_impl,
+    attrs = {
+        "add_prefix": attr.string(
+            doc = "Directory to extract the archive into.",
+        ),
+        "auth_patterns": attr.string_dict(
+            doc = "Host to authentication pattern mappings.",
+        ),
+        "build_file_content": attr.string(
+            doc = "BUILD.bazel file content.",
+            mandatory = True,
+        ),
+        "integrity": attr.string(
+            doc = "Expected Subresource Integrity hash string.",
+            mandatory = True,
+        ),
+        "netrc": attr.label(
+            doc = "Authentication netrc configuration file label.",
+        ),
+        "type": attr.string(
+            doc = "Archive type, or empty to take it from the URL.",
+        ),
+        "urls": attr.string_list(
+            doc = "Ordered candidate download URL list.",
+            mandatory = True,
+        ),
+    },
+)
+
 def _csharp_toolchains_hub_impl(repository_ctx):
     lines = [
         "load(\"@bazel_skylib//:bzl_library.bzl\", \"bzl_library\")",
