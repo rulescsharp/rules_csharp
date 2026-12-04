@@ -607,9 +607,9 @@ def _dotnet_archive_impl(repository_ctx):
     )
     repository_ctx.file("BUILD.bazel", repository_ctx.attr.build_file_content)
 
-# http_archive only takes netrc as a path, so the packs get the SDK's netrc label and auth_patterns through this.
+# http_archive only takes netrc as a path, so the packs and coverlet get the SDK's netrc label and auth_patterns through this.
 dotnet_archive = repository_rule(
-    doc = "Downloads a .NET pack or runtime archive with the netrc and auth_patterns of the csharp.toolchain tag.",
+    doc = "Downloads a .NET pack, runtime or tool archive with the netrc and auth_patterns of the csharp.toolchain tag.",
     implementation = _dotnet_archive_impl,
     attrs = {
         "add_prefix": attr.string(
