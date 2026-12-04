@@ -11,7 +11,8 @@ csharp_library(
 
 worker_files(name = "worker_files")
 
-# One persistent CscWorker compiles with the SDK's CA analyzers a few hundred times and its memory stays flat.
+# One persistent CscWorker compiles with the SDK's CA analyzers a few hundred times and its memory stays flat, then
+# goes around 30 analyzer sets three times and does not grow after the first pass.
 csharp_test(
     name = "worker_memory_test",
     srcs = ["WorkerMemoryTest.cs"],
