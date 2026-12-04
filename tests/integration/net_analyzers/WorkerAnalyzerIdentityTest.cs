@@ -7,7 +7,8 @@ using System.Text;
 using RulesCsharp.Tests;
 
 // Two generators, each next to its own Shared 1.0.0.0, compiled one after the other in one worker. The second
-// compile used to run its generator against the first Shared.
+// compile used to run its generator against the first Shared. Then a third generator whose Shared isn't passed at all
+// must fail to load as it does with a fresh csc, and not pick up a Shared an earlier compile brought.
 var lines = File.ReadAllLines(Runfiles.Find("worker_files.txt", k => k.EndsWith("tests/integration/net_analyzers/worker_files.txt", StringComparison.Ordinal)))
     .Select(l => l.Split(' ', 2))
     .ToList();
@@ -60,11 +61,10 @@ string Compile(string dir, string name, string code, params string[] args)
     return Encoding.UTF8.GetString(response);
 }
 
-var outputs = new List<string>();
-foreach (var tag in new[] { "one", "two" })
+// Builds Shared and a generator that uses it, and returns the generator's path.
+string Generator(string tag, string name)
 {
     var dir = Directory.CreateDirectory(Path.Combine(root, tag)).FullName;
-    var shared = Path.Combine(dir, "Shared.dll");
     Compile(dir, "Shared", $$"""
         [assembly: System.Reflection.AssemblyVersion("1.0.0.0")]
         namespace Shared { public static class Tag { public static string Get() => "{{tag}}"; } }
@@ -72,7 +72,7 @@ foreach (var tag in new[] { "one", "two" })
     // The generator sits apart from Shared, as a package's dotnet/cs analyzers do, so the loader resolves Shared by
     // identity among the request's analyzers and not from the generator's own directory.
     var genDir = Directory.CreateDirectory(Path.Combine(dir, "cs")).FullName;
-    Compile(genDir, "Gen", """
+    Compile(genDir, name, """
         using Microsoft.CodeAnalysis;
         [Generator]
         public sealed class TagGenerator : IIncrementalGenerator
@@ -80,9 +80,17 @@ foreach (var tag in new[] { "one", "two" })
             public void Initialize(IncrementalGeneratorInitializationContext context) =>
                 context.RegisterPostInitializationOutput(c => c.AddSource("Tag.g.cs", "#warning generated-" + Shared.Tag.Get() + "\n"));
         }
-        """, "-r:" + roslyn, "-r:" + shared);
-    outputs.Add(Compile(dir, "Uses", "class Uses { }", "-analyzer:" + Path.Combine(genDir, "Gen.dll"), "-analyzer:" + shared));
+        """, "-r:" + roslyn, "-r:" + Path.Combine(dir, "Shared.dll"));
+    return Path.Combine(genDir, name + ".dll");
 }
+
+var outputs = new List<string>();
+foreach (var tag in new[] { "one", "two" })
+{
+    var dir = Path.Combine(root, tag);
+    outputs.Add(Compile(dir, "Uses", "class Uses { }", "-analyzer:" + Generator(tag, "Gen"), "-analyzer:" + Path.Combine(dir, "Shared.dll")));
+}
+var lone = Compile(Path.Combine(root, "lone"), "Uses", "class Uses { }", "-analyzer:" + Generator("lone", "LoneGen"));
 
 stdin.Close();
 process.WaitForExit();
@@ -94,6 +102,11 @@ foreach (var (tag, output) in new[] { "one", "two" }.Zip(outputs))
         Console.Error.WriteLine($"Expected generated-{tag} from the generator built against Shared {tag}, got: {output}");
         failed = true;
     }
+}
+if (!lone.Contains("CS8784") || lone.Contains("generated-"))
+{
+    Console.Error.WriteLine($"Expected the generator without its Shared to fail to load, as with a fresh csc, got: {lone}");
+    failed = true;
 }
 return failed ? 1 : 0;
 

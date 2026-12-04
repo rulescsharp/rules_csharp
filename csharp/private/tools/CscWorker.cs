@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
 using System.Resources;
 using System.Runtime.Loader;
 using System.Text;
@@ -13,12 +15,12 @@ namespace RulesCsharp.Tools
     {
         private static MethodInfo? _compilerEntryPoint;
 
-        // csc Main builds a new analyzer loader per call, and loaded analyzers are never freed, so a persistent
-        // worker grew a few MB per compile. Program.Run takes the loader, so the worker keeps them, as VBCSCompiler does.
+        // csc Main builds a new analyzer loader per call, and a loader never frees what it loaded, so a persistent
+        // worker grew a few MB per compile. Program.Run takes the loader, so the worker reuses loaders across compiles.
         private static MethodInfo? _compilerRun;
         private static ConstructorInfo? _analyzerLoaderCtor;
-        private const int MaxAnalyzerLoaders = 8;
-        private static readonly LinkedList<(string Key, object Loader)> _analyzerLoaders = new LinkedList<(string, object)>();
+        private static readonly List<(object Loader, Dictionary<string, string> Files)> _analyzerLoaders = new();
+        private static readonly Dictionary<string, (string? Name, string[] References)> _analyzerAssemblies = new();
 
         public static int Main(string[] args)
         {
@@ -139,12 +141,15 @@ namespace RulesCsharp.Tools
             Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
         }
 
-        // A loader binds each assembly identity to the first path it saw, so two requests that bring the same identity
-        // from different paths must not share one. Key loaders on the request's analyzer paths and their stamps, which
-        // also gives a new loader when a file changed on disk, and keep the few most recently used.
+        // A loader resolves an analyzer's dependency from any file it has seen under that assembly name, and keeps the
+        // first copy it loaded. So a compile reuses a loader only when every name its analyzer files define maps to the
+        // same files and stamps there, and the loader has nothing under a name they reference but the compile doesn't
+        // pass. Then the compile resolves exactly what a fresh csc would. A loader is never dropped, since dropping it
+        // frees nothing, and a new one is made only when no loader fits.
         private static object AnalyzerLoader(string[] compileArgs)
         {
-            var paths = new List<string>();
+            var passed = new Dictionary<string, SortedSet<string>>(StringComparer.OrdinalIgnoreCase);
+            var referenced = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var arg in compileArgs)
             {
                 if (!arg.StartsWith("-analyzer:") && !arg.StartsWith("/analyzer:"))
@@ -154,30 +159,76 @@ namespace RulesCsharp.Tools
                 foreach (var path in arg.Substring("-analyzer:".Length).Split(',', ';'))
                 {
                     var info = new FileInfo(path.Trim('"'));
-                    var stamp = info.Exists ? $"{info.LastWriteTimeUtc.Ticks}:{info.Length}" : "-";
-                    paths.Add($"{info.FullName}|{stamp}");
+                    var file = info.Exists ? $"{info.FullName}|{info.LastWriteTimeUtc.Ticks}:{info.Length}" : info.FullName + "|-";
+                    if (!_analyzerAssemblies.TryGetValue(file, out var assembly))
+                    {
+                        assembly = ReadAssemblyNames(info);
+                        _analyzerAssemblies[file] = assembly;
+                    }
+                    // A file that isn't an assembly gets its path as its name, so it never matches another file.
+                    var name = assembly.Name ?? file;
+                    if (!passed.TryGetValue(name, out var files))
+                    {
+                        passed[name] = files = new SortedSet<string>(StringComparer.Ordinal);
+                    }
+                    files.Add(file);
+                    referenced.UnionWith(assembly.References);
                 }
             }
-            paths.Sort(StringComparer.Ordinal);
-            var key = string.Join("\n", paths);
+            var wanted = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var (name, files) in passed)
+            {
+                wanted[name] = string.Join("\n", files);
+            }
+            referenced.ExceptWith(wanted.Keys);
 
-            for (var node = _analyzerLoaders.First; node != null; node = node.Next)
+            foreach (var (loader, files) in _analyzerLoaders)
             {
-                if (node.Value.Key == key)
+                var fits = true;
+                foreach (var (name, file) in wanted)
                 {
-                    _analyzerLoaders.Remove(node);
-                    _analyzerLoaders.AddFirst(node);
-                    return node.Value.Loader;
+                    if (files.TryGetValue(name, out var held) && held != file)
+                    {
+                        fits = false;
+                        break;
+                    }
+                }
+                if (fits && !referenced.Overlaps(files.Keys))
+                {
+                    foreach (var (name, file) in wanted)
+                    {
+                        files[name] = file;
+                    }
+                    return loader;
                 }
             }
-            if (_analyzerLoaders.Count == MaxAnalyzerLoaders)
+            var created = _analyzerLoaderCtor!.Invoke(null);
+            _analyzerLoaders.Add((created, wanted));
+            return created;
+        }
+
+        private static (string? Name, string[] References) ReadAssemblyNames(FileInfo info)
+        {
+            try
             {
-                (_analyzerLoaders.Last!.Value.Loader as IDisposable)?.Dispose();
-                _analyzerLoaders.RemoveLast();
+                using var stream = info.OpenRead();
+                using var pe = new PEReader(stream);
+                var metadata = pe.GetMetadataReader();
+                if (!metadata.IsAssembly)
+                {
+                    return (null, Array.Empty<string>());
+                }
+                var references = new List<string>();
+                foreach (var handle in metadata.AssemblyReferences)
+                {
+                    references.Add(metadata.GetString(metadata.GetAssemblyReference(handle).Name));
+                }
+                return (metadata.GetString(metadata.GetAssemblyDefinition().Name), references.ToArray());
             }
-            var loader = _analyzerLoaderCtor!.Invoke(null);
-            _analyzerLoaders.AddFirst((key, loader));
-            return loader;
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or BadImageFormatException or InvalidOperationException)
+            {
+                return (null, Array.Empty<string>());
+            }
         }
 
         private static int RunWorkerLoop()
