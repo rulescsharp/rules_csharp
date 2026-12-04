@@ -87,11 +87,19 @@ jobs:
           grep -q '_linux_arm64/host/fxr/' arm64.log
           grep -q '_linux_arm64/csc_worker/CscWorker.dll' arm64.log
 
-      - name: Build an app for Windows on Arm64
-        # No hosted runner runs Windows on Arm, so this checks the win-arm64 SDK download and the patched apphost.
+      - name: Cross build apps for Arm64 without their SDKs
+        # No hosted runner runs Windows on Arm, so this checks the win-arm64 runtime, apphost and patched exe. A fresh
+        # output base keeps repos fetched by other steps out, so it shows only the host's SDK gets fetched.
         if: runner.os == 'Linux'
         run: |
-          bazel build //tests/analysis:cross_app --platforms=//csharp/constraints:windows_arm64_platform
+          ob="$RUNNER_TEMP/cross_output_base"
+          bazel --output_base="$ob" build //tests/analysis:cross_app --platforms=//csharp/constraints:linux_arm64_platform
+          file -L bazel-bin/tests/analysis/cross_app | grep 'ELF 64-bit LSB .*ARM aarch64'
+          file -L "$(find -L bazel-bin/tests/analysis/cross_app_/dotnet/host/fxr -name libhostfxr.so)" | grep 'ELF 64-bit LSB .*ARM aarch64'
+          bazel --output_base="$ob" build //tests/analysis:cross_app --platforms=//csharp/constraints:windows_arm64_platform
+          if ls "$ob/external" | grep -E 'dotnet_exec_.*_(linux|windows)_arm64$|dotnet_sdk_'; then exit 1; fi
+          bazel --output_base="$ob" shutdown
+          file -L bazel-bin/tests/analysis/cross_app.exe | grep 'PE32+ executable'
           # 0xAA64 is the PE machine type of an Arm64 image.
           python3 -c "import struct,sys; b=open(sys.argv[1],'rb').read(); o=struct.unpack_from('<I',b,0x3c)[0]; sys.exit(struct.unpack_from('<H',b,o+4)[0]!=0xAA64)" bazel-bin/tests/analysis/cross_app.exe
 
