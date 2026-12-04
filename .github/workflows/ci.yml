@@ -238,6 +238,11 @@ jobs:
         working-directory: examples
         run: test "$(bazel run //web | tr -d '\r')" = "200 Hello, web!"
 
+      - name: Run runfiles example
+        working-directory: examples
+        run: |
+          test "$(bazel run //runfiles_env | tr -d '\r')" = "child read: runfiles ok"
+
       - name: Check examples coverage
         working-directory: examples
         run: |

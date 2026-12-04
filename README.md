@@ -298,7 +298,7 @@ data directory resolves whenever the runfiles tree exists. See [examples/web](ex
 
 A binary in `data` has no runfiles of its own, since its files are in the runfiles of the program
 that starts it. Copy `Runfiles.EnvVars()` into `ProcessStartInfo.Environment` before starting it so
-its own `Runfiles.Create()` finds them.
+its own `Runfiles.Create()` finds them. See [examples/runfiles_env](examples/runfiles_env/).
 
 A library that other modules depend on should pass its own assembly, as in
 `Rlocation("my_dep/path/to/file", typeof(MyClass).Assembly)`. Then the first segment is read the
@@ -370,6 +370,8 @@ namespaces NuGet packages enable and any `-features:InterceptorsNamespaces=` in
 `additional_compiler_options`.
 Generators that ship in a NuGet package run when the package is listed in `deps` or `plugins`.
 A `csharp_analyzer_library` goes in `plugins`.
+A generator reads the files in `additional_files` as its AdditionalFiles. See
+[examples/additional_files](examples/additional_files/).
 
 ## Custom rules
 
