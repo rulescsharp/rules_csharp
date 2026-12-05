@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
@@ -21,6 +23,8 @@ namespace RulesCsharp.Tools
         private static ConstructorInfo? _analyzerLoaderCtor;
         private static readonly List<(object Loader, Dictionary<string, string> Files)> _analyzerLoaders = new();
         private static readonly Dictionary<string, (string? Name, string[] References)> _analyzerAssemblies = new();
+        private static readonly Dictionary<string, string> _analyzerStamps = new();
+        private static string? _cscDll;
 
         public static int Main(string[] args)
         {
@@ -108,6 +112,7 @@ namespace RulesCsharp.Tools
             }
 
             var cscAssembly = AssemblyLoadContext.Default.LoadFromAssemblyPath(cscDll);
+            _cscDll = cscDll;
             var programType = cscAssembly.GetType("Microsoft.CodeAnalysis.CSharp.CommandLine.Program")
                               ?? cscAssembly.EntryPoint?.DeclaringType;
 
@@ -146,8 +151,9 @@ namespace RulesCsharp.Tools
         // same files and stamps there, and the loader has nothing under a name they reference but the compile doesn't
         // pass. Then the compile resolves exactly what a fresh csc would. A loader is never dropped, since dropping it
         // frees nothing, and a new one is made only when no loader fits.
-        private static object AnalyzerLoader(string[] compileArgs)
+        private static object? AnalyzerLoader(string[] compileArgs)
         {
+            var stamps = new Dictionary<string, string>();
             var passed = new Dictionary<string, SortedSet<string>>(StringComparer.OrdinalIgnoreCase);
             var referenced = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var arg in compileArgs)
@@ -160,6 +166,11 @@ namespace RulesCsharp.Tools
                 {
                     var info = new FileInfo(path.Trim('"'));
                     var file = info.Exists ? $"{info.FullName}|{info.LastWriteTimeUtc.Ticks}:{info.Length}" : info.FullName + "|-";
+                    if (_analyzerStamps.TryGetValue(info.FullName, out var seen) && seen != file)
+                    {
+                        return null;
+                    }
+                    stamps[info.FullName] = file;
                     if (!_analyzerAssemblies.TryGetValue(file, out var assembly))
                     {
                         assembly = ReadAssemblyNames(info);
@@ -181,6 +192,10 @@ namespace RulesCsharp.Tools
                 wanted[name] = string.Join("\n", files);
             }
             referenced.ExceptWith(wanted.Keys);
+            foreach (var (path, file) in stamps)
+            {
+                _analyzerStamps[path] = file;
+            }
 
             foreach (var (loader, files) in _analyzerLoaders)
             {
@@ -302,7 +317,12 @@ namespace RulesCsharp.Tools
                     }
                     // Console.Out, as Main passes, since -utf8output refuses any other writer.
                     runArgs.Add(Console.Out);
-                    runArgs.Add(AnalyzerLoader(compileArgs));
+                    var loader = AnalyzerLoader(compileArgs);
+                    if (loader == null)
+                    {
+                        return CompileInChild(compileArgs);
+                    }
+                    runArgs.Add(loader);
                     result = _compilerRun.Invoke(null, runArgs.ToArray());
                 }
                 else
@@ -324,6 +344,40 @@ namespace RulesCsharp.Tools
             {
                 Console.SetOut(prevOut);
                 Console.SetError(prevErr);
+            }
+        }
+
+        // The runtime hands back the image it first loaded from a path, so an analyzer rebuilt at a path this worker
+        // already loaded can only run in a fresh csc, as the compiler server hands such a compile back to its client.
+        // The worker keeps the first stamp it saw per path, so each later compile that passes that analyzer runs here
+        // until the worker restarts.
+        private static (int exitCode, string output) CompileInChild(string[] compileArgs)
+        {
+            var rsp = Path.GetTempFileName();
+            try
+            {
+                // One argument per line, as in the param file Bazel writes for a compile without the worker.
+                File.WriteAllLines(rsp, compileArgs);
+                var start = new ProcessStartInfo(Environment.ProcessPath!)
+                {
+                    // -noconfig as Run does, which skips the csc.rsp next to csc.dll. It only works outside a response file.
+                    ArgumentList = { "exec", _cscDll!, "-noconfig", "@" + rsp },
+                    // Stdin carries the WorkRequest stream, which the child must not read.
+                    RedirectStandardInput = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    UseShellExecute = false,
+                };
+                using var process = Process.Start(start)!;
+                process.StandardInput.Close();
+                var error = process.StandardError.ReadToEndAsync();
+                var output = process.StandardOutput.ReadToEnd() + error.Result;
+                process.WaitForExit();
+                return (process.ExitCode, output);
+            }
+            finally
+            {
+                File.Delete(rsp);
             }
         }
 
