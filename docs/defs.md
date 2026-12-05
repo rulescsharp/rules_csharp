@@ -118,6 +118,12 @@ the apphost are the target platform's, so a cross build doesn't download that pl
 `runtimeconfig.json` stay framework dependent. A copy of the binary outside `bazel-bin` needs its
 `<name>_` directory with it.
 
+On Linux, .NET keeps the files behind a named `Mutex` or `Semaphore` under `XDG_RUNTIME_DIR`, and a Bazel
+action doesn't have that variable. A tool that opens one, itself or through a library like log4net, then fails
+in a sandboxed action with `System.IO.IOException: Read-only file system` on a path under `~/.dotnet/corefx`.
+Give its action a writable directory: `env = {"XDG_RUNTIME_DIR": "/tmp"}` on `run_binary`, or a `genrule`
+`cmd` that starts with `XDG_RUNTIME_DIR=$${TMPDIR:-/tmp}`.
+
 With `sdk` set to `Microsoft.NET.Sdk.Web` or `Microsoft.NET.Sdk.Worker`, `bazel run` also sets `DOTNET_CONTENTROOT`
 to the app's own directory, where `content` files land, so `appsettings.json` and `wwwroot` load as they
 do from a `dotnet publish` folder. A value in `env`, or a content root the app sets itself, wins.
