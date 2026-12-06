@@ -36,6 +36,15 @@ bzl_library(
 )
 
 bzl_library(
+    name = "ide_bzl",
+    srcs = ["ide.bzl"],
+    deps = [
+        ":compile_bzl",
+        ":providers_bzl",
+    ],
+)
+
+bzl_library(
     name = "providers_bzl",
     srcs = ["providers.bzl"],
 )

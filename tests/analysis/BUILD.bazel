@@ -49,6 +49,7 @@ load(
     "web_sdk_action_test",
     "worker_sdk_action_test",
 )
+load(":ide_tests.bzl", "ide_project_test")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -1010,3 +1011,68 @@ coverage_includes_action_test(
         "shared",
     ]
 ]
+
+ide_project_test(
+    name = "ide_library_project_test",
+    description_files = [
+        "net10_over_net8_strict_lib.csharp_ide.json",
+        "net8_lib.csharp_ide.json",
+    ],
+    not_references = ["net10_over_net8_strict_lib.ref.dll"],
+    output_type = "Library",
+    references = ["net8_lib.ref.dll"],
+    sources = ["LibB.cs"],
+    target_framework = "net10.0",
+    target_under_test = ":net10_over_net8_strict_lib",
+)
+
+ide_project_test(
+    name = "ide_binary_project_test",
+    description_files = [
+        "aspnetcore_dependent_app.csharp_ide.json",
+        "aspnetcore_lib.csharp_ide.json",
+    ],
+    framework_references = ["Microsoft.AspNetCore.App"],
+    not_references = ["aspnetcore_dependent_app.ref.dll"],
+    output_type = "Exe",
+    references = ["aspnetcore_lib.ref.dll"],
+    sources = ["CrossApp.cs"],
+    target_under_test = ":aspnetcore_dependent_app",
+)
+
+genrule(
+    name = "ide_generated_source",
+    outs = ["IdeGenerated.cs"],
+    cmd = "echo 'namespace RulesCsharp.Analysis { internal static class IdeGenerated { } }' > $@",
+)
+
+csharp_library(
+    name = "ide_generated_lib",
+    srcs = [
+        "LibB.cs",
+        ":ide_generated_source",
+    ],
+    deps = [":net8_lib"],
+)
+
+ide_project_test(
+    name = "ide_generated_project_test",
+    description_files = [
+        "ide_generated_lib.csharp_ide.json",
+        "net8_lib.csharp_ide.json",
+    ],
+    generated_sources = ["IdeGenerated.cs"],
+    output_type = "Library",
+    references = ["net8_lib.ref.dll"],
+    sources = ["LibB.cs"],
+    target_under_test = ":ide_generated_lib",
+)
+
+ide_project_test(
+    name = "ide_web_project_test",
+    framework_references = ["Microsoft.AspNetCore.App"],
+    output_type = "Library",
+    sdk = "Microsoft.NET.Sdk.Web",
+    sources = ["LibA.cs"],
+    target_under_test = ":web_lib",
+)
