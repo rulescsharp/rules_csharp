@@ -1,7 +1,7 @@
 """Binary and test rules for rules_csharp."""
 
 load(":common.bzl", "CSHARP_TOOLCHAIN", "TARGET_FRAMEWORKS", "TARGET_FRAMEWORK_DOC", "TARGET_FRAMEWORK_FLAG_ATTR", "assembly_copies", "csharp_toolchain", "target_framework_transition")
-load(":compile.bzl", "ADDITIONAL_COMPILER_OPTIONS_DOC", "ALLOW_UNSAFE_BLOCKS_DOC", "COPY_TO_OUTPUT_DOC", "DATA_DOC", "DEFINES_DOC", "EDITORCONFIG_FILES_DOC", "FRAMEWORK_REFERENCES_DOC", "GENERATE_ASSEMBLY_INFO_DOC", "GENERATE_DOCUMENTATION_FILE_DOC", "INTERNALS_VISIBLE_TO_DOC", "NATIVE_LIBS_DOC", "OUTPUT_ASSEMBLY_DOC", "RESOURCES_DOC", "SDK_DOC", "USINGS_DOC", "WARNING_LEVEL_DOC", "compile_impl", "library_runfiles", "output_assembly", "own_content")
+load(":compile.bzl", "ADDITIONAL_COMPILER_OPTIONS_DOC", "ALLOW_UNSAFE_BLOCKS_DOC", "COPY_TO_OUTPUT_DOC", "DATA_DOC", "DEFINES_DOC", "EDITORCONFIG_FILES_DOC", "FRAMEWORK_REFERENCES_DOC", "GENERATE_ASSEMBLY_INFO_DOC", "GENERATE_DOCUMENTATION_FILE_DOC", "INTERNALS_VISIBLE_TO_DOC", "NATIVE_LIBS_DOC", "OUTPUT_ASSEMBLY_DOC", "RESOURCES_DOC", "SDK_DOC", "USINGS_DOC", "WARNING_LEVEL_DOC", "compile_assembly", "library_runfiles", "output_assembly", "own_content")
 load(":providers.bzl", "CSharpAnalyzerInfo", "CSharpInfo", "CSharpToolchainInfo")
 load(":toolchain_impl.bzl", "SEALED_DOTNET_ENV")
 
@@ -26,7 +26,7 @@ def _binary_common_impl(ctx, is_test = False):
     toolchain = csharp_toolchain(ctx)
 
     # The dotnet the app runs on is the target platform's. dotnet_muxer runs build actions on the exec platform.
-    target_muxer = getattr(toolchain, "runtime_muxer", None) or toolchain.dotnet_muxer
+    target_muxer = toolchain.runtime_muxer or toolchain.dotnet_muxer
 
     # The app and everything it loads sit together in their own directory, so the host finds them
     # with or without a runfiles tree (Windows has none by default). The host resolves symlinks on
@@ -34,7 +34,7 @@ def _binary_common_impl(ctx, is_test = False):
     app_dir = ctx.label.name + "_/"
 
     # Compile the assembly
-    compile_providers = compile_impl(ctx, is_analyzer = False, out_dir = app_dir)
+    compile_providers = compile_assembly(ctx, ctx.files.srcs, ctx.attr.deps, ctx.attr.exports, ctx.attr.target_framework, out_dir = app_dir)
     csharp_info = compile_providers[0]
     main_dll = csharp_info.runtime_dll
     pdb = csharp_info.pdb
@@ -192,7 +192,7 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
     patcher_dll = patcher_info.runtime_dll
     patcher_runtimeconfig = ctx.file._patcher_runtimeconfig
 
-    patch_env = dict(toolchain.dotnet_env) if hasattr(toolchain, "dotnet_env") and toolchain.dotnet_env else dict(SEALED_DOTNET_ENV)
+    patch_env = dict(toolchain.dotnet_env) if toolchain.dotnet_env else dict(SEALED_DOTNET_ENV)
     patch_env["DOTNET_ROOT"] = toolchain.dotnet_muxer.dirname
     is_win = "win" in toolchain.host_rid
     patch_env["PATH"] = "C:\\Windows\\System32;C:\\Windows" if is_win else "/usr/bin:/bin"
@@ -206,7 +206,7 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
         # DOTNET_ROOT is the directory of the exec SDK's dotnet, so its host/fxr and shared runtime are inputs.
         inputs = depset(
             [toolchain.host_pack, patcher_dll, patcher_runtimeconfig],
-            transitive = [toolchain.ref_pack, toolchain.runtime_pack] + ([toolchain.dotnet_runtime_files] if getattr(toolchain, "dotnet_runtime_files", None) else []),
+            transitive = [toolchain.ref_pack, toolchain.runtime_pack] + ([toolchain.dotnet_runtime_files] if toolchain.dotnet_runtime_files else []),
         ),
         arguments = [
             "exec",
@@ -240,7 +240,7 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
             executable = toolchain.dotnet_muxer,
             inputs = depset(
                 [deps_json_template, patcher_dll, patcher_runtimeconfig] + dep_dlls,
-                transitive = [toolchain.runtime_pack] + ([toolchain.dotnet_runtime_files] if getattr(toolchain, "dotnet_runtime_files", None) else []),
+                transitive = [toolchain.runtime_pack] + ([toolchain.dotnet_runtime_files] if toolchain.dotnet_runtime_files else []),
             ),
             arguments = [versions_args],
             outputs = [deps_json],
@@ -277,7 +277,7 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
         runtime_dlls.setdefault(f.basename, f)
 
     # Like dotnet build, each dependency's pdb sits next to its dll, so its stack frames get file and line.
-    dep_pdbs = [f for f in getattr(csharp_info, "transitive_pdbs", depset()).to_list() if f != pdb and f not in dropped]
+    dep_pdbs = [f for f in csharp_info.transitive_pdbs.to_list() if f != pdb and f not in dropped]
     for f in runtime_dlls.values() + dep_pdbs:
         runfiles_symlinks[prefix + f.basename] = f
 
@@ -313,7 +313,7 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
         executable = toolchain.dotnet_muxer,
         inputs = depset(
             [patcher_dll, patcher_runtimeconfig] + layout.values(),
-            transitive = [toolchain.dotnet_runtime_files if getattr(toolchain, "dotnet_runtime_files", None) else toolchain.runtime_pack],
+            transitive = [toolchain.dotnet_runtime_files if toolchain.dotnet_runtime_files else toolchain.runtime_pack],
         ),
         arguments = ["exec", "--runtimeconfig", patcher_runtimeconfig.path, patcher_dll.path, "--link-tree=" + dotnet_tree.path, link_list],
         outputs = [dotnet_tree],
@@ -343,7 +343,7 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
             extra_output_files.append(declared)
 
     # The runtime looks for satellite assemblies in a directory named after the culture, like fr/Name.resources.dll.
-    for f in (getattr(csharp_info, "transitive_satellites", None) or depset()).to_list():
+    for f in csharp_info.transitive_satellites.to_list():
         dest = f.dirname.rsplit("/", 1)[-1] + "/" + f.basename
         if dest not in app_files:
             app_files[dest] = f
@@ -448,7 +448,7 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
     if is_test:
         runner_ext = ".bat" if is_windows else ".sh"
         runner_file = ctx.actions.declare_file(ctx.label.name + "_runner" + runner_ext)
-        vstest_path = toolchain.vstest_dll.path if hasattr(toolchain, "vstest_dll") and toolchain.vstest_dll else ""
+        vstest_path = toolchain.vstest_dll.path if toolchain.vstest_dll else ""
 
         # vstest runs from its own SDK directory in the runfiles, next to the files it loads. The runner sits
         # in the prefix directory, so the runfiles root is one level up per segment of it.
@@ -728,7 +728,7 @@ exit $EXIT_CODE
         )
         executable_file = runner_file
         runfiles_files.append(runner_file)
-        if hasattr(toolchain, "vstest_dll") and toolchain.vstest_dll:
+        if toolchain.vstest_dll:
             runfiles_files.append(toolchain.vstest_dll)
 
     runfiles = ctx.runfiles(
@@ -737,7 +737,7 @@ exit $EXIT_CODE
         transitive_files = depset(
             transitive_runtime_dlls +
             csharp_info.transitive_native_libs.to_list(),
-            transitive = [toolchain.vstest_files] if is_test and getattr(toolchain, "vstest_files", None) else [],
+            transitive = [toolchain.vstest_files] if is_test and toolchain.vstest_files else [],
         ),
     ).merge(library_runfiles(ctx, list(ctx.attr.deps) + list(ctx.attr.exports)))
 
@@ -756,7 +756,7 @@ exit $EXIT_CODE
     dotnet_root_rel = "../" + pack_ws if pack_ws else target_muxer.dirname
 
     if is_test:
-        test_env = dict(toolchain.dotnet_env) if hasattr(toolchain, "dotnet_env") and toolchain.dotnet_env else dict(SEALED_DOTNET_ENV)
+        test_env = dict(toolchain.dotnet_env) if toolchain.dotnet_env else dict(SEALED_DOTNET_ENV)
         for k, v in ctx.attr.env.items():
             test_env[k] = ctx.expand_location(v, targets = ctx.attr.data + ctx.attr.deps)
         test_env["DOTNET_ROOT"] = dotnet_root_rel

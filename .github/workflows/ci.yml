@@ -167,6 +167,21 @@ jobs:
         working-directory: proto
         run: bazel test //...
 
+      - name: Test the released proto module against this checkout
+        # rules_csharp_proto loads files from rules_csharp, so the newest release of it has to keep loading with
+        # the rules_csharp built here, and its tests have to pass. Its docs_test is left out because that README
+        # is generated from the release's own rules, so it only matches them.
+        if: runner.os == 'Linux'
+        run: |
+          git fetch --depth=1 origin 'refs/tags/v*:refs/tags/v*'
+          tag=$(git tag -l 'v*' --sort=-v:refname | grep -v -- - | head -n 1)
+          dir="$RUNNER_TEMP/released_proto"
+          mkdir -p "$dir"
+          git archive "$tag" proto bazel_downloader.cfg | tar -x -C "$dir"
+          cp .bazelversion "$dir/proto/"
+          cd "$dir/proto"
+          bazel test --lockfile_mode=off --override_module=rules_csharp="$GITHUB_WORKSPACE" -- //... -//tests/analysis:docs_test
+
       - name: Run examples binary
         working-directory: examples
         run: |

@@ -107,7 +107,7 @@ def _transitive_content(ctx, deps, dll = None):
     """Returns a depset of the own_content structs of this target and its deps."""
     return depset(own_content(ctx, dll), transitive = [
         # CSharpInfo from rules written before this field lacks it.
-        getattr(dep[CSharpInfo], "transitive_content", None) or depset()
+        dep[CSharpInfo].transitive_content
         for dep in deps
         if CSharpInfo in dep
     ])
@@ -194,7 +194,7 @@ def framework_references(ctx, deps):
         own.append(_ASPNETCORE_APP)
 
     # CSharpInfo created by an older rules_csharp has no framework_references field.
-    transitive = [getattr(dep[CSharpInfo], "framework_references", None) for dep in deps if CSharpInfo in dep]
+    transitive = [dep[CSharpInfo].framework_references for dep in deps if CSharpInfo in dep]
     return depset(own, transitive = [d for d in transitive if d])
 
 def _add_flags(args, flags):
@@ -215,12 +215,44 @@ def _net_version(tfm):
         return None
     return (int(parts[0]), int(parts[1]))
 
-def _compile_impl(ctx, is_analyzer = False, extra_srcs = [], out_dir = ""):
+def compile(ctx, srcs, deps = [], exports = [], target_framework = "", is_analyzer = False):
+    """Compiles C# sources into an assembly, the same way csharp_library does.
+
+    The rule calling this needs `toolchains = csharp_common.toolchains` and the attributes in
+    `csharp_common.attrs`. These attributes change the compile when the rule has one of that name,
+    so give an unrelated attribute another name: `additional_compiler_options`, `allow_unsafe_blocks`,
+    `content`, `copy_to_output`, `data`, `defines`, `editorconfig_files`, `framework_references`,
+    `generate_assembly_info`, `generate_documentation_file`, `implicit_usings`, `internals_visible_to`,
+    `langversion`, `native_libs`, `nowarn`, `output_assembly`, `plugins`, `resources`, `sdk`,
+    `target_type`, `usings`, `warn_as_error` and `warning_level`. They take the values and meaning of
+    the csharp_library attributes of the same name. Coverage instruments the files of the rule's own
+    `srcs` attribute, so sources made in the rule are not instrumented.
+
+    Args:
+      ctx: rule context.
+      srcs: list of .cs Files, or directories of them.
+      deps: list of targets with CSharpInfo or CSharpAnalyzerInfo to compile against.
+      exports: list of targets with CSharpInfo whose references pass on to dependents.
+      target_framework: target framework moniker. Empty uses the toolchain's.
+      is_analyzer: compiles a Roslyn analyzer or source generator. The result also has a
+        CSharpAnalyzerInfo with the assembly, so it works in `plugins`.
+
+    Returns:
+      A list of providers for the rule to return. The first is the CSharpInfo and the second the DefaultInfo.
+    """
+    return compile_assembly(ctx, srcs, deps, exports, target_framework, is_analyzer = is_analyzer)
+
+# The proto rules in this repo and released rules_csharp_proto versions load this.
+def compile_impl(ctx, is_analyzer = False, extra_srcs = [], out_dir = ""):
+    return compile_assembly(ctx, ctx.files.srcs, ctx.attr.deps, getattr(ctx.attr, "exports", []), getattr(ctx.attr, "target_framework", ""), is_analyzer = is_analyzer, out_dir = out_dir, extra_srcs = extra_srcs)
+
+def compile_assembly(ctx, srcs, deps, exports, target_framework, is_analyzer = False, out_dir = "", extra_srcs = []):
+    """Implements compile, with the output directory and the sources that go after the synthesized ones."""
     toolchain = csharp_toolchain(ctx)
 
     assembly = output_assembly(ctx)
     inherited_framework = ctx.attr._target_framework_flag[BuildSettingInfo].value
-    if not out_dir and not is_analyzer and not getattr(ctx.attr, "target_framework", "") and inherited_framework != DEFAULT_TARGET_FRAMEWORK:
+    if not out_dir and not is_analyzer and not target_framework and inherited_framework != DEFAULT_TARGET_FRAMEWORK:
         # A library that follows its dependent's framework can be built for two frameworks in one app,
         # like bin/<tfm> in dotnet build. A directory per framework keeps both copies at their own
         # runfiles paths.
@@ -233,7 +265,7 @@ def _compile_impl(ctx, is_analyzer = False, extra_srcs = [], out_dir = ""):
     pdb = ctx.actions.declare_file(out_dir + assembly + ".pdb")
     xml_doc = ctx.actions.declare_file(out_dir + assembly + ".xml") if getattr(ctx.attr, "generate_documentation_file", False) else None
 
-    direct_deps_and_exports = list(ctx.attr.deps) + list(getattr(ctx.attr, "exports", []))
+    direct_deps_and_exports = list(deps) + list(exports)
 
     # Transitive compile references from deps and exports (preorder)
     transitive_compile_depsets = []
@@ -246,7 +278,7 @@ def _compile_impl(ctx, is_analyzer = False, extra_srcs = [], out_dir = ""):
     for plugin in getattr(ctx.attr, "plugins", []):
         if CSharpAnalyzerInfo in plugin:
             analyzer_depsets.append(plugin[CSharpAnalyzerInfo].analyzers)
-    for dep in ctx.attr.deps:
+    for dep in deps:
         if CSharpAnalyzerInfo in dep:
             analyzer_depsets.append(dep[CSharpAnalyzerInfo].analyzers)
 
@@ -282,13 +314,13 @@ def _compile_impl(ctx, is_analyzer = False, extra_srcs = [], out_dir = ""):
         args.append("-define:DEBUG;TRACE")
 
     # The implicit target framework symbols dotnet build defines, such as NET8_0 and NET8_0_OR_GREATER.
-    target_framework = getattr(ctx.attr, "target_framework", "") or toolchain.target_framework
+    target_framework = target_framework or toolchain.target_framework
     framework_version = target_framework.removeprefix("net")
     major = int(framework_version.split(".")[0])
 
     # csc would only report CS1705 here, the same mismatch dotnet restore reports as NU1201.
     for dep in direct_deps_and_exports:
-        dep_framework = getattr(dep[CSharpInfo], "target_framework", "") if CSharpInfo in dep else ""
+        dep_framework = dep[CSharpInfo].target_framework if CSharpInfo in dep else ""
         dep_version = _net_version(dep_framework)
         if dep_version and dep_version > _net_version(target_framework):
             fail("""{} targets {} but depends on {}, which targets {}. Lower target_framework on {} or \
@@ -314,7 +346,7 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
     interceptors_namespaces = []
     for dep in direct_deps_and_exports:
         if CSharpInfo in dep:
-            for ns in (getattr(dep[CSharpInfo], "interceptors_namespaces", None) or depset()).to_list():
+            for ns in dep[CSharpInfo].interceptors_namespaces.to_list():
                 if ns not in interceptors_namespaces:
                     interceptors_namespaces.append(ns)
     for opt in getattr(ctx.attr, "additional_compiler_options", []):
@@ -337,15 +369,15 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
     frameworks = framework_references(ctx, direct_deps_and_exports)
     uses_aspnetcore = _ASPNETCORE_APP in frameworks.to_list()
     aspnet_depsets = []
-    if uses_aspnetcore and hasattr(toolchain, "aspnetcore_ref_pack") and toolchain.aspnetcore_ref_pack:
+    if uses_aspnetcore and toolchain.aspnetcore_ref_pack:
         aspnet_depsets.append(toolchain.aspnetcore_ref_pack)
         for ref in toolchain.aspnetcore_ref_pack.to_list():
             args.append(("-reference:%s", ref))
 
     # dotnet build runs the generators of every targeting pack the project references.
-    pack_analyzers = [getattr(toolchain, "ref_pack_analyzers", None) or depset()]
+    pack_analyzers = [toolchain.ref_pack_analyzers]
     if uses_aspnetcore:
-        pack_analyzers.append(getattr(toolchain, "aspnetcore_ref_pack_analyzers", None) or depset())
+        pack_analyzers.append(toolchain.aspnetcore_ref_pack_analyzers)
 
         # The SDK lets the validations generator intercept AddValidation from net10.0 on.
         if major >= 10 and "Microsoft.Extensions.Validation.Generated" not in interceptors_namespaces:
@@ -361,7 +393,7 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
     # Dependency compile references. A library that names this assembly in internals_visible_to gives it the
     # reference assembly with internals in place of the public one every other dependent compiles against.
     friend_refs = depset(transitive = [
-        getattr(dep[CSharpInfo], "friend_refs", None) or depset()
+        dep[CSharpInfo].friend_refs
         for dep in direct_deps_and_exports
         if CSharpInfo in dep
     ])
@@ -372,7 +404,7 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
     }
     # Only the copy of a library built for two frameworks that the app also loads.
     dep_assemblies = depset(order = "preorder", transitive = [
-        getattr(dep[CSharpInfo], "transitive_assemblies", None) or depset()
+        dep[CSharpInfo].transitive_assemblies
         for dep in direct_deps_and_exports
         if CSharpInfo in dep
     ])
@@ -392,8 +424,8 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
     # package, or none when it lacks that level. A package without them, like 10.0.100, leaves the SDK's config on.
     all_analyzers = analyzers_depset.to_list()
     analyzers = [a for a in all_analyzers if a.extension != "globalconfig"]
-    analysis_level_configs = getattr(toolchain, "analysis_level_configs", None) or {}
-    net_analyzers = getattr(toolchain, "net_analyzers", None) or depset()
+    analysis_level_configs = toolchain.analysis_level_configs
+    net_analyzers = toolchain.net_analyzers
     package_names = {a.basename: True for a in analyzers}
     if "Microsoft.CodeAnalysis.NetAnalyzers.dll" in package_names or "Microsoft.CodeAnalysis.CSharp.NetAnalyzers.dll" in package_names:
         # The SDK drops its copy of each analyzer dll the package supplies, matched by file name. The package keeps
@@ -526,9 +558,9 @@ implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
                 args.append(("-resource:%s", f))
 
     # Sources
-    shared_srcs = ctx.files.srcs + synthesized_srcs + extra_srcs
+    shared_srcs = list(srcs) + synthesized_srcs + list(extra_srcs)
 
-    # A directory in extra_srcs, such as a generator's tree artifact, adds the .cs files it holds when the action runs.
+    # A directory in srcs, such as a generator's tree artifact, adds the .cs files it holds when the action runs.
     src_dirs = [s for s in shared_srcs if s.is_directory]
     for s in shared_srcs:
         if not s.is_directory:
@@ -552,7 +584,7 @@ implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
         # CscWorker handles one request at a time, so Bazel runs one worker per concurrent compile.
         "supports-workers": "1",
     }
-    if getattr(toolchain, "supports_path_mapping", False):
+    if toolchain.supports_path_mapping:
         # Every path reaches csc through an Args File, so Bazel can map them all.
         execution_requirements["supports-path-mapping"] = "1"
 
@@ -567,7 +599,7 @@ implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
     _add_flags(compile_args, args)
     compile_args.add_all(src_dirs)
     compile_args.add(assembly_info_file)
-    compile_env = dict(toolchain.dotnet_env) if hasattr(toolchain, "dotnet_env") and toolchain.dotnet_env else dict(SEALED_DOTNET_ENV)
+    compile_env = dict(toolchain.dotnet_env) if toolchain.dotnet_env else dict(SEALED_DOTNET_ENV)
     compile_env["DOTNET_ROOT"] = toolchain.dotnet_muxer.dirname
     is_win = "win" in toolchain.host_rid
     compile_env["PATH"] = "C:\\Windows\\System32;C:\\Windows" if is_win else "/usr/bin:/bin"
@@ -662,7 +694,7 @@ implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
         )
         satellites.append(satellite)
     transitive_satellites = depset(satellites, transitive = [
-        getattr(dep[CSharpInfo], "transitive_satellites", None) or depset()
+        dep[CSharpInfo].transitive_satellites
         for dep in direct_deps_and_exports
         if CSharpInfo in dep
     ])
@@ -705,13 +737,12 @@ implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
 
     transitive_pdbs = depset(
         direct = [pdb],
-        transitive = [getattr(dep[CSharpInfo], "transitive_pdbs", None) or depset() for dep in direct_deps_and_exports if CSharpInfo in dep],
+        transitive = [dep[CSharpInfo].transitive_pdbs for dep in direct_deps_and_exports if CSharpInfo in dep],
         order = "preorder",
     )
 
     transitive_test_runtime_dlls = depset(
-        # CSharpInfo from rules written against 0.4.0 lacks this field.
-        transitive = [getattr(dep[CSharpInfo], "transitive_test_runtime_dlls", None) or depset() for dep in direct_deps_and_exports if CSharpInfo in dep],
+        transitive = [dep[CSharpInfo].transitive_test_runtime_dlls for dep in direct_deps_and_exports if CSharpInfo in dep],
     )
 
     csharp_info = CSharpInfo(
@@ -808,9 +839,9 @@ def _csharp_import_impl(ctx):
             transitive_compile_depsets.append(dep[CSharpInfo].transitive_compile_refs)
             transitive_runtime_depsets.append(dep[CSharpInfo].transitive_runtime_dlls)
             transitive_native_depsets.append(dep[CSharpInfo].transitive_native_libs)
-            transitive_test_runtime_depsets.append(getattr(dep[CSharpInfo], "transitive_test_runtime_dlls", None) or depset())
-            transitive_satellite_depsets.append(getattr(dep[CSharpInfo], "transitive_satellites", None) or depset())
-            transitive_pdb_depsets.append(getattr(dep[CSharpInfo], "transitive_pdbs", None) or depset())
+            transitive_test_runtime_depsets.append(dep[CSharpInfo].transitive_test_runtime_dlls)
+            transitive_satellite_depsets.append(dep[CSharpInfo].transitive_satellites)
+            transitive_pdb_depsets.append(dep[CSharpInfo].transitive_pdbs)
         if CSharpAnalyzerInfo in dep:
             analyzer_depsets.append(dep[CSharpAnalyzerInfo].analyzers)
 
@@ -829,7 +860,7 @@ def _csharp_import_impl(ctx):
         pdb = None,
         xml_doc = None,
         transitive_assemblies = depset(order = "preorder", transitive = [
-            getattr(dep[CSharpInfo], "transitive_assemblies", None) or depset()
+            dep[CSharpInfo].transitive_assemblies
             for dep in direct_deps
             if CSharpInfo in dep
         ]),
@@ -842,12 +873,12 @@ def _csharp_import_impl(ctx):
         transitive_content = _transitive_content(ctx, direct_deps),
         framework_references = framework_references(ctx, direct_deps),
         interceptors_namespaces = depset(getattr(ctx.attr, "interceptors_namespaces", []), transitive = [
-            getattr(dep[CSharpInfo], "interceptors_namespaces", None) or depset()
+            dep[CSharpInfo].interceptors_namespaces
             for dep in direct_deps
             if CSharpInfo in dep
         ]),
         friend_refs = depset(transitive = [
-            getattr(dep[CSharpInfo], "friend_refs", None) or depset()
+            dep[CSharpInfo].friend_refs
             for dep in direct_deps
             if CSharpInfo in dep
         ]),
@@ -871,7 +902,7 @@ def _csharp_import_impl(ctx):
 def _csharp_library_impl(ctx):
     if not ctx.files.srcs and (getattr(ctx.files, "compile_refs", []) or getattr(ctx.files, "runtime_dlls", []) or getattr(ctx.files, "dlls", [])):
         return _csharp_import_impl(ctx)
-    return _compile_impl(ctx, is_analyzer = False)
+    return compile(ctx, ctx.files.srcs, ctx.attr.deps, ctx.attr.exports, ctx.attr.target_framework)
 
 def _csharp_analyzer_library_impl(ctx):
     if not ctx.files.srcs:
@@ -880,7 +911,7 @@ def _csharp_analyzer_library_impl(ctx):
             CSharpAnalyzerInfo(analyzers = depset(dlls)),
             DefaultInfo(files = depset(dlls)),
         ]
-    return _compile_impl(ctx, is_analyzer = True)
+    return compile(ctx, ctx.files.srcs, ctx.attr.deps, ctx.attr.exports, ctx.attr.target_framework, is_analyzer = True)
 
 def _csharp_analyzer_import_impl(ctx):
     dlls = list(ctx.files.dlls) + list(ctx.files.analyzers)
@@ -1104,8 +1135,6 @@ _IMPORT_ATTRS = {
         doc = "Target framework moniker string.",
     ),
 }
-
-compile_impl = _compile_impl
 
 csharp_library = rule(
     doc = "Compiles C# source files into reference and implementation assemblies.",

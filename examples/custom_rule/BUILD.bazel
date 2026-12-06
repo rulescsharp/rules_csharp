@@ -1,0 +1,13 @@
+load("@rules_csharp//csharp:defs.bzl", "csharp_test")
+load(":greeting_library.bzl", "greeting_library")
+
+greeting_library(
+    name = "greeting",
+    greeting = "Hello from a custom rule",
+)
+
+csharp_test(
+    name = "greeting_test",
+    srcs = ["GreetingTest.cs"],
+    deps = [":greeting"],
+)

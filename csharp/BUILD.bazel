@@ -23,9 +23,19 @@ csharp_binary(
 )
 
 bzl_library(
+    name = "csharp_common_bzl",
+    srcs = ["csharp_common.bzl"],
+    deps = [
+        "//csharp/private:common_bzl",
+        "//csharp/private:compile_bzl",
+    ],
+)
+
+bzl_library(
     name = "defs_bzl",
     srcs = ["defs.bzl"],
     deps = [
+        ":csharp_common_bzl",
         "//csharp/private:binary_bzl",
         "//csharp/private:compile_bzl",
         "//csharp/private:proto_moved_bzl",

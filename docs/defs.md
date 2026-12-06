@@ -347,34 +347,34 @@ Propagates Roslyn analyzer and source generator assembly files.
 <pre>
 load("@rules_csharp//csharp:defs.bzl", "CSharpInfo")
 
-CSharpInfo(<a href="#CSharpInfo-compile_ref">compile_ref</a>, <a href="#CSharpInfo-friend_refs">friend_refs</a>, <a href="#CSharpInfo-framework_references">framework_references</a>, <a href="#CSharpInfo-interceptors_namespaces">interceptors_namespaces</a>, <a href="#CSharpInfo-pdb">pdb</a>,
-           <a href="#CSharpInfo-runtime_dll">runtime_dll</a>, <a href="#CSharpInfo-target_framework">target_framework</a>, <a href="#CSharpInfo-transitive_assemblies">transitive_assemblies</a>, <a href="#CSharpInfo-transitive_compile_refs">transitive_compile_refs</a>,
-           <a href="#CSharpInfo-transitive_content">transitive_content</a>, <a href="#CSharpInfo-transitive_native_libs">transitive_native_libs</a>, <a href="#CSharpInfo-transitive_pdbs">transitive_pdbs</a>, <a href="#CSharpInfo-transitive_runtime_dlls">transitive_runtime_dlls</a>,
-           <a href="#CSharpInfo-transitive_satellites">transitive_satellites</a>, <a href="#CSharpInfo-transitive_test_runtime_dlls">transitive_test_runtime_dlls</a>, <a href="#CSharpInfo-xml_doc">xml_doc</a>)
+CSharpInfo(*, <a href="#CSharpInfo-compile_ref">compile_ref</a>, <a href="#CSharpInfo-runtime_dll">runtime_dll</a>, <a href="#CSharpInfo-transitive_compile_refs">transitive_compile_refs</a>, <a href="#CSharpInfo-transitive_runtime_dlls">transitive_runtime_dlls</a>,
+           <a href="#CSharpInfo-transitive_native_libs">transitive_native_libs</a>, <a href="#CSharpInfo-target_framework">target_framework</a>, <a href="#CSharpInfo-pdb">pdb</a>, <a href="#CSharpInfo-xml_doc">xml_doc</a>, <a href="#CSharpInfo-friend_refs">friend_refs</a>, <a href="#CSharpInfo-framework_references">framework_references</a>,
+           <a href="#CSharpInfo-interceptors_namespaces">interceptors_namespaces</a>, <a href="#CSharpInfo-transitive_assemblies">transitive_assemblies</a>, <a href="#CSharpInfo-transitive_content">transitive_content</a>, <a href="#CSharpInfo-transitive_pdbs">transitive_pdbs</a>,
+           <a href="#CSharpInfo-transitive_satellites">transitive_satellites</a>, <a href="#CSharpInfo-transitive_test_runtime_dlls">transitive_test_runtime_dlls</a>)
 </pre>
 
 Propagates compilation references, runtime assemblies, and unmanaged libraries.
 
 **FIELDS**
 
-| Name  | Description |
-| :------------- | :------------- |
-| <a id="CSharpInfo-compile_ref"></a>compile_ref |  Metadata-only reference assembly File produced by -refout.    |
-| <a id="CSharpInfo-friend_refs"></a>friend_refs |  Depset of structs with `public` and `internal` reference assembly Files and the `friends` assembly names of each library with `internals_visible_to`. A friend compiles against `internal`, every other dependent against `public`. Providers created before this field existed lack it, so read it with getattr.    |
-| <a id="CSharpInfo-framework_references"></a>framework_references |  Depset of shared framework names (for example Microsoft.AspNetCore.App) this target and its dependencies need at compile time and run time. Providers created before this field existed lack it, so read it with getattr.    |
-| <a id="CSharpInfo-interceptors_namespaces"></a>interceptors_namespaces |  Depset of namespace strings that NuGet packages among the direct dependencies, and the imports they pull in, enable interceptors in, the way their MSBuild targets add to InterceptorsNamespaces. Compiling dependents pass them to csc. Providers created before this field existed lack it, so read it with getattr.    |
-| <a id="CSharpInfo-pdb"></a>pdb |  Portable program database symbol File.    |
-| <a id="CSharpInfo-runtime_dll"></a>runtime_dll |  Implementation assembly File.    |
-| <a id="CSharpInfo-target_framework"></a>target_framework |  Target framework moniker string (for example net8.0).    |
-| <a id="CSharpInfo-transitive_assemblies"></a>transitive_assemblies |  Preorder depset of structs with the `target_framework`, `runtime_dll`, `pdb` and `compile_refs` of each library built from source here and in its dependencies, so a dependent keeps one copy of a library built for two frameworks. Providers created before this field existed lack it, so read it with getattr.    |
-| <a id="CSharpInfo-transitive_compile_refs"></a>transitive_compile_refs |  Depset of reference assembly Files for compilation.    |
-| <a id="CSharpInfo-transitive_content"></a>transitive_content |  Depset of structs with a `path` in the app directory, the `file` that lands there and the `dll` of the library built from sources that brought it, else None, from the `content` and `copy_to_output` of this target and its dependencies. Providers created before this field existed lack it, so read it with getattr.    |
-| <a id="CSharpInfo-transitive_native_libs"></a>transitive_native_libs |  Depset of target platform unmanaged shared libraries.    |
-| <a id="CSharpInfo-transitive_pdbs"></a>transitive_pdbs |  Depset of the pdb Files of this target and the assemblies it depends on that were built from sources. Providers created before this field existed lack it, so read it with getattr.    |
-| <a id="CSharpInfo-transitive_runtime_dlls"></a>transitive_runtime_dlls |  Depset of runtime assembly Files for execution.    |
-| <a id="CSharpInfo-transitive_satellites"></a>transitive_satellites |  Depset of satellite resource assembly Files, each in a directory named after its culture, such as `fr/Name.resources.dll`. Providers created before this field existed lack it, so read it with getattr.    |
-| <a id="CSharpInfo-transitive_test_runtime_dlls"></a>transitive_test_runtime_dlls |  Depset of Files that a library csharp_test stages next to the test assembly, such as VSTest adapters. Optional, treated as empty when unset.    |
-| <a id="CSharpInfo-xml_doc"></a>xml_doc |  XML documentation File written with `generate_documentation_file`, or None. Providers created before this field existed lack it, so read it with getattr.    |
+| Name  | Description | Default Value |
+| :------------- | :------------- | :------------- |
+| <a id="CSharpInfo-compile_ref"></a>compile_ref | Metadata-only reference assembly File produced by -refout. | `None` |
+| <a id="CSharpInfo-runtime_dll"></a>runtime_dll | Implementation assembly File. | `None` |
+| <a id="CSharpInfo-transitive_compile_refs"></a>transitive_compile_refs | Depset of reference assembly Files for compilation. | `None` |
+| <a id="CSharpInfo-transitive_runtime_dlls"></a>transitive_runtime_dlls | Depset of runtime assembly Files for execution. | `None` |
+| <a id="CSharpInfo-transitive_native_libs"></a>transitive_native_libs | Depset of target platform unmanaged shared libraries. | `None` |
+| <a id="CSharpInfo-target_framework"></a>target_framework | Target framework moniker string (for example net8.0). | `""` |
+| <a id="CSharpInfo-pdb"></a>pdb | Portable program database symbol File. | `None` |
+| <a id="CSharpInfo-xml_doc"></a>xml_doc | XML documentation File written with `generate_documentation_file`, or None. | `None` |
+| <a id="CSharpInfo-friend_refs"></a>friend_refs | Depset of structs with `public` and `internal` reference assembly Files and the `friends` assembly names of each library with `internals_visible_to`. A friend compiles against `internal`, every other dependent against `public`. | `None` |
+| <a id="CSharpInfo-framework_references"></a>framework_references | Depset of shared framework names (for example Microsoft.AspNetCore.App) this target and its dependencies need at compile time and run time. | `None` |
+| <a id="CSharpInfo-interceptors_namespaces"></a>interceptors_namespaces | Depset of namespace strings that NuGet packages among the direct dependencies, and the imports they pull in, enable interceptors in, the way their MSBuild targets add to InterceptorsNamespaces. Compiling dependents pass them to csc. | `None` |
+| <a id="CSharpInfo-transitive_assemblies"></a>transitive_assemblies | Preorder depset of structs with the `target_framework`, `runtime_dll`, `pdb` and `compile_refs` of each library built from source here and in its dependencies, so a dependent keeps one copy of a library built for two frameworks. | `None` |
+| <a id="CSharpInfo-transitive_content"></a>transitive_content | Depset of structs with a `path` in the app directory, the `file` that lands there and the `dll` of the library built from sources that brought it, else None, from the `content` and `copy_to_output` of this target and its dependencies. | `None` |
+| <a id="CSharpInfo-transitive_pdbs"></a>transitive_pdbs | Depset of the pdb Files of this target and the assemblies it depends on that were built from sources. | `None` |
+| <a id="CSharpInfo-transitive_satellites"></a>transitive_satellites | Depset of satellite resource assembly Files, each in a directory named after its culture, such as `fr/Name.resources.dll`. | `None` |
+| <a id="CSharpInfo-transitive_test_runtime_dlls"></a>transitive_test_runtime_dlls | Depset of Files that a library csharp_test stages next to the test assembly, such as VSTest adapters. | `None` |
 
 
 <a id="CSharpToolchainInfo"></a>
@@ -384,7 +384,7 @@ Propagates compilation references, runtime assemblies, and unmanaged libraries.
 <pre>
 load("@rules_csharp//csharp:defs.bzl", "CSharpToolchainInfo")
 
-CSharpToolchainInfo(<a href="#CSharpToolchainInfo-aspnetcore_ref_pack">aspnetcore_ref_pack</a>, <a href="#CSharpToolchainInfo-aspnetcore_ref_pack_analyzers">aspnetcore_ref_pack_analyzers</a>, <a href="#CSharpToolchainInfo-csc_dll">csc_dll</a>, <a href="#CSharpToolchainInfo-csc_worker">csc_worker</a>,
+CSharpToolchainInfo(*, <a href="#CSharpToolchainInfo-aspnetcore_ref_pack">aspnetcore_ref_pack</a>, <a href="#CSharpToolchainInfo-aspnetcore_ref_pack_analyzers">aspnetcore_ref_pack_analyzers</a>, <a href="#CSharpToolchainInfo-csc_dll">csc_dll</a>, <a href="#CSharpToolchainInfo-csc_worker">csc_worker</a>,
                     <a href="#CSharpToolchainInfo-csc_worker_files">csc_worker_files</a>, <a href="#CSharpToolchainInfo-dotnet_env">dotnet_env</a>, <a href="#CSharpToolchainInfo-dotnet_muxer">dotnet_muxer</a>, <a href="#CSharpToolchainInfo-dotnet_runtime_files">dotnet_runtime_files</a>, <a href="#CSharpToolchainInfo-host_pack">host_pack</a>,
                     <a href="#CSharpToolchainInfo-host_rid">host_rid</a>, <a href="#CSharpToolchainInfo-analysis_level_configs">analysis_level_configs</a>, <a href="#CSharpToolchainInfo-net_analyzers">net_analyzers</a>, <a href="#CSharpToolchainInfo-ref_pack">ref_pack</a>, <a href="#CSharpToolchainInfo-ref_pack_analyzers">ref_pack_analyzers</a>,
                     <a href="#CSharpToolchainInfo-runtime_muxer">runtime_muxer</a>, <a href="#CSharpToolchainInfo-runtime_pack">runtime_pack</a>, <a href="#CSharpToolchainInfo-supports_path_mapping">supports_path_mapping</a>, <a href="#CSharpToolchainInfo-target_framework">target_framework</a>, <a href="#CSharpToolchainInfo-target_rid">target_rid</a>,
@@ -395,28 +395,68 @@ Defines resolved C# SDK tools, packs, and target monikers.
 
 **FIELDS**
 
-| Name  | Description |
-| :------------- | :------------- |
-| <a id="CSharpToolchainInfo-aspnetcore_ref_pack"></a>aspnetcore_ref_pack |  Depset of reference assembly Files for Microsoft.AspNetCore.App.    |
-| <a id="CSharpToolchainInfo-aspnetcore_ref_pack_analyzers"></a>aspnetcore_ref_pack_analyzers |  Depset of source generator and analyzer Files from the Microsoft.AspNetCore.App targeting pack.    |
-| <a id="CSharpToolchainInfo-csc_dll"></a>csc_dll |  Host File for Roslyn compiler assembly.    |
-| <a id="CSharpToolchainInfo-csc_worker"></a>csc_worker |  CscWorker.dll File, which dotnet_muxer runs as the persistent compile worker.    |
-| <a id="CSharpToolchainInfo-csc_worker_files"></a>csc_worker_files |  Depset of the dotnet runtime and compiler files that compiles run with, CscWorker included.    |
-| <a id="CSharpToolchainInfo-dotnet_env"></a>dotnet_env |  Dictionary of sealed environment variables for hermetic dotnet execution.    |
-| <a id="CSharpToolchainInfo-dotnet_muxer"></a>dotnet_muxer |  Host executable File for dotnet driver.    |
-| <a id="CSharpToolchainInfo-dotnet_runtime_files"></a>dotnet_runtime_files |  Depset of the dotnet driver and the runtime files it needs to run an app.    |
-| <a id="CSharpToolchainInfo-host_pack"></a>host_pack |  Binary template File for target platform application host.    |
-| <a id="CSharpToolchainInfo-host_rid"></a>host_rid |  Host runtime identifier string.    |
-| <a id="CSharpToolchainInfo-analysis_level_configs"></a>analysis_level_configs |  Dictionary from file name to the SDK's analysislevel_<N>_default.globalconfig Files.    |
-| <a id="CSharpToolchainInfo-net_analyzers"></a>net_analyzers |  Depset of the SDK's CA analyzer Files that compiles pass by default, like dotnet build.    |
-| <a id="CSharpToolchainInfo-ref_pack"></a>ref_pack |  Depset of reference assembly Files for target framework.    |
-| <a id="CSharpToolchainInfo-ref_pack_analyzers"></a>ref_pack_analyzers |  Depset of source generator and analyzer Files from the target framework's targeting pack.    |
-| <a id="CSharpToolchainInfo-runtime_muxer"></a>runtime_muxer |  The target platform's dotnet File, which the app's runtime directory carries.    |
-| <a id="CSharpToolchainInfo-runtime_pack"></a>runtime_pack |  Depset of runtime assembly Files for target platform.    |
-| <a id="CSharpToolchainInfo-supports_path_mapping"></a>supports_path_mapping |  Whether compiles let Bazel map their paths under --experimental_output_paths=strip. Providers created before this field existed lack it, so read it with getattr.    |
-| <a id="CSharpToolchainInfo-target_framework"></a>target_framework |  Target framework moniker string.    |
-| <a id="CSharpToolchainInfo-target_rid"></a>target_rid |  Target runtime identifier string.    |
-| <a id="CSharpToolchainInfo-vstest_dll"></a>vstest_dll |  Host File for vstest.console.dll.    |
-| <a id="CSharpToolchainInfo-vstest_files"></a>vstest_files |  Depset of the files vstest.console.dll loads from its directory.    |
+| Name  | Description | Default Value |
+| :------------- | :------------- | :------------- |
+| <a id="CSharpToolchainInfo-aspnetcore_ref_pack"></a>aspnetcore_ref_pack | Depset of reference assembly Files for Microsoft.AspNetCore.App. | `None` |
+| <a id="CSharpToolchainInfo-aspnetcore_ref_pack_analyzers"></a>aspnetcore_ref_pack_analyzers | Depset of source generator and analyzer Files from the Microsoft.AspNetCore.App targeting pack. | `None` |
+| <a id="CSharpToolchainInfo-csc_dll"></a>csc_dll | Host File for Roslyn compiler assembly. | `None` |
+| <a id="CSharpToolchainInfo-csc_worker"></a>csc_worker | CscWorker.dll File, which dotnet_muxer runs as the persistent compile worker. | `None` |
+| <a id="CSharpToolchainInfo-csc_worker_files"></a>csc_worker_files | Depset of the dotnet runtime and compiler files that compiles run with, CscWorker included. | `None` |
+| <a id="CSharpToolchainInfo-dotnet_env"></a>dotnet_env | Dictionary of sealed environment variables for hermetic dotnet execution. | `None` |
+| <a id="CSharpToolchainInfo-dotnet_muxer"></a>dotnet_muxer | Host executable File for dotnet driver. | `None` |
+| <a id="CSharpToolchainInfo-dotnet_runtime_files"></a>dotnet_runtime_files | Depset of the dotnet driver and the runtime files it needs to run an app. | `None` |
+| <a id="CSharpToolchainInfo-host_pack"></a>host_pack | Binary template File for target platform application host. | `None` |
+| <a id="CSharpToolchainInfo-host_rid"></a>host_rid | Host runtime identifier string. | `None` |
+| <a id="CSharpToolchainInfo-analysis_level_configs"></a>analysis_level_configs | Dictionary from file name to the SDK's analysislevel_<N>_default.globalconfig Files. | `None` |
+| <a id="CSharpToolchainInfo-net_analyzers"></a>net_analyzers | Depset of the SDK's CA analyzer Files that compiles pass by default, like dotnet build. | `None` |
+| <a id="CSharpToolchainInfo-ref_pack"></a>ref_pack | Depset of reference assembly Files for target framework. | `None` |
+| <a id="CSharpToolchainInfo-ref_pack_analyzers"></a>ref_pack_analyzers | Depset of source generator and analyzer Files from the target framework's targeting pack. | `None` |
+| <a id="CSharpToolchainInfo-runtime_muxer"></a>runtime_muxer | The target platform's dotnet File, which the app's runtime directory carries. | `None` |
+| <a id="CSharpToolchainInfo-runtime_pack"></a>runtime_pack | Depset of runtime assembly Files for target platform. | `None` |
+| <a id="CSharpToolchainInfo-supports_path_mapping"></a>supports_path_mapping | Whether compiles let Bazel map their paths under --experimental_output_paths=strip. | `False` |
+| <a id="CSharpToolchainInfo-target_framework"></a>target_framework | Target framework moniker string. | `None` |
+| <a id="CSharpToolchainInfo-target_rid"></a>target_rid | Target runtime identifier string. | `None` |
+| <a id="CSharpToolchainInfo-vstest_dll"></a>vstest_dll | Host File for vstest.console.dll. | `None` |
+| <a id="CSharpToolchainInfo-vstest_files"></a>vstest_files | Depset of the files vstest.console.dll loads from its directory. | `None` |
+
+
+<a id="csharp_common.compile"></a>
+
+## csharp_common.compile
+
+<pre>
+load("@rules_csharp//csharp:defs.bzl", "csharp_common")
+
+csharp_common.compile(<a href="#csharp_common.compile-ctx">ctx</a>, <a href="#csharp_common.compile-srcs">srcs</a>, <a href="#csharp_common.compile-deps">deps</a>, <a href="#csharp_common.compile-exports">exports</a>, <a href="#csharp_common.compile-target_framework">target_framework</a>, <a href="#csharp_common.compile-is_analyzer">is_analyzer</a>)
+</pre>
+
+Compiles C# sources into an assembly, the same way csharp_library does.
+
+The rule calling this needs `toolchains = csharp_common.toolchains` and the attributes in
+`csharp_common.attrs`. These attributes change the compile when the rule has one of that name,
+so give an unrelated attribute another name: `additional_compiler_options`, `allow_unsafe_blocks`,
+`content`, `copy_to_output`, `data`, `defines`, `editorconfig_files`, `framework_references`,
+`generate_assembly_info`, `generate_documentation_file`, `implicit_usings`, `internals_visible_to`,
+`langversion`, `native_libs`, `nowarn`, `output_assembly`, `plugins`, `resources`, `sdk`,
+`target_type`, `usings`, `warn_as_error` and `warning_level`. They take the values and meaning of
+the csharp_library attributes of the same name. Coverage instruments the files of the rule's own
+`srcs` attribute, so sources made in the rule are not instrumented.
+
+
+**PARAMETERS**
+
+
+| Name  | Description | Default Value |
+| :------------- | :------------- | :------------- |
+| <a id="csharp_common.compile-ctx"></a>ctx |  rule context.   |  none |
+| <a id="csharp_common.compile-srcs"></a>srcs |  list of .cs Files, or directories of them.   |  none |
+| <a id="csharp_common.compile-deps"></a>deps |  list of targets with CSharpInfo or CSharpAnalyzerInfo to compile against.   |  `[]` |
+| <a id="csharp_common.compile-exports"></a>exports |  list of targets with CSharpInfo whose references pass on to dependents.   |  `[]` |
+| <a id="csharp_common.compile-target_framework"></a>target_framework |  target framework moniker. Empty uses the toolchain's.   |  `""` |
+| <a id="csharp_common.compile-is_analyzer"></a>is_analyzer |  compiles a Roslyn analyzer or source generator. The result also has a CSharpAnalyzerInfo with the assembly, so it works in `plugins`.   |  `False` |
+
+**RETURNS**
+
+A list of providers for the rule to return. The first is the CSharpInfo and the second the DefaultInfo.
 
 
