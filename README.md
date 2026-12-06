@@ -333,6 +333,29 @@ namespaces NuGet packages enable and any `-features:InterceptorsNamespaces=` in
 Generators that ship in a NuGet package run when the package is listed in `deps` or `plugins`.
 A `csharp_analyzer_library` goes in `plugins`.
 
+## Custom rules
+
+A custom rule compiles C# the same way `csharp_library` does with `csharp_common.compile`. It
+returns CSharpInfo, so the result works in `deps` of every C# rule.
+
+```starlark
+load("@rules_csharp//csharp:defs.bzl", "CSharpInfo", "csharp_common")
+
+def _impl(ctx):
+    src = ctx.actions.declare_file(ctx.label.name + ".cs")
+    ctx.actions.write(src, "public static class Generated {}")
+    return csharp_common.compile(ctx, srcs = [src], deps = ctx.attr.deps)
+
+generated_library = rule(
+    implementation = _impl,
+    attrs = dict(csharp_common.attrs, deps = attr.label_list(providers = [CSharpInfo])),
+    toolchains = csharp_common.toolchains,
+)
+```
+
+[examples/custom_rule](examples/custom_rule) has a full one. See
+[csharp_common.compile](docs/defs.md#csharp_commoncompile) for the parameters.
+
 ## Protobuf and gRPC
 
 `csharp_proto_library` and `csharp_grpc_library` live in the separate `rules_csharp_proto` module,

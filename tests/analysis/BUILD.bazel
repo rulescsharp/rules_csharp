@@ -34,6 +34,8 @@ load(
     "pack_analyzers_first_action_test",
     "package_analyzer_language_action_test",
     "proto_moved_test",
+    "public_compile",
+    "public_compile_test",
     "resolved_path_mapping",
     "runfiles_no_shadow_test",
     "runtime_outside_package_test",
@@ -235,6 +237,18 @@ csharp_import(
 older_csharp_info_dep_test(
     name = "older_csharp_info_import_dep_test",
     target_under_test = ":import_on_older_info",
+)
+
+# A custom rule compiles through csharp_common.compile like csharp_library does.
+public_compile(
+    name = "public_compiled",
+    srcs = ["LibB.cs"],
+    deps = [":lib_a"],
+)
+
+public_compile_test(
+    name = "public_compile_test",
+    target_under_test = ":public_compiled",
 )
 
 # The proto rules moved to rules_csharp_proto. Old call sites keep their attributes and fail

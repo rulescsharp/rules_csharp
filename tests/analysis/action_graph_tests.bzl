@@ -1,6 +1,6 @@
 load("@bazel_skylib//lib:unittest.bzl", "analysistest", "asserts")
 load("@dotnet_toolchains//:defs.bzl", "SUPPORTS_PATH_MAPPING")
-load("//csharp:defs.bzl", "CSharpInfo")
+load("//csharp:defs.bzl", "CSharpInfo", "csharp_common")
 
 
 def _abi_refout_action_test_impl(ctx):
@@ -1030,3 +1030,32 @@ def _dependency_pdb_test_impl(ctx):
 
 # Each dependency's pdb sits next to its dll, so its stack trace frames get file and line.
 dependency_pdb_test = analysistest.make(_dependency_pdb_test_impl)
+
+def _public_compile_impl(ctx):
+    return csharp_common.compile(ctx, srcs = ctx.files.srcs, deps = ctx.attr.deps)
+
+# A rule outside this module that compiles through the public entry.
+public_compile = rule(
+    implementation = _public_compile_impl,
+    attrs = dict(
+        csharp_common.attrs,
+        deps = attr.label_list(providers = [CSharpInfo]),
+        srcs = attr.label_list(allow_files = [".cs"]),
+    ),
+    toolchains = csharp_common.toolchains,
+)
+
+def _public_compile_test_impl(ctx):
+    env = analysistest.begin(ctx)
+    target = analysistest.target_under_test(env)
+    info = target[CSharpInfo]
+    asserts.true(env, info.target_framework != "", "the toolchain framework fills in")
+    asserts.equals(env, "public_compiled.dll", info.runtime_dll.basename)
+    compiles = [a for a in analysistest.target_actions(env) if a.mnemonic == "CSharpCompile"]
+    asserts.equals(env, 1, len(compiles))
+    inputs = [f.basename for f in compiles[0].inputs.to_list()]
+    asserts.true(env, "LibB.cs" in inputs, "srcs reach csc")
+    asserts.true(env, "lib_a.ref.dll" in inputs or "lib_a.dll" in inputs, "deps reach csc: %s" % inputs)
+    return analysistest.end(env)
+
+public_compile_test = analysistest.make(_public_compile_test_impl)

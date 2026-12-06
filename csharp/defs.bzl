@@ -11,6 +11,7 @@ the core module pulls in no protobuf. See [rules_csharp_proto](../proto/README.m
 remain as stubs that fail the build with migration steps.
 """
 
+load("//csharp:csharp_common.bzl", _csharp_common = "csharp_common")
 load("//csharp/private:binary.bzl", _csharp_binary = "csharp_binary", _csharp_test = "csharp_test")
 load(
     "//csharp/private:compile.bzl",
@@ -31,6 +32,7 @@ load(
     _csharp_proto_library = "csharp_proto_library",
 )
 
+csharp_common = _csharp_common
 csharp_library = _csharp_library
 csharp_binary = _csharp_binary
 csharp_test = _csharp_test

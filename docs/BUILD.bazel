@@ -40,6 +40,7 @@ stardoc(
         "csharp_analyzer_import",
         "csharp_analyzer_library",
         "csharp_binary",
+        "csharp_common.compile",
         "csharp_import",
         "csharp_library",
         "csharp_test",
