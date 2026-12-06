@@ -1156,9 +1156,37 @@
         "recordedInputs": [
           "REPO_MAPPING:rules_csharp+,bazel_skylib bazel_skylib+",
           "REPO_MAPPING:rules_csharp+,bazel_tools bazel_tools",
-          "FILE:@@//packages.lock.json 50870f26bcf78e16424c0f467e1363e63570e0ca2805aa5cabf413d69467498b"
+          "FILE:@@//packages.lock.json 560ccbd4c8bcdf0a9b37841e1a405e692b12beb84b26bf13f85e169fed575d6f"
         ],
         "generatedRepoSpecs": {
+          "nuget_google_protobuf": {
+            "repoRuleId": "@@rules_csharp+//csharp/private:nuget_repo.bzl%nuget_package_repo",
+            "attributes": {
+              "auth_patterns": {},
+              "dependencies": [],
+              "feeds": [],
+              "hub": "nuget",
+              "local_package_dirs": [],
+              "package_id": "Google.Protobuf",
+              "sha256": "932c622f7786b53f8c8e60463ebdde04f0ff05b4558f7362abc40322b7749a19",
+              "use_public_sources": true,
+              "version": "3.30.0"
+            }
+          },
+          "nuget_grpc_core_api": {
+            "repoRuleId": "@@rules_csharp+//csharp/private:nuget_repo.bzl%nuget_package_repo",
+            "attributes": {
+              "auth_patterns": {},
+              "dependencies": [],
+              "feeds": [],
+              "hub": "nuget",
+              "local_package_dirs": [],
+              "package_id": "Grpc.Core.Api",
+              "sha256": "321a9cab545678fb701292fe00bf0a8d96d2db0c8de603b68bc378918bf36ee0",
+              "use_public_sources": true,
+              "version": "2.85.0"
+            }
+          },
           "nuget_microsoft_net_test_sdk": {
             "repoRuleId": "@@rules_csharp+//csharp/private:nuget_repo.bzl%nuget_package_repo",
             "attributes": {
@@ -1399,6 +1427,8 @@
             "repoRuleId": "@@rules_csharp+//csharp/private:nuget_repo.bzl%nuget_hub_repo",
             "attributes": {
               "packages": {
+                "Google.Protobuf": "nuget_google_protobuf",
+                "Grpc.Core.Api": "nuget_grpc_core_api",
                 "Microsoft.NET.Test.Sdk": "nuget_microsoft_net_test_sdk",
                 "MSTest.TestAdapter": "nuget_mstest_testadapter",
                 "MSTest.TestFramework": "nuget_mstest_testframework",
@@ -1421,6 +1451,25 @@
         "moduleExtensionMetadata": {
           "useAllRepos": "NO",
           "reproducible": false
+        }
+      }
+    },
+    "@@rules_csharp_proto+//csharp:extensions.bzl%grpc": {
+      "general": {
+        "bzlTransitiveDigest": "F+gM2BBm+UFEN+7Qk3HZbQu4CbcmLfeQBdcscUbjrQQ=",
+        "usagesDigest": "ikp85wOaNTdHNSr/so5aYEMvNGK5YweTC8YZFiawovY=",
+        "recordedInputs": [
+          "REPO_MAPPING:rules_csharp_proto+,bazel_tools bazel_tools"
+        ],
+        "generatedRepoSpecs": {
+          "grpc_csharp_plugin": {
+            "repoRuleId": "@@rules_csharp_proto+//csharp/private:grpc_csharp_plugin.bzl%grpc_csharp_plugin",
+            "attributes": {
+              "auth_patterns": {},
+              "mirror_urls": [],
+              "use_public_sources": true
+            }
+          }
         }
       }
     },
@@ -1682,6 +1731,8 @@
   },
   "facts": {
     "@@rules_csharp+//csharp:extensions.bzl%nuget": {
+      "google.protobuf/3.30.0/ZnEI4oZWnHvd+Yz5Gcnx5Q5RQIuzptIzd0fmxAN8f81FYHI0USZqMOrPTkrsd/QEzo9vl2b217v9FqFgHfufQw==": "932c622f7786b53f8c8e60463ebdde04f0ff05b4558f7362abc40322b7749a19",
+      "grpc.core.api/2.85.0/cpYu/nw/QhwHcRZMJbYD8lEllKrdwYMiDS4U3oH61nhYPUMNkcCcef4ulv11svHvTBThYV+ju332N9bCrfe7cQ==": "321a9cab545678fb701292fe00bf0a8d96d2db0c8de603b68bc378918bf36ee0",
       "microsoft.applicationinsights/2.22.0/3AOM9bZtku7RQwHyMEY3tQMrHIgjcfRDa6YQpd/QG2LDGvMydSlL9Di+8LLMt7J2RDdfJ7/2jdYv6yHcMJAnNw==": "99443addab694f4d2be3d71ae74b99bb660288b837c9deabdc7cd3af2a9cb840",
       "microsoft.codecoverage/17.11.1/nPJqrcA5iX+Y0kqoT3a+pD/8lrW/V7ayqnEJQsTonSoPz59J8bmoQhcSN4G8+UJ64Hkuf0zuxnfuj2lkHOq4cA==": "d5d2e52b734687cf0fb85619898a53fa2cc0f7a7adc61537052822c4381db460",
       "microsoft.net.test.sdk/17.11.1/U3Ty4BaGoEu+T2bwSko9tWqWUOU16WzSFkq6U8zve75oRBMSLTBdMAZrVNNz1Tq12aCdDom9fcOcM9QZaFHqFg==": "d09504b9c43697368f824ae39bf3452c14dba94d5d7e1be13774e5de6a04ea62",

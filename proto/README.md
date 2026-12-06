@@ -50,6 +50,39 @@ common --@protobuf//bazel/toolchains:prefer_prebuilt_protoc
 
 On Bazel 7 and 8 also add `common --incompatible_enable_proto_toolchain_resolution`, or
 `proto_library` keeps building protoc from source. Bazel 7's default C++ toolchain can't build it.
+Under `--incompatible_auto_exec_groups`, every `proto_library` fails analysis while proto
+toolchain resolution is on, the default since Bazel 9. protobuf's protoc authenticity check runs
+an action without passing its toolchain. The fix, https://github.com/protocolbuffers/protobuf/pull/28328,
+isn't in a stable protobuf release yet. Until it is, add
+`common --noincompatible_enable_proto_toolchain_resolution` next to `--incompatible_auto_exec_groups`.
+`proto_library` then builds protoc from source.
+
+`csharp_grpc_library` runs `grpc_csharp_plugin` from the `Grpc.Tools` NuGet package, which Bazel
+downloads from nuget.org when a build first needs it. The `grpc` extension's `tools` tag sets where
+it comes from, with the same attributes and meaning as on `csharp.toolchain`:
+
+```starlark
+grpc = use_extension("@rules_csharp_proto//csharp:extensions.bzl", "grpc")
+grpc.tools(
+    mirror_urls = ["https://artifacts.example.com/nuget"],
+    use_public_sources = False,
+)
+```
+
+| Attribute | Description |
+| :--- | :--- |
+| `mirror_urls` | Mirror base URLs, tried in order. Each serves `grpc.tools.<version>.nupkg` at its root or as a NuGet flat container, `grpc.tools/<version>/grpc.tools.<version>.nupkg`. |
+| `use_public_sources` | Whether to fall back to nuget.org after the mirrors. Defaults to `True`. When `False`, Bazel never contacts nuget.org for it, and with no mirror the build fails and says how to provide the plugin. Once any tag turns it off, other tags can't turn it back on. |
+| `netrc` | Authentication netrc configuration file label. Without it, `$NETRC` or the user's `.netrc` is read. |
+| `auth_patterns` | Host to authentication pattern mappings. |
+
+For an offline build, set these on `grpc.tools` too. Grpc.Tools takes its own `mirror_urls`,
+`use_public_sources` and `netrc` here, so turning public sources off on `csharp.toolchain` and
+`nuget` alone doesn't keep Bazel off nuget.org for it.
+
+The root module's tags win over those of its dependencies. A build that registers its own
+`proto_lang_toolchain` for `@rules_csharp_proto//csharp/toolchains:grpc_toolchain_type`, for example
+with the plugin from its own NuGet hub, never downloads it.
 
 <a id="csharp_grpc_library"></a>
 
@@ -115,7 +148,7 @@ deps.
 | <a id="csharp_grpc_library-native_libs"></a>native_libs |  Shared libraries for `DllImport`, such as a `cc_shared_library`. They land next to the app's dll, with the shared libraries in their runfiles, for every app that depends on this target. A plain `cc_library` needs a `cc_shared_library` around it.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="csharp_grpc_library-nowarn"></a>nowarn |  Compiler diagnostic codes to suppress, the same as MSBuild `NoWarn`. CS1701 and CS1702 are always suppressed like in MSBuild, so a target on a newer framework than its dependencies builds quietly.   | List of strings | optional |  `[]`  |
 | <a id="csharp_grpc_library-output_assembly"></a>output_assembly |  Name of the compiled assembly, the same as MSBuild `AssemblyName`. Defaults to the target name, or its last part when the name has a slash. It names the dll, pdb and reference assembly, and for executables the runtimeconfig.json and deps.json, and it is the default prefix of embedded resource names. The executable Bazel runs keeps the target name. Two assemblies with the same name can't load into one app, so an executable fails analysis when two of its assemblies share a name and one of them is built from sources.   | String | optional |  `""`  |
-| <a id="csharp_grpc_library-plugin"></a>plugin |  The protoc plugin that writes the gRPC client and service code. The default is `grpc_csharp_plugin` from the `Grpc.Tools` 2.85.0 NuGet package, picked for the exec platform (Linux x64, arm64 and x86, macOS, Windows x64 and x86). Set it to use another build of the plugin, for example one built from source with the `grpc` module.   | <a href="https://bazel.build/concepts/labels">Label</a> | optional |  `"@grpc_csharp_plugin"`  |
+| <a id="csharp_grpc_library-plugin"></a>plugin |  A protoc plugin that writes the gRPC client and service code, instead of the one from the `@rules_csharp_proto//csharp/toolchains:grpc_toolchain_type` toolchain. That toolchain's default is `grpc_csharp_plugin` from the `Grpc.Tools` 2.85.0 NuGet package, picked for the exec platform (Linux x64, arm64 and x86, macOS, Windows x64 and x86). Register another `proto_lang_toolchain` for that type, or set this, to use another build of the plugin, for example one built from source with the `grpc` module.   | <a href="https://bazel.build/concepts/labels">Label</a> | optional |  `None`  |
 | <a id="csharp_grpc_library-plugins"></a>plugins |  Roslyn analyzer and generator plugins.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="csharp_grpc_library-proto"></a>proto |  The `proto_library` whose `.proto` files this target compiles to C#. Protos it imports from other `proto_library` targets aren't compiled here. Put a `csharp_proto_library` for each of those directly in `deps` or `exports`, the same as a `ProjectReference` to the project that compiles them. A `csharp_library` that re-exports one isn't seen. Analysis fails and names the missing protos otherwise. The well-known types such as `google/protobuf/timestamp.proto` come from the `Google.Protobuf` package.   | <a href="https://bazel.build/concepts/labels">Label</a> | required |  |
 | <a id="csharp_grpc_library-runtime_dlls"></a>runtime_dlls |  Precompiled runtime implementation assembly DLL files.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |

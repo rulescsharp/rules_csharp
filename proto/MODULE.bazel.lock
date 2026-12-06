@@ -188,6 +188,25 @@
   },
   "selectedYankedVersions": {},
   "moduleExtensions": {
+    "//csharp:extensions.bzl%grpc": {
+      "general": {
+        "bzlTransitiveDigest": "F+gM2BBm+UFEN+7Qk3HZbQu4CbcmLfeQBdcscUbjrQQ=",
+        "usagesDigest": "aHGohtZ2eoQ/Ar3ZRo8dcxhvMIoq0bUBJ6SVrm0HnMA=",
+        "recordedInputs": [
+          "REPO_MAPPING:,bazel_tools bazel_tools"
+        ],
+        "generatedRepoSpecs": {
+          "grpc_csharp_plugin": {
+            "repoRuleId": "@@//csharp/private:grpc_csharp_plugin.bzl%grpc_csharp_plugin",
+            "attributes": {
+              "auth_patterns": {},
+              "mirror_urls": [],
+              "use_public_sources": true
+            }
+          }
+        }
+      }
+    },
     "@@pybind11_bazel+//:internal_configure.bzl%internal_configure_extension": {
       "general": {
         "bzlTransitiveDigest": "BsgERqYptkJeeC8wFaLj251IoTZTSy/58WA6kVp0q8I=",

@@ -1,1 +1,3 @@
+# Loaded as @external_protos with local_repository in MODULE.bazel, so its protos sit under
+# external/ like a real dependency's. Left out of //... because its BUILD files belong to that repo.
 tests/external_repo

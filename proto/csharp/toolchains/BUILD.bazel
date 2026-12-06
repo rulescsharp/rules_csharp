@@ -1,0 +1,39 @@
+load("@bazel_skylib//rules:native_binary.bzl", "native_binary")
+load("@protobuf//bazel/toolchains:proto_lang_toolchain.bzl", "proto_lang_toolchain")
+
+package(default_visibility = ["//visibility:public"])
+
+# csharp_proto_library finds protoc and its C# options through this type. Register another
+# proto_lang_toolchain for it to change them.
+toolchain_type(name = "proto_toolchain_type")
+
+# csharp_grpc_library finds the gRPC plugin through this type.
+toolchain_type(name = "grpc_toolchain_type")
+
+proto_lang_toolchain(
+    name = "csharp",
+    command_line = "--csharp_out=%s",
+    mnemonic = "ProtocGenCSharp",
+    progress_message = "Generating C# proto bindings for %{label}",
+    toolchain_type = ":proto_toolchain_type",
+)
+
+proto_lang_toolchain(
+    name = "grpc",
+    command_line = "--grpc_out=%s",
+    mnemonic = "ProtocGenCSharpGrpc",
+    plugin = ":grpc_csharp_plugin",
+    plugin_format_flag = "--plugin=protoc-gen-grpc=%s",
+    progress_message = "Generating C# gRPC bindings for %{label}",
+    toolchain_type = ":grpc_toolchain_type",
+)
+
+# proto_lang_toolchain takes the plugin as an executable target rather than a file.
+native_binary(
+    name = "grpc_csharp_plugin",
+    src = "@grpc_csharp_plugin",
+    out = select({
+        "@platforms//os:windows": "grpc_csharp_plugin.exe",
+        "//conditions:default": "grpc_csharp_plugin",
+    }),
+)

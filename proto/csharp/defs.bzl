@@ -48,13 +48,44 @@ common --@protobuf//bazel/toolchains:prefer_prebuilt_protoc
 
 On Bazel 7 and 8 also add `common --incompatible_enable_proto_toolchain_resolution`, or
 `proto_library` keeps building protoc from source. Bazel 7's default C++ toolchain can't build it.
+Under `--incompatible_auto_exec_groups`, every `proto_library` fails analysis while proto
+toolchain resolution is on, the default since Bazel 9. protobuf's protoc authenticity check runs
+an action without passing its toolchain. The fix, https://github.com/protocolbuffers/protobuf/pull/28328,
+isn't in a stable protobuf release yet. Until it is, add
+`common --noincompatible_enable_proto_toolchain_resolution` next to `--incompatible_auto_exec_groups`.
+`proto_library` then builds protoc from source.
+
+`csharp_grpc_library` runs `grpc_csharp_plugin` from the `Grpc.Tools` NuGet package, which Bazel
+downloads from nuget.org when a build first needs it. The `grpc` extension's `tools` tag sets where
+it comes from, with the same attributes and meaning as on `csharp.toolchain`:
+
+```starlark
+grpc = use_extension("@rules_csharp_proto//csharp:extensions.bzl", "grpc")
+grpc.tools(
+    mirror_urls = ["https://artifacts.example.com/nuget"],
+    use_public_sources = False,
+)
+```
+
+| Attribute | Description |
+| :--- | :--- |
+| `mirror_urls` | Mirror base URLs, tried in order. Each serves `grpc.tools.<version>.nupkg` at its root or as a NuGet flat container, `grpc.tools/<version>/grpc.tools.<version>.nupkg`. |
+| `use_public_sources` | Whether to fall back to nuget.org after the mirrors. Defaults to `True`. When `False`, Bazel never contacts nuget.org for it, and with no mirror the build fails and says how to provide the plugin. Once any tag turns it off, other tags can't turn it back on. |
+| `netrc` | Authentication netrc configuration file label. Without it, `$NETRC` or the user's `.netrc` is read. |
+| `auth_patterns` | Host to authentication pattern mappings. |
+
+For an offline build, set these on `grpc.tools` too. Grpc.Tools takes its own `mirror_urls`,
+`use_public_sources` and `netrc` here, so turning public sources off on `csharp.toolchain` and
+`nuget` alone doesn't keep Bazel off nuget.org for it.
+
+The root module's tags win over those of its dependencies. A build that registers its own
+`proto_lang_toolchain` for `@rules_csharp_proto//csharp/toolchains:grpc_toolchain_type`, for example
+with the plugin from its own NuGet hub, never downloads it.
 """
 
 load("@protobuf//bazel/common:proto_info.bzl", "ProtoInfo")
-load("@rules_csharp//csharp/private:common.bzl", "target_framework_transition")
-load("@rules_csharp//csharp/private:compile.bzl", "COMMON_ATTRS", "compile_impl")
-
-_PROTO_TOOLCHAIN = Label("@protobuf//bazel/private:proto_toolchain_type")
+load("@rules_csharp//csharp:defs.bzl", "csharp_common")
+load("//csharp/private:aspects.bzl", "CSharpGrpcGenInfo", "CSharpProtoGenInfo", "GRPC_TOOLCHAIN", "csharp_grpc_aspect", "csharp_proto_aspect", "grpc_generate", "lang_toolchain")
 
 _PROTOBUF_REPO = Label("@protobuf//:BUILD").repo_name
 
@@ -62,13 +93,6 @@ _CSharpProtoSourcesInfo = provider(
     doc = "The .proto files a csharp_proto_library and its proto deps compile to C#.",
     fields = {"sources": "depset of .proto Files"},
 )
-
-def _proto_to_csharp_basename(proto_file):
-    base = proto_file.basename
-    if base.endswith(".proto"):
-        base = base[:-6]
-    parts = base.split("_")
-    return "".join([p[0].upper() + p[1:] if len(p) > 0 else "" for p in parts])
 
 def _label(label):
     return str(label) if label.repo_name else "//{}:{}".format(label.package, label.name)
@@ -98,64 +122,36 @@ def _proto_common_impl(ctx, is_grpc = False):
             "\n  ".join([_label(f.owner) for f in missing]),
         ))
 
-    generated_cs = []
-    protoc_outputs = []
-
-    for p in proto_info.direct_sources:
-        base_name = _proto_to_csharp_basename(p)
-        cs_file = ctx.actions.declare_file(base_name + ".cs")
-        generated_cs.append(cs_file)
-        protoc_outputs.append(cs_file)
-
+    generated_cs = list(ctx.attr.proto[CSharpProtoGenInfo].srcs)
     if not generated_cs:
         fail("No proto sources found in ProtoInfo provider")
 
-    out_dir = generated_cs[0].dirname
-    args = ctx.actions.args()
-
-    # protoc names a file by the first -I root that contains it, so the roots go in the order protobuf's
-    # proto_common.compile uses: virtual imports, then generated external files, then the rest, and "." last.
-    # Otherwise a generated or prefixed proto gets its execution path as its name.
-    paths = proto_info.transitive_proto_path.to_list() if hasattr(proto_info, "transitive_proto_path") else []
-    roots = [[], [], []]
-    for path in paths:
-        if path == ".":
-            continue
-        depth = path.count("/")
-        tier = 0 if depth > 4 else (1 if depth > 2 else 2)
-        if path not in roots[tier]:
-            roots[tier].append(path)
-    for path in roots[0] + roots[1] + roots[2] + ["."]:
-        args.add("-I" + path)
-
-    args.add("--csharp_out=" + out_dir)
-
-    tools = []
     if is_grpc:
-        # The plugin writes <Name>Grpc.cs only for a .proto that has a service, so its output is a directory.
-        grpc_dir = ctx.actions.declare_directory(ctx.label.name + "_grpc")
-        generated_cs.append(grpc_dir)
-        protoc_outputs.append(grpc_dir)
-        plugin = ctx.executable.plugin
-        tools.append(plugin)
-        args.add("--plugin=protoc-gen-grpc=" + plugin.path)
-        args.add("--grpc_out=" + grpc_dir.path)
+        if ctx.attr.plugin:
+            # A plugin set on the target replaces the one from the gRPC toolchain.
+            info = lang_toolchain(ctx, GRPC_TOOLCHAIN)
+            info = struct(
+                out_replacement_format_flag = info.out_replacement_format_flag,
+                output_files = getattr(info, "output_files", "legacy"),
+                plugin = ctx.attr.plugin[DefaultInfo].files_to_run,
+                plugin_format_flag = info.plugin_format_flag,
+                proto_compiler = info.proto_compiler,
+                protoc_opts = info.protoc_opts,
+                mnemonic = info.mnemonic,
+                progress_message = info.progress_message,
+                toolchain_type = getattr(info, "toolchain_type", None),
+            )
+            generated_cs.append(grpc_generate(ctx, ctx.label.name + "_grpc", proto_info, info))
+        else:
+            generated_cs += ctx.attr.proto[CSharpGrpcGenInfo].srcs
 
-    for p in proto_info.direct_sources:
-        args.add(p.path)
-
-    ctx.actions.run(
-        toolchain = _PROTO_TOOLCHAIN,
-        mnemonic = "ProtocGenCSharp" if not is_grpc else "ProtocGenCSharpGrpc",
-        executable = ctx.toolchains[_PROTO_TOOLCHAIN].proto.proto_compiler,
-        arguments = [args],
-        inputs = proto_info.transitive_sources,
-        outputs = protoc_outputs,
-        tools = tools,
-        progress_message = "Generating C# proto bindings for %{label}",
-    )
-
-    return compile_impl(ctx, extra_srcs = generated_cs) + [_CSharpProtoSourcesInfo(sources = covered)]
+    return csharp_common.compile(
+        ctx,
+        srcs = ctx.files.srcs + generated_cs,
+        deps = ctx.attr.deps,
+        exports = ctx.attr.exports,
+        target_framework = ctx.attr.target_framework,
+    ) + [_CSharpProtoSourcesInfo(sources = covered)]
 
 def _csharp_proto_library_impl(ctx):
     return _proto_common_impl(ctx, is_grpc = False)
@@ -163,31 +159,41 @@ def _csharp_proto_library_impl(ctx):
 def _csharp_grpc_library_impl(ctx):
     return _proto_common_impl(ctx, is_grpc = True)
 
-_PROTO_ATTRS = dict(COMMON_ATTRS)
-_PROTO_ATTRS.update({
-    "proto": attr.label(
-        mandatory = True,
-        providers = [ProtoInfo],
-        doc = "The `proto_library` whose `.proto` files this target compiles to C#. Protos it " +
+_PROTO_DOC = ("The `proto_library` whose `.proto` files this target compiles to C#. Protos it " +
               "imports from other `proto_library` targets aren't compiled here. Put a " +
               "`csharp_proto_library` for each of those directly in `deps` or `exports`, the same " +
               "as a `ProjectReference` to the project that compiles them. A `csharp_library` that " +
               "re-exports one isn't seen. Analysis fails and names the missing protos otherwise. The well-known types such as `google/protobuf/timestamp.proto` come " +
-              "from the `Google.Protobuf` package.",
+              "from the `Google.Protobuf` package.")
+
+_PROTO_ATTRS = dict(csharp_common.library_attrs)
+_PROTO_ATTRS.update({
+    "proto": attr.label(
+        mandatory = True,
+        providers = [ProtoInfo],
+        aspects = [csharp_proto_aspect],
+        doc = _PROTO_DOC,
     ),
 })
 
 _GRPC_ATTRS = dict(_PROTO_ATTRS)
+_GRPC_ATTRS["proto"] = attr.label(
+    mandatory = True,
+    providers = [ProtoInfo],
+    aspects = [csharp_proto_aspect, csharp_grpc_aspect],
+    doc = _PROTO_DOC,
+)
 _GRPC_ATTRS.update({
     "plugin": attr.label(
-        default = Label("@grpc_csharp_plugin"),
         executable = True,
         cfg = "exec",
         allow_single_file = True,
-        doc = "The protoc plugin that writes the gRPC client and service code. The default is " +
-              "`grpc_csharp_plugin` from the `Grpc.Tools` 2.85.0 NuGet package, picked for the exec " +
-              "platform (Linux x64, arm64 and x86, macOS, Windows x64 and x86). Set it to use another " +
-              "build of the plugin, for example one built from source with the `grpc` module.",
+        doc = "A protoc plugin that writes the gRPC client and service code, instead of the one from " +
+              "the `@rules_csharp_proto//csharp/toolchains:grpc_toolchain_type` toolchain. That " +
+              "toolchain's default is `grpc_csharp_plugin` from the `Grpc.Tools` 2.85.0 NuGet package, " +
+              "picked for the exec platform (Linux x64, arm64 and x86, macOS, Windows x64 and x86). " +
+              "Register another `proto_lang_toolchain` for that type, or set this, to use another build " +
+              "of the plugin, for example one built from source with the `grpc` module.",
     ),
 })
 
@@ -195,8 +201,8 @@ csharp_proto_library = rule(
     doc = "Compiles Protocol Buffer definitions into a C# assembly library.",
     implementation = _csharp_proto_library_impl,
     attrs = _PROTO_ATTRS,
-    cfg = target_framework_transition,
-    toolchains = ["@rules_csharp//csharp:toolchain_type", _PROTO_TOOLCHAIN],
+    cfg = csharp_common.target_framework_transition,
+    toolchains = csharp_common.toolchains,
 )
 
 csharp_grpc_library = rule(
@@ -222,6 +228,6 @@ deps.
 """,
     implementation = _csharp_grpc_library_impl,
     attrs = _GRPC_ATTRS,
-    cfg = target_framework_transition,
-    toolchains = ["@rules_csharp//csharp:toolchain_type", _PROTO_TOOLCHAIN],
+    cfg = csharp_common.target_framework_transition,
+    toolchains = csharp_common.toolchains + [GRPC_TOOLCHAIN],
 )
