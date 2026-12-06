@@ -7,14 +7,23 @@ load("//csharp/private:nuget_repo.bzl", "nuget_hub_repo", "nuget_package_repo", 
 load("//csharp/private:nupkg.bzl", "base64_to_hex", "hex_to_sri", "sha512_files", "strip_signature")
 
 _COVERLET = "coverlet.console.10.1.0.nupkg"
+_VSTEST = "microsoft.testplatform.portable.18.12.0.nupkg"
 
 toolchain_tag = tag_class(
     doc = """Declares .NET SDK versions and where to download them from.
 
 The SDK archives come from `mirror_urls` first, then from Microsoft's download
 CDN. The coverage tool, coverlet.console, comes from `{mirror}/""" + _COVERLET + """`
+and the test runner of library tests from `{mirror}/""" + _VSTEST + """`
 on each mirror first, then from nuget.org. Set `use_public_sources = False` to
 download only from the mirrors.
+
+Like dotnet build, every target framework compiles with the newest SDK in
+`dotnet_versions`, so a build downloads one SDK for each platform it runs on.
+That holds with public sources on and versions rules_csharp knows. Otherwise
+each version's SDK still supplies its reference packs and runtime. Either way
+each target framework takes its reference assemblies, runtime and C# version
+from its own .NET version.
 """,
     attrs = {
         "auth_patterns": attr.string_dict(
@@ -74,7 +83,7 @@ checksum fails when Bazel fetches it and names the file.""",
             default = True,
             doc = """Whether to fall back to Microsoft's download CDN and nuget.org.
 
-When False, the SDK archives and coverlet.console come only from
+When False, the SDK archives, coverlet.console and the test runner come only from
 `mirror_urls`, and Bazel never contacts a public host for them. This is the
 same as a NuGet.Config whose `<packageSources>` starts with `<clear />`. The
 targeting packs, which otherwise come from nuget.org once for every platform
@@ -329,6 +338,36 @@ def _csharp_impl(module_ctx):
         sha256 = "b01e98cead98a7888745b5f2a48c4e71d4b5372e6c70e751b81cc8ccf4af0a76",
         type = "zip",
         urls = coverlet_urls,
+    )
+
+    # vstest.console for net8.0 rolls forward to the newest runtime, so one package runs the library
+    # tests of every target framework on that test's own runtime.
+    vstest_urls = [base + "/" + _VSTEST for base in mirrors]
+    if use_public_sources:
+        vstest_urls.append("https://api.nuget.org/v3-flatcontainer/microsoft.testplatform.portable/18.12.0/" + _VSTEST)
+    dotnet_archive(
+        name = "csharp_vstest",
+        auth_patterns = auth_patterns,
+        build_file_content = """filegroup(
+    name = "vstest_dll",
+    srcs = ["tools/net8.0/vstest.console.dll"],
+    visibility = ["//visibility:public"],
+)
+
+# vstest.console.dll loads its siblings and extensions from its own directory.
+filegroup(
+    name = "vstest_files",
+    srcs = glob(
+        ["tools/net8.0/**"],
+        exclude = ["tools/net8.0/TestHostNetFramework/**"],
+    ),
+    visibility = ["//visibility:public"],
+)
+""",
+        integrity = "sha256-LE9ZaMOA+01VkoSkd/gLqZC2xxWqyBKe7KO/zeDqqy8=",
+        netrc = netrc,
+        type = "zip",
+        urls = vstest_urls,
     )
 
     default_version = max(root_versions, key = lambda v: [int(p) for p in v.split(".")])

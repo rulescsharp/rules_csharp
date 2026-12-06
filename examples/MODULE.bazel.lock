@@ -216,7 +216,7 @@
     },
     "@@rules_csharp+//csharp:extensions.bzl%csharp": {
       "general": {
-        "bzlTransitiveDigest": "gYNSPb5Qzesby36UKJKgm4nbFhIcXxtDoxJVDg/8DBc=",
+        "bzlTransitiveDigest": "oZ6HNWcQ3HmDt36FEQlggAELr+D99+ZR0eIJJy0kaGA=",
         "usagesDigest": "c2LakH3bpMum/Zp8SZPnpBf/N2oIYLYoZfAfC9YndJU=",
         "recordedInputs": [
           "REPO_MAPPING:rules_csharp+,bazel_skylib bazel_skylib+",
@@ -1104,6 +1104,18 @@
               ]
             }
           },
+          "csharp_vstest": {
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
+            "attributes": {
+              "auth_patterns": {},
+              "build_file_content": "filegroup(\n    name = \"vstest_dll\",\n    srcs = [\"tools/net8.0/vstest.console.dll\"],\n    visibility = [\"//visibility:public\"],\n)\n\n# vstest.console.dll loads its siblings and extensions from its own directory.\nfilegroup(\n    name = \"vstest_files\",\n    srcs = glob(\n        [\"tools/net8.0/**\"],\n        exclude = [\"tools/net8.0/TestHostNetFramework/**\"],\n    ),\n    visibility = [\"//visibility:public\"],\n)\n",
+              "integrity": "sha256-LE9ZaMOA+01VkoSkd/gLqZC2xxWqyBKe7KO/zeDqqy8=",
+              "type": "zip",
+              "urls": [
+                "https://api.nuget.org/v3-flatcontainer/microsoft.testplatform.portable/18.12.0/microsoft.testplatform.portable.18.12.0.nupkg"
+              ]
+            }
+          },
           "dotnet_toolchains": {
             "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%csharp_toolchains_hub",
             "attributes": {
@@ -1151,7 +1163,7 @@
     },
     "@@rules_csharp+//csharp:extensions.bzl%nuget": {
       "general": {
-        "bzlTransitiveDigest": "gYNSPb5Qzesby36UKJKgm4nbFhIcXxtDoxJVDg/8DBc=",
+        "bzlTransitiveDigest": "oZ6HNWcQ3HmDt36FEQlggAELr+D99+ZR0eIJJy0kaGA=",
         "usagesDigest": "IjoYjMqlvKwm0U72hL5w0nN0kQ+WHbho0yoCZ5qiHgA=",
         "recordedInputs": [
           "REPO_MAPPING:rules_csharp+,bazel_skylib bazel_skylib+",

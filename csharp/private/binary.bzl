@@ -1,7 +1,7 @@
 """Binary and test rules for rules_csharp."""
 
 load(":common.bzl", "CSHARP_TOOLCHAIN", "TARGET_FRAMEWORKS", "TARGET_FRAMEWORK_DOC", "TARGET_FRAMEWORK_FLAG_ATTR", "assembly_copies", "csharp_toolchain", "target_framework_transition")
-load(":compile.bzl", "ADDITIONAL_COMPILER_OPTIONS_DOC", "ALLOW_UNSAFE_BLOCKS_DOC", "COPY_TO_OUTPUT_DOC", "DATA_DOC", "DEFINES_DOC", "EDITORCONFIG_FILES_DOC", "FRAMEWORK_REFERENCES_DOC", "GENERATE_ASSEMBLY_INFO_DOC", "GENERATE_DOCUMENTATION_FILE_DOC", "INTERNALS_VISIBLE_TO_DOC", "NATIVE_LIBS_DOC", "OUTPUT_ASSEMBLY_DOC", "RESOURCES_DOC", "SDK_DOC", "USINGS_DOC", "WARNING_LEVEL_DOC", "compile_assembly", "library_runfiles", "output_assembly", "own_content")
+load(":compile.bzl", "ADDITIONAL_COMPILER_OPTIONS_DOC", "ALLOW_UNSAFE_BLOCKS_DOC", "COPY_TO_OUTPUT_DOC", "DATA_DOC", "DEFINES_DOC", "EDITORCONFIG_FILES_DOC", "FRAMEWORK_REFERENCES_DOC", "GENERATE_ASSEMBLY_INFO_DOC", "GENERATE_DOCUMENTATION_FILE_DOC", "INTERNALS_VISIBLE_TO_DOC", "LANGVERSION_DOC", "NATIVE_LIBS_DOC", "OUTPUT_ASSEMBLY_DOC", "RESOURCES_DOC", "SDK_DOC", "USINGS_DOC", "WARNING_LEVEL_DOC", "compile_assembly", "library_runfiles", "output_assembly", "own_content")
 load(":providers.bzl", "CSharpAnalyzerInfo", "CSharpInfo", "CSharpToolchainInfo")
 load(":toolchain_impl.bzl", "SEALED_DOTNET_ENV")
 
@@ -450,7 +450,7 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
         runner_file = ctx.actions.declare_file(ctx.label.name + "_runner" + runner_ext)
         vstest_path = toolchain.vstest_dll.path if toolchain.vstest_dll else ""
 
-        # vstest runs from its own SDK directory in the runfiles, next to the files it loads. The runner sits
+        # vstest runs from its package directory in the runfiles, next to the files it loads. The runner sits
         # in the prefix directory, so the runfiles root is one level up per segment of it.
         to_root = "../" * prefix.count("/")
         vstest_rlocation = _rlocation_path(ctx, toolchain.vstest_dll) if vstest_path else ""
@@ -949,8 +949,7 @@ _BINARY_ATTRS = {
         doc = INTERNALS_VISIBLE_TO_DOC,
     ),
     "langversion": attr.string(
-        default = "latest",
-        doc = "Target C# language version specification.",
+        doc = LANGVERSION_DOC,
     ),
     "output_assembly": attr.string(
         default = "",

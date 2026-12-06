@@ -30,3 +30,22 @@ csharp_test(
     data = [":worker_files"],
     deps = ["//tests/support:runfiles"],
 )
+
+[
+    worker_files(
+        name = "worker_files_{}".format(tfm.replace(".", "")),
+        target_framework = tfm,
+    )
+    for tfm in ["net8.0", "net10.0"]
+]
+
+# net8.0 and net10.0 compile with one CscWorker, and each compile runs the source generators of its own reference pack.
+csharp_test(
+    name = "worker_frameworks_test",
+    srcs = ["WorkerFrameworksTest.cs"],
+    data = [
+        ":worker_files_net100",
+        ":worker_files_net80",
+    ],
+    deps = ["//tests/support:runfiles"],
+)

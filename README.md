@@ -28,6 +28,13 @@ also holds that platform's `dotnet`, in `dotnet_runtime_<version>_<platform>`, a
 `Microsoft.NETCore.App.Host.<rid>` package in `dotnet_apphost_<version>_<platform>`, so a cross build doesn't
 download the target platform's SDK at all.
 
+Like dotnet build, every target framework compiles with the newest configured SDK, so a build that targets
+`net8.0` and `net10.0` downloads one SDK for each platform it runs on. That holds with public sources on
+and versions rules_csharp knows. With `use_public_sources = False` or another version, each framework's
+reference packs and runtime come from its own SDK. An unset `langversion` is the target framework's default C#
+version, so `net8.0` still compiles as C# 12. Library tests run vstest from the
+`Microsoft.TestPlatform.Portable` package in `csharp_vstest`, on each test's own runtime.
+
 ## Example
 
 From [examples/](examples/):
@@ -242,7 +249,8 @@ use_repo(nuget, "nuget")
 - A mirror or feed can also be a local directory as a `file://` URL, so a machine with no network
   can build from a copy on disk.
 - The mirror holds the archives at `{mirror}/dotnet/Sdk/{version}/{archive}` (see `url_templates`)
-  and `coverlet.console.10.1.0.nupkg` at `{mirror}/` for `bazel coverage`. With public sources on, Bazel
+  and `coverlet.console.10.1.0.nupkg` at `{mirror}/` for `bazel coverage`, and
+  `microsoft.testplatform.portable.18.12.0.nupkg` at `{mirror}/` for library tests. With public sources on, Bazel
   also looks for the targeting and apphost pack nupkgs, such as `microsoft.netcore.app.ref.10.0.16.nupkg`, at
   `{mirror}/` before nuget.org, and for the runtime archives at
   `{mirror}/dotnet/aspnetcore/Runtime/{runtime version}/{archive}` before builds.dotnet.microsoft.com. With them
