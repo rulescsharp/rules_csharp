@@ -630,6 +630,7 @@ def _csharp_toolchains_hub_impl(repository_ctx):
     host_pack = "@{apphost_repo}//:host_pack",
     runtime_muxer = "@{runtime_repo}//:dotnet_muxer",
     runtime_pack = ["@{runtime_repo}//:runtime_pack"],
+    sdk_files = ["@dotnet_exec_{v_slug}_{exec_p}//:sdk_files"],
     target_framework = "{tfm}",
     target_rid = "{target_rid}",
     host_rid = "{host_rid}",

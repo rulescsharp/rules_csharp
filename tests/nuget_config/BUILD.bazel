@@ -1,0 +1,3 @@
+load(":nuget_config_tests.bzl", "nuget_config_test_suite")
+
+nuget_config_test_suite(name = "nuget_config_tests")

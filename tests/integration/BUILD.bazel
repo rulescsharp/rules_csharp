@@ -127,6 +127,14 @@ csharp_test(
     deps = ["//tests/support:runfiles"],
 )
 
+# bazel run //csharp:dotnet runs the toolchain's SDK.
+csharp_test(
+    name = "dotnet_cli_test",
+    srcs = ["DotnetCliTest.cs"],
+    data = ["//csharp:dotnet"],
+    deps = ["//tests/support:runfiles"],
+)
+
 # A Microsoft.NET.Sdk.Web app compiles and starts.
 csharp_test(
     name = "web_test",

@@ -2,6 +2,7 @@
 
 load("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
 load("//csharp:toolchains.bzl", "DOTNET_ARTIFACTS", "DOTNET_REF_PACKS", "DOTNET_RUNTIME_PACKS", "PLATFORMS", "csharp_toolchains_hub", "dotnet_archive", "merge_dotnet_versions", "sdk_archive_urls", "sdk_exec")
+load("//csharp/private:nuget_config.bzl", "check_patterns", "mapped_sources", "parse_nuget_config")
 load("//csharp/private:nuget_repo.bzl", "nuget_hub_repo", "nuget_package_repo", "package_auth", "package_urls")
 load("//csharp/private:nupkg.bzl", "base64_to_hex", "hex_to_sri", "sha512_files", "strip_signature")
 
@@ -364,11 +365,14 @@ lock entry fails. For a signed package, which includes every package on
 nuget.org, the hash covers the package without its signature, the same way
 NuGet checks it. The extension then pins the sha256 of each downloaded file,
 which MODULE.bazel.lock records. Later fetches check that sha256 and are
-served from the repository cache.
+served from the repository cache. On Bazel 8.5 and later the pins also hold
+when `packages.lock.json` changes, so only new packages need the network.
 
 Packages come from `local_package_dirs` first, then `feeds` (or the sources
 in `nuget_config`), then nuget.org. Set `use_public_sources = False` to
 download only from those directories and feeds.
+A `<packageSourceMapping>` in `nuget_config` narrows the sources each package
+comes from, as described under `nuget_config`.
 
 Each package target picks its `ref/`, `lib/` and `runtimes/<rid>/lib/` folder
 for the `target_framework` of the target that depends on it, like restore
@@ -412,10 +416,23 @@ the same name, from any module, share one hub.""",
             doc = "Authentication netrc configuration file label.",
         ),
         "nuget_config": attr.label(
-            doc = "Path to NuGet.Config XML configuration file.",
+            doc = """Path to a NuGet.Config XML file. Its `<packageSources>` replace `feeds`,
+and a `<clear />` in them turns public sources off.
+
+A `<packageSourceMapping>` limits each package to the sources whose
+`<package pattern>` matches it best, like restore does. An exact id beats any
+`Prefix.*` pattern, a longer prefix beats a shorter one and `*` comes last. If
+the best pattern is on several sources, any of them may serve the package. A
+package that no pattern matches fails. With public sources on, nuget.org is the
+source with key `nuget.org`, so map packages to it or add it to
+`<packageSources>` under another key. `local_package_dirs` are not mapped and
+are still tried first.""",
         ),
         "packages_lock_json": attr.label(
-            doc = "Path to packages.lock.json lockfile written by `dotnet restore`.",
+            doc = """Path to packages.lock.json lockfile written by `dotnet restore`.
+
+The `Project` entries a `ProjectReference` adds are skipped, since that project
+is built from source. Give it a `csharp_library` target and depend on that.""",
             mandatory = True,
         ),
         "use_public_sources": attr.bool(
@@ -433,68 +450,28 @@ that hub can't turn it back on.""",
     },
 )
 
-def _extract_attr(tag_str, attr_name):
-    key1 = attr_name + '="'
-    pos1 = tag_str.find(key1)
-    if pos1 != -1:
-        end1 = tag_str.find('"', pos1 + len(key1))
-        if end1 != -1:
-            return tag_str[pos1 + len(key1):end1]
-    key2 = attr_name + "='"
-    pos2 = tag_str.find(key2)
-    if pos2 != -1:
-        end2 = tag_str.find("'", pos2 + len(key2))
-        if end2 != -1:
-            return tag_str[pos2 + len(key2):end2]
-    return None
-
-def _extract_block(content, start_tag, end_tag):
-    start = content.find(start_tag)
-    if start == -1:
-        return ""
-    start += len(start_tag)
-    end = content.find(end_tag, start)
-    if end == -1:
-        return ""
-    return content[start:end]
-
-def _parse_nuget_config(content):
-    """Returns the package sources and whether a <clear /> dropped the inherited ones."""
-    sources = []
-    cleared = False
-
-    # Go by tags, not lines, since a tag can share a line or span several.
-    block = _extract_block(_strip_comments(content), "<packageSources>", "</packageSources>")
-    for tag in block.split("<")[1:]:
-        tag = tag.split(">")[0]
-        name = tag.replace("/", " ").replace("\n", " ").replace("\r", " ").replace("\t", " ").strip().split(" ")[0]
-        if name == "clear":
-            sources = []
-            cleared = True
-        elif name == "add":
-            val = _extract_attr(tag, "value")
-            if val:
-                sources.append(val)
-    return sources, cleared
-
-def _strip_comments(content):
-    parts = content.split("<!--")
-    return parts[0] + "".join([p[p.find("-->") + 3:] if "-->" in p else "" for p in parts[1:]])
-
 def _sanitize_name(name):
     return name.replace(".", "_").replace("-", "_").lower()
 
-def _package_base(module_ctx, feed, index, netrc, auth_patterns):
-    """Returns the PackageBaseAddress/3.0.0 a v3 index.json lists, or feed as it is."""
+def _package_base(module_ctx, feed, index, netrc, auth_patterns, known, facts):
+    """Returns the PackageBaseAddress/3.0.0 a v3 index.json lists, or feed as it is.
+
+    index.json has no checksum to cache it by, so when it can't be downloaded,
+    like with downloads disabled, the base an earlier run found is used.
+    """
     url = feed.rstrip("/")
     if not url.endswith("/index.json") or url.lower() == "https://api.nuget.org/v3/index.json":
         return feed
     output = "feeds/{}/index.json".format(index)
-    module_ctx.download(
+    result = module_ctx.download(
         url = url,
         output = output,
         auth = package_auth(module_ctx, netrc, [url], auth_patterns),
+        allow_fail = url in known,
     )
+    if not result.success:
+        facts[url] = known[url]
+        return known[url]
     service_index = json.decode(module_ctx.read(output), default = None)
     if type(service_index) != "dict":
         fail("{} is not a v3 service index.".format(url))
@@ -503,10 +480,11 @@ def _package_base(module_ctx, feed, index, netrc, auth_patterns):
         if type(types) == "string":
             types = [types]
         if "PackageBaseAddress/3.0.0" in types and resource.get("@id"):
+            facts[url] = resource["@id"]
             return resource["@id"]
     fail("{} lists no PackageBaseAddress/3.0.0 resource, so packages can't be downloaded from it.".format(url))
 
-def _pin_packages(module_ctx, packages, feeds, local_dirs, use_public_sources, netrc, auth_patterns):
+def _pin_packages(module_ctx, packages, sources, local_dirs, netrc, auth_patterns, known, facts):
     """Checks each package against its contentHash and returns its sha256 by id.
 
     For a signed package, and every package on nuget.org is signed, the
@@ -515,27 +493,40 @@ def _pin_packages(module_ctx, packages, feeds, local_dirs, use_public_sources, n
     Bazel can only check and cache a download by the hash of the file. So
     download each package once here, check it, and pin the file's sha256 on the
     package repo. MODULE.bazel.lock records the pin, so later fetches are
-    checked by Bazel and served from the repository cache.
+    checked by Bazel and served from the repository cache. The pins also go in
+    the extension's facts, keyed by id, version and contentHash, so the next
+    run asks the repository cache before the network.
     """
     pending = []
     for pkg_id, info in packages.items():
+        src = sources[pkg_id]
         if not info["content_hash"]:
-            if not use_public_sources:
+            if not src.use_public_sources:
                 fail("{} {} has an empty contentHash in packages.lock.json. Run `dotnet restore --use-lock-file` to fill it in.".format(pkg_id, info["version"]))
 
             # buildifier: disable=print
             print("WARNING: {} {} has an empty contentHash in packages.lock.json, so it is downloaded unverified. Run `dotnet restore --use-lock-file` to fill it in.".format(pkg_id, info["version"]))
             continue
-        urls = package_urls(pkg_id, info["version"], feeds, local_dirs, use_public_sources)
+        key = "/".join([pkg_id.lower(), info["version"].lower(), info["content_hash"]])
+        urls = package_urls(pkg_id, info["version"], src.feeds, local_dirs, src.use_public_sources)
         output = "nupkg/{}.{}.nupkg".format(pkg_id, info["version"])
+        auth = package_auth(module_ctx, netrc, urls, auth_patterns)
         pending.append(struct(
             pkg_id = pkg_id,
             info = info,
+            key = key,
+            urls = urls,
+            auth = auth,
             output = output,
             download = module_ctx.download(
                 url = urls,
                 output = output,
-                auth = package_auth(module_ctx, netrc, urls, auth_patterns),
+                sha256 = known.get(key, ""),
+                # The repository cache serves a pinned file whatever the URL.
+                # Keying it on the sources keeps a pin from another feed out.
+                canonical_id = " ".join(urls),
+                auth = auth,
+                allow_fail = key in known,
                 block = False,
             ),
         ))
@@ -543,7 +534,18 @@ def _pin_packages(module_ctx, packages, feeds, local_dirs, use_public_sources, n
     hashed = []
     sha256 = {}
     for p in pending:
-        sha256[p.pkg_id] = p.download.wait().sha256
+        result = p.download.wait()
+        if not result.success:
+            # The contentHash leaves out the signature, so another feed can
+            # serve the same package as a different file.
+            result = module_ctx.download(
+                url = p.urls,
+                output = p.output,
+                canonical_id = " ".join(p.urls),
+                auth = p.auth,
+            )
+        sha256[p.pkg_id] = result.sha256
+        facts[p.key] = result.sha256
         data = module_ctx.read(p.output)
         stripped = strip_signature(data)
         path = p.output
@@ -566,23 +568,41 @@ def _nuget_impl(module_ctx):
     hubs = {}
     for mod in module_ctx.modules:
         for tag in mod.tags.from_lock:
-            hubs.setdefault(tag.name or "nuget", []).append(tag)
-    for hub_name, tags in hubs.items():
-        _nuget_hub(module_ctx, hub_name, tags)
+            hubs.setdefault(tag.name or "nuget", []).append((mod, tag))
 
-def _nuget_hub(module_ctx, hub_name, tags):
+    # Facts are new in Bazel 8.5. Older versions download each package again
+    # whenever the extension runs.
+    known = getattr(module_ctx, "facts", {})
+    facts = {}
+    for hub_name, tags in hubs.items():
+        _nuget_hub(module_ctx, hub_name, tags, known, facts)
+    if hasattr(module_ctx, "facts"):
+        return module_ctx.extension_metadata(facts = facts)
+    return None
+
+def _nuget_hub(module_ctx, hub_name, tags, known, facts):
     packages = {}
+    # (module, package) -> {lock label: versions that lock pins}
+    locked = {}
     feeds = []
     local_dirs = []
     netrc = None
     auth_patterns = {}
     use_public_sources = True
 
-    for tag in tags:
+    # Source keys of the feeds and the <packageSourceMapping> of the
+    # nuget_config they came from, or None when there is no mapping.
+    feed_keys = []
+    mapping = None
+    config = None
+
+    for mod, tag in tags:
         # Once any tag or <clear /> turns public sources off they stay off.
         use_public_sources = use_public_sources and tag.use_public_sources
         if tag.feeds:
             feeds = list(tag.feeds)
+            feed_keys = []
+            mapping = None
         if tag.local_package_dirs:
             local_dirs = list(tag.local_package_dirs)
         if tag.netrc:
@@ -592,11 +612,20 @@ def _nuget_hub(module_ctx, hub_name, tags):
 
         if tag.nuget_config:
             xml_content = module_ctx.read(tag.nuget_config)
-            parsed_sources, cleared = _parse_nuget_config(xml_content)
-            if parsed_sources:
-                feeds = parsed_sources
-            if cleared:
+            parsed = parse_nuget_config(xml_content)
+            if parsed.sources:
+                feeds = [value for _key, value in parsed.sources]
+                feed_keys = [key for key, _value in parsed.sources]
+            if parsed.cleared:
                 use_public_sources = False
+            if parsed.mapping != None:
+                if not parsed.sources:
+                    fail("{} has a <packageSourceMapping> but no <packageSources> to map packages to.".format(tag.nuget_config))
+                check_patterns(parsed.mapping, tag.nuget_config)
+                mapping = parsed.mapping
+                config = tag.nuget_config
+            elif parsed.sources:
+                mapping = None
 
         content = module_ctx.read(tag.packages_lock_json)
         data = json.decode(content)
@@ -604,9 +633,28 @@ def _nuget_hub(module_ctx, hub_name, tags):
         dependencies = data.get("dependencies", {})
         for _framework, fw_pkgs in dependencies.items():
             for pkg_id, pkg_info in fw_pkgs.items():
+                # A ProjectReference shows up as a Project entry. It is built
+                # from source, and its packages have entries of their own.
+                if pkg_info.get("type") == "Project":
+                    continue
                 resolved = pkg_info.get("resolved", "")
                 content_hash = pkg_info.get("contentHash", "")
                 dep_dict = pkg_info.get("dependencies", {})
+
+                # A hub holds one version of each package, so two locks of one
+                # module that pin different versions would silently build one
+                # of them against a version it never restored.
+                lock_label = str(tag.packages_lock_json)
+                by_lock = locked.setdefault((mod.name, pkg_id), {})
+                for other, versions in by_lock.items():
+                    if other != lock_label and resolved not in versions:
+                        msg = "{} is locked at {} in {} but at {} in {}. nuget.from_lock(name = \"{}\") holds one version of each package, so align the versions or give the locks separate hub names.".format(pkg_id, resolved, lock_label, versions[0], other, hub_name)
+                        if mod.is_root:
+                            fail(msg)
+                        print(msg)  # buildifier: disable=print
+                by_lock.setdefault(lock_label, [])
+                if resolved not in by_lock[lock_label]:
+                    by_lock[lock_label].append(resolved)
 
                 if pkg_id not in packages:
                     packages[pkg_id] = {
@@ -622,8 +670,9 @@ def _nuget_hub(module_ctx, hub_name, tags):
 
     if not use_public_sources and not feeds and not local_dirs:
         fail("nuget.from_lock(name = \"{}\") has public sources off (use_public_sources = False or <clear /> in nuget_config), so it needs local_package_dirs, feeds or a nuget_config with sources.".format(hub_name))
-    feeds = [_package_base(module_ctx, feed, i, netrc, auth_patterns) for i, feed in enumerate(feeds)]
-    sha256 = _pin_packages(module_ctx, packages, feeds, local_dirs, use_public_sources, netrc, auth_patterns)
+    feeds = [_package_base(module_ctx, feed, i, netrc, auth_patterns, known, facts) for i, feed in enumerate(feeds)]
+    sources = _package_sources(packages, feeds, feed_keys, mapping, config, use_public_sources)
+    sha256 = _pin_packages(module_ctx, packages, sources, local_dirs, netrc, auth_patterns, known, facts)
 
     hub_packages = {}
     for pkg_id, info in packages.items():
@@ -633,13 +682,13 @@ def _nuget_hub(module_ctx, hub_name, tags):
             name = repo_name,
             auth_patterns = auth_patterns,
             dependencies = info["dependencies"],
-            feeds = feeds,
+            feeds = sources[pkg_id].feeds,
             hub = hub_name,
             local_package_dirs = local_dirs,
             netrc = netrc,
             package_id = pkg_id,
             sha256 = sha256.get(pkg_id, ""),
-            use_public_sources = use_public_sources,
+            use_public_sources = sources[pkg_id].use_public_sources,
             version = info["version"],
         )
 
@@ -647,6 +696,45 @@ def _nuget_hub(module_ctx, hub_name, tags):
         name = hub_name,
         packages = hub_packages,
     )
+
+def _package_sources(packages, feeds, feed_keys, mapping, config, use_public_sources):
+    """Returns the feeds and public source setting of each package by id.
+
+    Without a <packageSourceMapping> every package may come from every source.
+    With one, like restore, a package comes only from the sources whose pattern
+    matches it best, and a package that no pattern matches fails. nuget.org,
+    when public sources are on, is the source with key "nuget.org", as in the
+    NuGet.Config that dotnet writes for each user.
+    """
+    if mapping == None:
+        everywhere = struct(feeds = feeds, use_public_sources = use_public_sources)
+        return {pkg_id: everywhere for pkg_id in packages}
+
+    by_key = {}
+    for key, feed in zip(feed_keys, feeds):
+        by_key.setdefault(key, []).append(feed)
+    keys = list(feed_keys)
+    public_key = None
+    if use_public_sources and "nuget.org" not in [k.lower() for k in keys]:
+        public_key = "nuget.org"
+        keys.append(public_key)
+
+    sources = {}
+    for pkg_id in packages:
+        matched = mapped_sources(pkg_id, mapping, keys)
+        if not matched:
+            fail("{} matches no package pattern in the <packageSourceMapping> of {}, so it has no source to come from. Its patterns are: {}. Add a pattern that matches it, as dotnet restore needs one too.".format(
+                pkg_id,
+                config,
+                ", ".join(["{} {}".format(k, mapping[k]) for k in sorted(mapping.keys())]),
+            ))
+        pkg_feeds = []
+        for key in matched:
+            for feed in by_key.get(key, []):
+                if feed not in pkg_feeds:
+                    pkg_feeds.append(feed)
+        sources[pkg_id] = struct(feeds = pkg_feeds, use_public_sources = public_key in matched)
+    return sources
 
 nuget = module_extension(
     doc = "Resolves and downloads external NuGet packages from lockfile definitions.",

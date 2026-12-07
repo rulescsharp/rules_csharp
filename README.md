@@ -94,14 +94,24 @@ newer CS warning waves and leaves the CA rules on. A target that brings the
 
 Set `target_type = "library"` and depend on `Microsoft.NET.Test.Sdk` plus a framework and its adapter
 from the [`nuget` extension](csharp/extensions.bzl). The test then runs under VSTest, the same runner
-as `dotnet test`. The packages come from a `packages.lock.json`, which `dotnet restore --use-lock-file`
-writes. Add the extension to `MODULE.bazel` and make its `@nuget` hub visible:
+as `dotnet test`. The packages come from a `packages.lock.json`. Write it with the toolchain's SDK from
+the directory of a `.csproj` that lists the `PackageReference` items, so no installed .NET is needed.
+It always runs the toolchain's SDK version, so a `global.json` that pins another SDK makes it fail:
+
+```sh
+bazel run @rules_csharp//csharp:dotnet -- restore --use-lock-file
+```
+
+Add the extension to `MODULE.bazel` and make its `@nuget` hub visible:
 
 ```starlark
 nuget = use_extension("@rules_csharp//csharp:extensions.bzl", "nuget")
 nuget.from_lock(packages_lock_json = "//:packages.lock.json")
 use_repo(nuget, "nuget")
 ```
+
+A lock from a project with a `ProjectReference` works as is. Its `Project` entry is skipped, so give
+the referenced project a `csharp_library` and put that in `deps`.
 
 Then the test depends on the packages. From [examples/](examples/):
 
@@ -222,6 +232,10 @@ use_repo(nuget, "nuget")
 - A feed in `feeds` or `nuget_config` can be its v3 `index.json`, as in a NuGet.Config. Packages
   come from the `PackageBaseAddress/3.0.0` that `index.json` lists, the same place `dotnet restore`
   gets them.
+- A `<packageSourceMapping>` in `nuget_config` works as it does for restore. Each package comes
+  only from the sources whose pattern matches it best (an exact id, then the longest `Prefix.*`,
+  then `*`), and a package that no pattern matches fails. With public sources on, nuget.org is
+  the source with key `nuget.org`. `local_package_dirs` are not mapped.
 - `sdk_checksums` pins any SDK version by archive file name. Copy the `hash` for each file from
   the version's [releases.json](https://builds.dotnet.microsoft.com/dotnet/release-metadata/8.0/releases.json).
   The defaults in `dotnet_versions` are already pinned.
@@ -236,6 +250,10 @@ use_repo(nuget, "nuget")
   apphost from the SDK archive of the target platform. So does an SDK version the rules don't know.
 - With public sources off, a package whose `contentHash` is empty in `packages.lock.json` fails
   instead of downloading unverified.
+- On Bazel 8.5 and later, `MODULE.bazel.lock` keeps the sha256 of each package and the package
+  base each `index.json` lists. So once a fetch has filled the repository cache, editing
+  `packages.lock.json` needs the network only for new packages. That needs the lock file, so
+  `--lockfile_mode=off` downloads everything again.
 
 ## NuGet packages in a library module
 
@@ -253,6 +271,10 @@ use_repo(nuget, "mylib_nuget")
 
 Its targets then depend on `@mylib_nuget//:Newtonsoft.Json`. Each hub has its own sources and
 versions, so two hubs can pin different versions of one package. Tags with the same name share a hub.
+A hub holds one version of each package, so two lock files of the root module that pin different
+versions of a package in one hub fail the build. The error names both versions. Align them or give
+the locks separate names. Locks in a dependency module only print the error, so they never break
+the root build.
 
 ## Locating data files
 
