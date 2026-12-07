@@ -21,7 +21,9 @@ namespace RulesCsharp.Tools
         // worker grew a few MB per compile. Program.Run takes the loader, so the worker reuses loaders across compiles.
         private static MethodInfo? _compilerRun;
         private static ConstructorInfo? _analyzerLoaderCtor;
-        private static readonly List<(object Loader, Dictionary<string, string> Files)> _analyzerLoaders = new();
+        private static MethodInfo? _nonLockingLoader;
+        private static readonly HashSet<string> _rebuiltPaths = new();
+        private static readonly List<(object Loader, Dictionary<string, string> Files, bool FromStream)> _analyzerLoaders = new();
         private static readonly Dictionary<string, (string? Name, string[] References)> _analyzerAssemblies = new();
         private static readonly Dictionary<string, string> _analyzerStamps = new();
         private static string? _cscDll;
@@ -138,6 +140,10 @@ namespace RulesCsharp.Tools
                     _analyzerLoaderCtor = loaderType is { IsAbstract: false }
                         ? loaderType.GetConstructor(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, Type.EmptyTypes, null)
                         : null;
+                    // Only the shadow directory is passed, so an overload that needs anything more leaves the child csc in charge.
+                    _nonLockingLoader = loaderType?.GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
+                        .FirstOrDefault(c => c.Name == "CreateNonLockingLoader" && c.GetParameters() is [{ ParameterType: var first }, .. var rest]
+                                             && first == typeof(string) && rest.All(p => p.HasDefaultValue));
                     _compilerRun = _analyzerLoaderCtor != null ? m : null;
                     break;
                 }
@@ -150,12 +156,14 @@ namespace RulesCsharp.Tools
         // first copy it loaded. So a compile reuses a loader only when every name its analyzer files define maps to the
         // same files and stamps there, and the loader has nothing under a name they reference but the compile doesn't
         // pass. Then the compile resolves exactly what a fresh csc would. A loader is never dropped, since dropping it
-        // frees nothing, and a new one is made only when no loader fits.
+        // frees nothing, and a new one is made only when no loader fits. A compile that passes a path rebuilt since this
+        // worker first saw it uses only non-locking loaders.
         private static object? AnalyzerLoader(string[] compileArgs)
         {
             var stamps = new Dictionary<string, string>();
             var passed = new Dictionary<string, SortedSet<string>>(StringComparer.OrdinalIgnoreCase);
             var referenced = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var rebuilt = false;
             foreach (var arg in compileArgs)
             {
                 if (!arg.StartsWith("-analyzer:") && !arg.StartsWith("/analyzer:"))
@@ -168,8 +176,13 @@ namespace RulesCsharp.Tools
                     var file = info.Exists ? $"{info.FullName}|{info.LastWriteTimeUtc.Ticks}:{info.Length}" : info.FullName + "|-";
                     if (_analyzerStamps.TryGetValue(info.FullName, out var seen) && seen != file)
                     {
-                        return null;
+                        if (_nonLockingLoader == null)
+                        {
+                            return null;
+                        }
+                        _rebuiltPaths.Add(info.FullName);
                     }
+                    rebuilt |= _rebuiltPaths.Contains(info.FullName);
                     stamps[info.FullName] = file;
                     if (!_analyzerAssemblies.TryGetValue(file, out var assembly))
                     {
@@ -197,9 +210,9 @@ namespace RulesCsharp.Tools
                 _analyzerStamps[path] = file;
             }
 
-            foreach (var (loader, files) in _analyzerLoaders)
+            foreach (var (loader, files, fromStream) in _analyzerLoaders)
             {
-                var fits = true;
+                var fits = fromStream || !rebuilt;
                 foreach (var (name, file) in wanted)
                 {
                     if (files.TryGetValue(name, out var held) && held != file)
@@ -217,9 +230,41 @@ namespace RulesCsharp.Tools
                     return loader;
                 }
             }
-            var created = _analyzerLoaderCtor!.Invoke(null);
-            _analyzerLoaders.Add((created, wanted));
+            var created = rebuilt ? NonLockingLoader() : _analyzerLoaderCtor!.Invoke(null);
+            if (created == null)
+            {
+                return null;
+            }
+            _analyzerLoaders.Add((created, wanted, rebuilt));
             return created;
+        }
+
+        // A path-based loader gets the image the runtime first mapped from a path, so a compile that passes an analyzer
+        // rebuilt at a path this worker already loaded uses Roslyn's non-locking loader, as VBCSCompiler does. It reads
+        // analyzers from a stream, or from a shadow copy under the given directory on Windows. Path-based loaders stay
+        // the default since they share mapped images across loaders and keep the worker small.
+        // If Roslyn can't make one, such as on a shadow directory error, this and later compiles with a rebuilt analyzer
+        // run in a fresh csc instead of failing until the worker restarts.
+        private static object? NonLockingLoader()
+        {
+            if (_nonLockingLoader == null)
+            {
+                return null;
+            }
+            var ps = _nonLockingLoader.GetParameters();
+            var args = new object?[ps.Length];
+            // One shared directory, so Roslyn clears shadow copies that earlier workers left behind.
+            args[0] = Path.Combine(Path.GetTempPath(), "CscWorker", "AnalyzerAssemblyLoader");
+            Array.Fill(args, Type.Missing, 1, ps.Length - 1);
+            try
+            {
+                return _nonLockingLoader.Invoke(null, args);
+            }
+            catch (Exception)
+            {
+                _nonLockingLoader = null;
+                return null;
+            }
         }
 
         private static (string? Name, string[] References) ReadAssemblyNames(FileInfo info)
@@ -347,10 +392,8 @@ namespace RulesCsharp.Tools
             }
         }
 
-        // The runtime hands back the image it first loaded from a path, so an analyzer rebuilt at a path this worker
-        // already loaded can only run in a fresh csc, as the compiler server hands such a compile back to its client.
-        // The worker keeps the first stamp it saw per path, so each later compile that passes that analyzer runs here
-        // until the worker restarts.
+        // Only for a Roslyn without CreateNonLockingLoader: the runtime hands back the image it first loaded from a path,
+        // so a compile that passes an analyzer rebuilt at a path this worker already loaded runs in a fresh csc.
         private static (int exitCode, string output) CompileInChild(string[] compileArgs)
         {
             var rsp = Path.GetTempFileName();
