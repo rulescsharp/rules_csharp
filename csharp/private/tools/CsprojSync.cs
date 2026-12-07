@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Security;
 using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 
 namespace RulesCsharp.Tools
@@ -13,8 +16,11 @@ namespace RulesCsharp.Tools
         {
             string? workspace = null;
             bool checkMode = false;
-            bool roundTrip = false;
             bool bootstrapLock = false;
+            var descriptions = new List<string>();
+            var patterns = new List<string>();
+            string? outputBase = null;
+            string bazel = "bazel";
 
             foreach (var arg in args)
             {
@@ -22,10 +28,21 @@ namespace RulesCsharp.Tools
                     workspace = arg.Substring("--workspace=".Length);
                 else if (arg == "--check")
                     checkMode = true;
-                else if (arg == "--round-trip")
-                    roundTrip = true;
                 else if (arg == "--bootstrap-lock")
                     bootstrapLock = true;
+                else if (arg.StartsWith("--output_base="))
+                    outputBase = arg.Substring("--output_base=".Length);
+                else if (arg.StartsWith("--project="))
+                    descriptions.Add(arg.Substring("--project=".Length));
+                else if (arg.StartsWith("--bazel="))
+                    bazel = arg.Substring("--bazel=".Length);
+                else if (arg.StartsWith("-"))
+                {
+                    Console.Error.WriteLine($"Unknown flag {arg}.");
+                    return 2;
+                }
+                else
+                    patterns.Add(arg);
             }
 
             if (string.IsNullOrEmpty(workspace))
@@ -40,175 +57,293 @@ namespace RulesCsharp.Tools
             workspace = Path.GetFullPath(workspace);
             Console.WriteLine($"CsprojSync running in workspace: {workspace}");
 
-            if (bootstrapLock && BootstrapLock(workspace) != 0)
+            if (bootstrapLock)
             {
-                return 1;
+                return BootstrapLock(workspace);
             }
 
-            var csDirs = FindCsDirectories(workspace);
-            Console.WriteLine($"Found {csDirs.Count} directories containing C# files.");
+            if (descriptions.Count == 0)
+            {
+                var built = BuildDescriptions(workspace, bazel, patterns.Count > 0 ? patterns : new List<string> { "//..." });
+                if (built == null)
+                {
+                    return 1;
+                }
+                descriptions = built;
+            }
+            return WriteProjects(workspace, descriptions, checkMode, outputBase ?? FindOutputBase(workspace));
+        }
 
+        // Builds the patterns with the csharp_ide aspect and returns the description files it wrote, read from
+        // the build event protocol so that macros, globs, select and generated targets all count.
+        // https://bazel.build/remote/bep
+        private static List<string>? BuildDescriptions(string workspace, string bazel, List<string> patterns)
+        {
+            string events = Path.Combine(Path.GetTempPath(), $"csharp_ide_{Environment.ProcessId}.json");
+            var psi = new ProcessStartInfo(bazel) { UseShellExecute = false, WorkingDirectory = workspace };
+            psi.ArgumentList.Add("build");
+            psi.ArgumentList.Add("--aspects=@rules_csharp//csharp:ide.bzl%csharp_ide");
+            psi.ArgumentList.Add("--output_groups=csharp_ide");
+            psi.ArgumentList.Add("--build_event_json_file=" + events);
+            psi.ArgumentList.Add("--");
+            foreach (var pattern in patterns)
+                psi.ArgumentList.Add(pattern);
+            try
+            {
+                using (var process = Process.Start(psi)!)
+                {
+                    process.WaitForExit();
+                    if (process.ExitCode != 0)
+                    {
+                        Console.Error.WriteLine($"{bazel} build with the csharp_ide aspect exited {process.ExitCode}.");
+                        return null;
+                    }
+                }
+                // A build that uploads its events to a remote store reports bytestream uris, but the aspect
+                // writes the descriptions on this machine, under the execution root at their path prefix and name.
+                string? execRoot = null;
+                var found = new List<(string[]? prefix, string name, string? uri)>();
+                foreach (var line in File.ReadLines(events))
+                {
+                    using var bepEvent = JsonDocument.Parse(line);
+                    var root = bepEvent.RootElement;
+                    if (root.TryGetProperty("workspaceInfo", out var info) && info.TryGetProperty("localExecRoot", out var localExecRoot))
+                        execRoot = localExecRoot.GetString();
+                    if (!root.TryGetProperty("namedSetOfFiles", out var set) || !set.TryGetProperty("files", out var setFiles))
+                        continue;
+                    foreach (var file in setFiles.EnumerateArray())
+                    {
+                        string name = file.GetProperty("name").GetString()!;
+                        if (!name.EndsWith(".csharp_ide.json", StringComparison.Ordinal))
+                            continue;
+                        var prefix = file.TryGetProperty("pathPrefix", out var p) ? p.EnumerateArray().Select(e => e.GetString()!).ToArray() : null;
+                        found.Add((prefix, name, file.TryGetProperty("uri", out var uri) ? uri.GetString() : null));
+                    }
+                }
+                var files = new SortedSet<string>(StringComparer.Ordinal);
+                foreach (var (prefix, name, uri) in found)
+                {
+                    if (prefix != null && execRoot != null)
+                        files.Add(Path.Combine(prefix.Prepend(execRoot).Concat(name.Split('/')).ToArray()));
+                    else if (uri != null && uri.StartsWith("file:", StringComparison.Ordinal))
+                        files.Add(new Uri(uri).LocalPath);
+                    else
+                    {
+                        Console.Error.WriteLine($"The build events give no local path for {name}.");
+                        return null;
+                    }
+                }
+                return files.ToList();
+            }
+            finally
+            {
+                File.Delete(events);
+            }
+        }
+
+        // Writes <package>/<name>.bazel.csproj for each description that the csharp_ide aspect wrote.
+        // External repositories live under <output base>/external. The bazel-<workspace> link only shows those
+        // the last build used, so follow it to the output base when it is there.
+        private static string? FindOutputBase(string workspace)
+        {
+            var link = new DirectoryInfo(Path.Combine(workspace, "bazel-" + Path.GetFileName(workspace)));
+            var execRoot = link.Exists ? link.ResolveLinkTarget(true) : null;
+            return execRoot == null ? null : Path.GetDirectoryName(Path.GetDirectoryName(execRoot.FullName));
+        }
+
+        private static int WriteProjects(string workspace, List<string> descriptions, bool checkMode, string? outputBase)
+        {
             int errorCount = 0;
-
-            foreach (var dir in csDirs)
+            var projects = new List<string>();
+            // A target without target_framework builds for the framework of each target that depends on it, so
+            // the build can describe it once per framework. Its project takes the lowest of them, which the
+            // project of every dependent can reference, and whose ref assembly is the one their references name.
+            var described = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+            foreach (var description in descriptions)
             {
-                string dirName = Path.GetFileName(dir);
-                if (string.IsNullOrEmpty(dirName)) dirName = "root";
-
-                var csFiles = Directory.GetFiles(dir, "*.cs")
-                    .Select(Path.GetFileName)
-                    .Where(f => !string.IsNullOrEmpty(f) && !f.StartsWith(".#"))
-                    .OrderBy(f => f)
-                    .ToList();
-
-                if (csFiles.Count == 0) continue;
-
-                string buildFile = Path.Combine(dir, "BUILD.bazel");
-                if (!File.Exists(buildFile))
+                if (!File.Exists(description))
                 {
-                    buildFile = Path.Combine(dir, "BUILD");
+                    Console.Error.WriteLine($"Missing csharp_ide description {description}. Another bazel command may have changed the outputs, so run sync again.");
+                    return 1;
                 }
-
-                var targets = new List<string>();
-                if (File.Exists(buildFile))
+                using var json = JsonDocument.Parse(File.ReadAllText(description));
+                var candidate = json.RootElement.Clone();
+                string label = candidate.GetProperty("label").GetString()!;
+                if (!label.StartsWith("//"))
                 {
-                    string buildContent = File.ReadAllText(buildFile);
-                    var matches = Regex.Matches(buildContent, @"(?:csharp_library|csharp_binary|csharp_test)\s*\(\s*name\s*=\s*""([^""]+)""");
-                    foreach (Match m in matches)
-                    {
-                        targets.Add(m.Groups[1].Value);
-                    }
+                    // External targets have no directory in the workspace to hold a project.
+                    continue;
                 }
-
-                if (targets.Count == 0)
+                if (!described.TryGetValue(label, out var other) || Before(candidate, other))
+                    described[label] = candidate;
+            }
+            foreach (var project in described.Values)
+            {
+                string package = project.GetProperty("package").GetString()!;
+                string name = project.GetProperty("name").GetString()!;
+                string csprojFile = Path.Combine(workspace, package, name + ".bazel.csproj");
+                string content = GenerateProject(workspace, project);
+                projects.Add(Path.Combine(package, name + ".bazel.csproj").Replace('\\', '/'));
+                if (checkMode)
                 {
-                    targets.Add(dirName);
+                    if (!File.Exists(csprojFile) || Normalize(File.ReadAllText(csprojFile)) != Normalize(content))
+                    {
+                        Console.Error.WriteLine($"Out-of-sync csproj: {csprojFile}");
+                        errorCount++;
+                    }
+                    continue;
                 }
-
-                foreach (var target in targets)
+                Directory.CreateDirectory(Path.GetDirectoryName(csprojFile)!);
+                File.WriteAllText(csprojFile, content, new UTF8Encoding(false));
+                if (outputBase != null)
                 {
-                    string csprojFile = Path.Combine(dir, $"{target}.bazel.csproj");
-                    string csprojContent = GenerateCsproj(workspace, dir, target, csFiles);
-
-                    if (checkMode || roundTrip)
-                    {
-                        if (!File.Exists(csprojFile))
-                        {
-                            Console.Error.WriteLine($"Missing synthetic csproj: {csprojFile}");
-                            errorCount++;
-                        }
-                        else
-                        {
-                            string existing = File.ReadAllText(csprojFile);
-                            if (Normalize(existing) != Normalize(csprojContent))
-                            {
-                                Console.Error.WriteLine($"Out-of-sync csproj: {csprojFile}");
-                                errorCount++;
-                            }
-                        }
-                    }
-
-                    if (!checkMode)
-                    {
-                        File.WriteAllText(csprojFile, csprojContent, Encoding.UTF8);
-                        Console.WriteLine($"Synchronized: {csprojFile}");
-                    }
+                    // The output base is a path on this machine, so it goes next to the restore output and the
+                    // project itself stays the same on every machine.
+                    string props = Path.Combine(workspace, package, "obj", name, "bazel.props");
+                    Directory.CreateDirectory(Path.GetDirectoryName(props)!);
+                    string external = SecurityElement.Escape(Path.Combine(outputBase, "external").Replace('\\', '/') + "/");
+                    File.WriteAllText(props, $"<Project>\n  <PropertyGroup>\n    <BazelExternal Condition=\"'$(BazelExternal)' == ''\">{external}</BazelExternal>\n  </PropertyGroup>\n</Project>\n", new UTF8Encoding(false));
+                }
+                Console.WriteLine($"Synchronized: {csprojFile}");
+            }
+            // One solution at the workspace root lists the projects of this sync. The .slnx format is what
+            // dotnet new sln writes since SDK 10, and it is plain XML, so the same file is written on every machine.
+            // https://learn.microsoft.com/dotnet/core/whats-new/dotnet-10/sdk#dotnet-new-sln-now-defaults-to-slnx
+            string solutionFile = Path.Combine(workspace, SolutionName);
+            string solution = GenerateSolution(projects);
+            if (checkMode)
+            {
+                if (!File.Exists(solutionFile) || Normalize(File.ReadAllText(solutionFile)) != Normalize(solution))
+                {
+                    Console.Error.WriteLine($"Out-of-sync solution: {solutionFile}");
+                    errorCount++;
                 }
             }
-
-            if (checkMode && errorCount > 0)
+            else
+            {
+                File.WriteAllText(solutionFile, solution, new UTF8Encoding(false));
+                Console.WriteLine($"Synchronized: {solutionFile}");
+            }
+            if (errorCount > 0)
             {
                 Console.Error.WriteLine($"Check failed: {errorCount} files out of sync.");
                 return 1;
             }
-
-            Console.WriteLine("CsprojSync completed successfully.");
             return 0;
         }
 
-        private static List<string> FindCsDirectories(string root)
+        // The lower framework first, then the ref assembly path, so the order of the build events never matters.
+        private static bool Before(JsonElement a, JsonElement b)
         {
-            var results = new List<string>();
-            var ignoredDirs = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-            {
-                ".git", "bazel-bin", "bazel-out", "bazel-testlogs", "bin", "obj", ".idea", ".vscode"
-            };
-
-            void Walk(string current)
-            {
-                string name = Path.GetFileName(current);
-                if (name.StartsWith("bazel-") || ignoredDirs.Contains(name))
-                {
-                    return;
-                }
-
-                bool hasCs = false;
-                try
-                {
-                    hasCs = Directory.EnumerateFiles(current, "*.cs").Any();
-                }
-                catch { }
-
-                if (hasCs)
-                {
-                    results.Add(current);
-                }
-
-                try
-                {
-                    foreach (var sub in Directory.EnumerateDirectories(current))
-                    {
-                        Walk(sub);
-                    }
-                }
-                catch { }
-            }
-
-            Walk(root);
-            return results;
+            int byFramework = FrameworkVersion(a).CompareTo(FrameworkVersion(b));
+            if (byFramework != 0)
+                return byFramework < 0;
+            return string.CompareOrdinal(a.GetProperty("ref_assembly").GetString(), b.GetProperty("ref_assembly").GetString()) < 0;
         }
 
-        private static string GenerateCsproj(string workspace, string dir, string targetName, List<string?> csFiles)
+        // netX.Y as a version, and 0.0 for monikers such as netstandard2.0 that every netX.Y project can reference.
+        private static Version FrameworkVersion(JsonElement project)
         {
-            string relDir = Path.GetRelativePath(workspace, dir).Replace("\\", "/");
-            int depth = relDir.Split(new[] { '/' }, StringSplitOptions.RemoveEmptyEntries).Length;
-            string upPrefix = string.Join("/", Enumerable.Repeat("..", depth));
-            string bazelBinRel = string.IsNullOrEmpty(upPrefix) ? "bazel-bin" : $"{upPrefix}/bazel-bin";
+            string framework = project.GetProperty("target_framework").GetString()!;
+            return framework.StartsWith("net") && Version.TryParse(framework.Substring(3), out var version) ? version : new Version(0, 0);
+        }
+
+        internal const string SolutionName = "bazel.slnx";
+
+        internal static string GenerateSolution(IEnumerable<string> projects)
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine("<Solution>");
+            foreach (var project in projects.Distinct().OrderBy(p => p, StringComparer.Ordinal))
+                sb.AppendLine($"  <Project Path=\"{SecurityElement.Escape(project)}\" />");
+            sb.AppendLine("</Solution>");
+            return sb.ToString();
+        }
+
+        internal static string GenerateProject(string workspace, JsonElement project)
+        {
+            string package = project.GetProperty("package").GetString()!;
+            string name = project.GetProperty("name").GetString()!;
+            string sdk = project.GetProperty("sdk").GetString()!;
+            string projectDir = Path.Combine(workspace, package);
+            string up = string.Concat(Enumerable.Repeat("../", package.Split('/', StringSplitOptions.RemoveEmptyEntries).Length));
+            List<string> Strings(string field) => project.GetProperty(field).EnumerateArray().Select(e => e.GetString()!).ToList();
+            string X(string value) => SecurityElement.Escape(value);
+
+            // Sources are in the workspace. Generated files are under the execution root, which Bazel links
+            // into the workspace as bazel-<workspace directory name>, and external files under the output base.
+            string Source(string path) => Path.GetRelativePath(projectDir, Path.Combine(workspace, path)).Replace('\\', '/');
+            string ExecRoot(string path) => path.StartsWith("external/") ? "$(BazelExternal)" + path.Substring("external/".Length) : "$(BazelExecRoot)" + path;
 
             var sb = new StringBuilder();
-            // The SDK is imported by hand so obj/<target>/ can be set before Sdk.props reads it. Restore then
-            // keeps its assets per project, and NuGetLockFilePath keeps it from adopting the packages.lock.json
-            // that sits next to the BUILD file for the nuget extension.
-            // https://learn.microsoft.com/en-us/nuget/consume-packages/package-references-in-project-files#locking-dependencies
             sb.AppendLine("<Project>");
+            sb.AppendLine("  <!-- Generated by @rules_csharp//csharp:sync from " + X(project.GetProperty("label").GetString()!) + ". Do not edit. -->");
             sb.AppendLine("  <PropertyGroup>");
-            sb.AppendLine($"    <BaseIntermediateOutputPath>obj/{targetName}/</BaseIntermediateOutputPath>");
-            sb.AppendLine($"    <NuGetLockFilePath>obj/{targetName}/packages.lock.json</NuGetLockFilePath>");
+            // Each project in a directory restores into its own obj folder, builds into its own bin folder
+            // and never touches the workspace lock file. The obj folder must be set before Sdk.props.
+            sb.AppendLine($"    <BaseOutputPath>bin/{X(name)}/</BaseOutputPath>");
+            sb.AppendLine($"    <BaseIntermediateOutputPath>obj/{X(name)}/</BaseIntermediateOutputPath>");
+            sb.AppendLine($"    <NuGetLockFilePath>obj/{X(name)}/packages.lock.json</NuGetLockFilePath>");
             sb.AppendLine("  </PropertyGroup>");
-            sb.AppendLine();
-            sb.AppendLine("  <Import Project=\"Sdk.props\" Sdk=\"Microsoft.NET.Sdk\" />");
-            sb.AppendLine();
+            sb.AppendLine($"  <Import Project=\"Sdk.props\" Sdk=\"{X(sdk)}\" />");
+            // sync writes the output base of this machine to obj/<name>/bazel.props.
+            sb.AppendLine($"  <Import Project=\"obj/{X(name)}/bazel.props\" Condition=\"Exists('obj/{X(name)}/bazel.props')\" />");
             sb.AppendLine("  <PropertyGroup>");
-            sb.AppendLine("    <TargetFramework>net8.0</TargetFramework>");
+            sb.AppendLine($"    <BazelExecRoot Condition=\"'$(BazelExecRoot)' == ''\">$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory){up}bazel-{X(Path.GetFileName(workspace))}'))</BazelExecRoot>");
+            sb.AppendLine($"    <BazelExternal Condition=\"'$(BazelExternal)' == ''\">$(BazelExecRoot)external/</BazelExternal>");
+            sb.AppendLine($"    <TargetFramework>{X(project.GetProperty("target_framework").GetString()!)}</TargetFramework>");
+            sb.AppendLine($"    <OutputType>{X(project.GetProperty("output_type").GetString()!)}</OutputType>");
+            sb.AppendLine($"    <AssemblyName>{X(project.GetProperty("output_assembly").GetString()!)}</AssemblyName>");
+            // Projects that depend on this one reference the reference assembly Bazel builds for it. Reporting
+            // that file as TargetRefPath lets the IDE match those references to this project, so navigation
+            // lands in these sources. dotnet build leaves it alone because no reference assembly is produced here.
+            sb.AppendLine("    <ProduceReferenceAssembly>false</ProduceReferenceAssembly>");
+            sb.AppendLine($"    <TargetRefPath>{X(ExecRoot(project.GetProperty("ref_assembly").GetString()!))}</TargetRefPath>");
             sb.AppendLine("    <EnableDefaultItems>false</EnableDefaultItems>");
-            sb.AppendLine("    <Nullable>enable</Nullable>");
-            sb.AppendLine("    <LangVersion>latest</LangVersion>");
+            sb.AppendLine($"    <ImplicitUsings>{(project.GetProperty("implicit_usings").GetBoolean() ? "enable" : "disable")}</ImplicitUsings>");
+            string langversion = project.GetProperty("langversion").GetString()!;
+            if (langversion.Length > 0)
+                sb.AppendLine($"    <LangVersion>{X(langversion)}</LangVersion>");
+            if (project.GetProperty("allow_unsafe_blocks").GetBoolean())
+                sb.AppendLine("    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>");
+            sb.AppendLine($"    <Nullable>{X(project.GetProperty("nullable").GetString()!)}</Nullable>");
+            // -1 is the target framework default, which the SDK picks too.
+            int warningLevel = project.GetProperty("warning_level").GetInt32();
+            if (warningLevel >= 0)
+                sb.AppendLine($"    <WarningLevel>{warningLevel}</WarningLevel>");
+            if (project.GetProperty("warn_as_error").GetBoolean())
+                sb.AppendLine("    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>");
+            var nowarn = Strings("nowarn");
+            if (nowarn.Count > 0)
+                sb.AppendLine($"    <NoWarn>$(NoWarn);{X(string.Join(";", nowarn))}</NoWarn>");
+            var defines = Strings("defines");
+            if (defines.Count > 0)
+                sb.AppendLine($"    <DefineConstants>$(DefineConstants);{X(string.Join(";", defines))}</DefineConstants>");
             sb.AppendLine("  </PropertyGroup>");
-            sb.AppendLine();
-            sb.AppendLine("  <ItemGroup>");
-            foreach (var f in csFiles)
+
+            var items = new List<string>();
+            items.AddRange(Strings("sources").Select(p => $"<Compile Include=\"{X(Source(p))}\" />"));
+            items.AddRange(Strings("generated_sources").Select(p => $"<Compile Include=\"{X(ExecRoot(p))}\" />"));
+            items.AddRange(Strings("usings").Select(u => $"<Using Include=\"{X(u)}\" />"));
+            // The Web SDK already references ASP.NET Core.
+            items.AddRange(Strings("framework_references")
+                .Where(f => !(f == "Microsoft.AspNetCore.App" && sdk == "Microsoft.NET.Sdk.Web"))
+                .Select(f => $"<FrameworkReference Include=\"{X(f)}\" />"));
+            foreach (var path in Strings("references"))
             {
-                sb.AppendLine($"    <Compile Include=\"{f}\" />");
+                string file = Path.GetFileName(path);
+                string assembly = file.EndsWith(".ref.dll") ? file[..^".ref.dll".Length] : Path.GetFileNameWithoutExtension(file);
+                items.Add($"<Reference Include=\"{X(assembly)}\" HintPath=\"{X(ExecRoot(path))}\" />");
             }
-            sb.AppendLine("  </ItemGroup>");
-            sb.AppendLine();
-            sb.AppendLine("  <ItemGroup>");
-            sb.AppendLine($"    <Reference Include=\"{targetName}\">");
-            sb.AppendLine($"      <HintPath>{bazelBinRel}/{relDir}/{targetName}.ref.dll</HintPath>");
-            sb.AppendLine("    </Reference>");
-            sb.AppendLine("  </ItemGroup>");
-            sb.AppendLine();
-            sb.AppendLine("  <Import Project=\"Sdk.targets\" Sdk=\"Microsoft.NET.Sdk\" />");
+            items.AddRange(Strings("analyzers").Select(p => $"<Analyzer Include=\"{X(ExecRoot(p))}\" />"));
+            if (items.Count > 0)
+            {
+                sb.AppendLine("  <ItemGroup>");
+                foreach (var item in items)
+                    sb.AppendLine("    " + item);
+                sb.AppendLine("  </ItemGroup>");
+            }
+            sb.AppendLine($"  <Import Project=\"Sdk.targets\" Sdk=\"{X(sdk)}\" />");
             sb.AppendLine("</Project>");
             return sb.ToString();
         }
@@ -225,7 +360,7 @@ namespace RulesCsharp.Tools
                     packages[m.Groups[1].Value] = m.Groups[2].Value;
             }
             var csprojFiles = Directory.GetFiles(workspace, "*.csproj", SearchOption.AllDirectories)
-                .Where(p => !p.EndsWith(".bazel.csproj") && !Path.GetRelativePath(workspace, p).Split('/', '\\').Any(d => d.StartsWith(".")) && !p.Contains("bazel-") && !p.Contains("/bin/") && !p.Contains("/obj/") && !p.Contains("\\bin\\") && !p.Contains("\\obj\\"));
+                .Where(p => !p.EndsWith(".bazel.csproj") && !Path.GetRelativePath(workspace, p).Split('/', '\\').Any(d => d.StartsWith(".") || d.StartsWith("bazel-") || d is "bin" or "obj"));
 
             foreach (var file in csprojFiles)
             {

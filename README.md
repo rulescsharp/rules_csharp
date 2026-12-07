@@ -378,6 +378,44 @@ generated_library = rule(
 [examples/custom_rule](examples/custom_rule) has a full one. See
 [csharp_common.compile](docs/defs.md#csharp_commoncompile) for the parameters.
 
+## IDE projects
+
+The `csharp_ide` aspect writes `<name>.csharp_ide.json` for each C# target it reaches, with the
+sources, target framework, defines, nullable context, warning settings, references and analyzers
+that Bazel compiles it with. `@rules_csharp//csharp:sync` builds the given patterns (default
+`//...`) with that aspect and writes `<name>.bazel.csproj` next to each BUILD file, so C# Dev Kit,
+Rider and Visual Studio see the same build as Bazel:
+
+```sh
+bazel run @rules_csharp//csharp:sync -- //src/...
+```
+
+C# dependencies in the main repository are referenced through the reference assemblies Bazel builds
+for them, and each generated project reports its own reference assembly as `TargetRefPath`, so the IDE
+compiles against what Bazel compiles against and still matches each reference to its project, which
+keeps go to definition in the dependency's sources. Those reference assemblies are under `bazel-out`,
+which sync builds, so run sync before opening the IDE. An IDE build of a project doesn't rebuild the
+libraries it references, so they are only as fresh as the last sync. A target without
+`target_framework` builds for the framework of each target that depends on it, and its project
+targets the lowest of them, so every project that references it can.
+
+NuGet and other external assemblies are referenced from the Bazel output base, whose path on this machine sync writes to
+`obj/<name>/bazel.props`, so the generated projects are the same on every machine and can be
+committed. Restore writes to `obj/<name>/` and never touches the workspace `packages.lock.json`,
+and an IDE build writes to `bin/<name>/`, so projects in one directory keep their outputs apart.
+sync also writes `bazel.slnx` at the workspace root, listing the projects of that run in sorted order
+with paths relative to the root. `.slnx` is the XML solution format that `dotnet new sln` writes since
+.NET SDK 10. To open the solution:
+
+- VS Code with C# Dev Kit: open the workspace folder and choose `bazel.slnx` when Dev Kit asks which
+  solution to use, or run "C#: Select Project" later.
+- Rider: File > Open, then pick `bazel.slnx`.
+- Visual Studio: File > Open > Project/Solution, then pick `bazel.slnx`. Use 17.14 or newer, which reads `.slnx`.
+
+`dotnet build bazel.slnx` builds all of them from the command line. Syncing a subset of patterns lists
+only that subset, so sync `//...` to keep one solution for the whole workspace.
+Add `--check` to fail when a project or the solution is out of date.
+
 ## Protobuf and gRPC
 
 `csharp_proto_library` and `csharp_grpc_library` live in the separate `rules_csharp_proto` module,

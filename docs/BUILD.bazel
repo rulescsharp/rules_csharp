@@ -27,6 +27,13 @@ stardoc(
     deps = ["//csharp:extensions_bzl"],
 )
 
+stardoc(
+    name = "ide_doc",
+    out = "ide_doc.md",
+    input = "//csharp:ide.bzl",
+    deps = ["//csharp:ide_bzl"],
+)
+
 # The proto stubs stay out of the reference. The module docstring already points to
 # rules_csharp_proto, and Bazel 7 renders their **kwargs differently from Bazel 8 and 9.
 stardoc(

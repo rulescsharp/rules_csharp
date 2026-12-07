@@ -1,4 +1,5 @@
 load("//csharp:defs.bzl", "csharp_binary", "csharp_library", "csharp_test")
+load(":ide_descriptions.bzl", "ide_descriptions", "ide_descriptions_by_configuration")
 load(":linux_cross_transition.bzl", "linux_binary_collector")
 
 package(default_visibility = ["//visibility:public"])
@@ -6,6 +7,9 @@ package(default_visibility = ["//visibility:public"])
 csharp_library(
     name = "lib",
     srcs = ["Lib.cs"],
+    nowarn = ["CS0618"],
+    warn_as_error = True,
+    warning_level = 4,
 )
 
 csharp_binary(
@@ -109,9 +113,8 @@ csharp_test(
     deps = ["//tests/support:runfiles"],
 )
 
-# The sync tool writes a .csproj from a BUILD file, a second sync changes
-# nothing, and --check fails once a new source is added. A real dotnet restore
-# of the generated project leaves the lock file beside it alone.
+# sync --bootstrap-lock restores one project with every PackageReference of the
+# existing projects into packages.lock.json and writes Directory.Packages.props.
 csharp_test(
     name = "sync_roundtrip_test",
     srcs = ["SyncRoundtripTest.cs"],
@@ -132,6 +135,68 @@ csharp_test(
     name = "dotnet_cli_test",
     srcs = ["DotnetCliTest.cs"],
     data = ["//csharp:dotnet"],
+    deps = ["//tests/support:runfiles"],
+)
+
+ide_descriptions(
+    name = "app_ide_descriptions",
+    deps = [":app"],
+)
+
+csharp_binary(
+    name = "fake_bazel",
+    srcs = ["FakeBazel.cs"],
+)
+
+# sync builds the patterns with the csharp_ide aspect, and the projects it writes
+# from the descriptions of :app and :lib carry the lib reference, NuGet
+# references, source generator and warning settings of the Bazel build. A real
+# dotnet restore of them leaves the lock file beside them alone, and a real
+# dotnet build of them, as an IDE runs it, has no errors or warnings.
+csharp_test(
+    name = "ide_project_test",
+    srcs = ["IdeProjectTest.cs"],
+    data = [
+        ":app_ide_descriptions",
+        ":fake_bazel",
+        "//csharp:sync",
+    ] + select({
+        "//csharp/constraints:linux_x64": ["@dotnet_sdk_10_0_115_linux_x86_64//:sdk_files"],
+        "//csharp/constraints:linux_arm64": ["@dotnet_sdk_10_0_115_linux_arm64//:sdk_files"],
+        "//csharp/constraints:osx_x64": ["@dotnet_sdk_10_0_115_darwin_x86_64//:sdk_files"],
+        "//csharp/constraints:osx_arm64": ["@dotnet_sdk_10_0_115_darwin_arm64//:sdk_files"],
+        "//csharp/constraints:win_x64": ["@dotnet_sdk_10_0_115_windows_x86_64//:sdk_files"],
+    }),
+    deps = ["//tests/support:runfiles"],
+)
+
+# :lib sets no target_framework, so the build describes it for net10.0 under
+# :net10_app and for the default net11.0 on its own. sync writes one project
+# for it, at net10.0, whose TargetRefPath is the ref assembly that the project
+# of :net10_app references.
+csharp_binary(
+    name = "net10_app",
+    srcs = ["Net10App.cs"],
+    target_framework = "net10.0",
+    deps = [":lib"],
+)
+
+ide_descriptions_by_configuration(
+    name = "net10_app_ide_descriptions",
+    deps = [
+        ":lib",
+        ":net10_app",
+    ],
+)
+
+csharp_test(
+    name = "ide_framework_test",
+    srcs = ["IdeFrameworkTest.cs"],
+    data = [
+        ":fake_bazel",
+        ":net10_app_ide_descriptions",
+        "//csharp:sync",
+    ],
     deps = ["//tests/support:runfiles"],
 )
 
