@@ -45,6 +45,23 @@ jobs:
               -e "s|\"\\*\\*leave this alone\\*\\*\"|\"${INTEGRITY}\"|g" \
               .bcr/source.template.json > source.json
 
+          # 5. Put the install lines above the generated notes
+          cat > release_notes.md <<EOF
+          Add this to \`MODULE.bazel\`:
+
+          \`\`\`starlark
+          bazel_dep(name = "rules_csharp", version = "${VERSION}")
+
+          csharp = use_extension("@rules_csharp//csharp:extensions.bzl", "csharp")
+          use_repo(csharp, "dotnet_toolchains")
+
+          register_toolchains("@dotnet_toolchains//:all")
+          \`\`\`
+
+          For protobuf and gRPC, also add \`bazel_dep(name = "rules_csharp_proto", version = "${VERSION}")\` and see
+          [proto/README.md](https://github.com/${GITHUB_REPOSITORY}/blob/${TAG}/proto/README.md).
+          EOF
+
           echo "archive=${ARCHIVE}" >> $GITHUB_OUTPUT
           echo "tag=${TAG}" >> $GITHUB_OUTPUT
           echo "version=${VERSION}" >> $GITHUB_OUTPUT
@@ -73,6 +90,7 @@ jobs:
             MODULE.bazel \
             source.json \
             --title "${GITHUB_REF_NAME}" \
+            --notes-file release_notes.md \
             --generate-notes
 
   publish_to_bcr:
