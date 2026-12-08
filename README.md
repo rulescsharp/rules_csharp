@@ -442,10 +442,14 @@ targets the lowest of them, so every project that references it can.
 Razor components and pages in `srcs` become `Content` items of the project, which the Web SDK compiles
 with its Razor source generator in the root namespace of the Bazel build, the output assembly name.
 
-NuGet and other external assemblies are referenced from the Bazel output base, whose path on this machine sync writes to
-`obj/<name>/bazel.props`, so the generated projects are the same on every machine and can be
-committed. Restore writes to `obj/<name>/` and never touches the workspace `packages.lock.json`,
-and an IDE build writes to `bin/<name>/`, so projects in one directory keep their outputs apart.
+NuGet and other external assemblies are referenced from the Bazel output base. sync writes its path on
+this machine, along with the paths under `bazel-out` that name the CPU and compilation mode, to
+`obj/<name>/bazel.props`, so the generated projects hold only what the BUILD file says, are the same
+in every checkout and on every machine, and can be committed. Restore and IDE builds write under
+`<output base>/csharp_ide/<package>/<name>/`, not the source tree, so `glob(["**/*.cs"])` never picks
+up their generated files, projects in one directory keep their outputs apart, restore never touches
+the workspace `packages.lock.json`, and `bazel clean --expunge` removes that output too. Without a
+`bazel.props` a project falls back to `bin/<name>/` and `obj/<name>/`, so run sync after cloning.
 sync also writes `bazel.slnx` at the workspace root, listing the projects of that run in sorted order
 with paths relative to the root. `.slnx` is the XML solution format that `dotnet new sln` writes since
 .NET SDK 10. To open the solution:

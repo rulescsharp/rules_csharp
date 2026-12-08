@@ -56,16 +56,18 @@ foreach (var order in new[] { descriptions.OrderBy(d => d, StringComparer.Ordina
 
     var app = File.ReadAllText(Path.Combine(package, "net10_app.bazel.csproj"));
     var lib = File.ReadAllText(Path.Combine(package, "lib.bazel.csproj"));
+    var appBuilt = File.ReadAllText(Path.Combine(package, "obj", "net10_app", "bazel.props"));
+    var libBuilt = File.ReadAllText(Path.Combine(package, "obj", "lib", "bazel.props"));
     Console.WriteLine(lib);
     Expect(app.Contains("<TargetFramework>net10.0</TargetFramework>", StringComparison.Ordinal), $"net10_app.bazel.csproj does not target net10.0:\n{app}");
     // The IDE maps a reference back to a project when its path is the TargetRefPath of that project.
-    var hint = Regex.Match(app, "<Reference Include=\"lib\" HintPath=\"([^\"]+)\" />");
+    var hint = Regex.Match(appBuilt, "<Reference Include=\"lib\" HintPath=\"([^\"]+)\" />");
     Expect(hint.Success, $"net10_app.bazel.csproj does not reference lib:\n{app}");
-    var targetRefPath = Regex.Match(lib, "<TargetRefPath>([^<]+)</TargetRefPath>");
+    var targetRefPath = Regex.Match(libBuilt, "<TargetRefPath>([^<]+)</TargetRefPath>");
     Expect(targetRefPath.Success && targetRefPath.Groups[1].Value == hint.Groups[1].Value, $"lib.bazel.csproj has a TargetRefPath other than {hint.Groups[1].Value}:\n{lib}");
     // A net10.0 project can't reference a net11.0 one.
     Expect(lib.Contains("<TargetFramework>net10.0</TargetFramework>", StringComparison.Ordinal), $"lib.bazel.csproj does not target net10.0:\n{lib}");
-    results.Add(lib);
+    results.Add(lib + libBuilt);
 }
 
 Expect(results.Count == 2 && results[0] == results[1], "The two orders of the descriptions gave different lib projects.");

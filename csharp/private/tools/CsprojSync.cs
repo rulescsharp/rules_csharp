@@ -62,23 +62,28 @@ namespace RulesCsharp.Tools
                 return BootstrapLock(workspace);
             }
 
+            string? execRoot = null;
             if (descriptions.Count == 0)
             {
-                var built = BuildDescriptions(workspace, bazel, patterns.Count > 0 ? patterns : new List<string> { "//..." });
+                var built = BuildDescriptions(workspace, bazel, patterns.Count > 0 ? patterns : new List<string> { "//..." }, out execRoot);
                 if (built == null)
                 {
                     return 1;
                 }
                 descriptions = built;
             }
+            // The build events name the execution root, <output base>/execroot/<workspace name>.
+            if (outputBase == null && execRoot != null)
+                outputBase = Path.GetDirectoryName(Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(execRoot)));
             return WriteProjects(workspace, descriptions, checkMode, outputBase ?? FindOutputBase(workspace));
         }
 
         // Builds the patterns with the csharp_ide aspect and returns the description files it wrote, read from
         // the build event protocol so that macros, globs, select and generated targets all count.
         // https://bazel.build/remote/bep
-        private static List<string>? BuildDescriptions(string workspace, string bazel, List<string> patterns)
+        private static List<string>? BuildDescriptions(string workspace, string bazel, List<string> patterns, out string? execRoot)
         {
+            execRoot = null;
             string events = Path.Combine(Path.GetTempPath(), $"csharp_ide_{Environment.ProcessId}.json");
             var psi = new ProcessStartInfo(bazel) { UseShellExecute = false, WorkingDirectory = workspace };
             psi.ArgumentList.Add("build");
@@ -101,7 +106,6 @@ namespace RulesCsharp.Tools
                 }
                 // A build that uploads its events to a remote store reports bytestream uris, but the aspect
                 // writes the descriptions on this machine, under the execution root at their path prefix and name.
-                string? execRoot = null;
                 var found = new List<(string[]? prefix, string name, string? uri)>();
                 foreach (var line in File.ReadLines(events))
                 {
@@ -182,7 +186,7 @@ namespace RulesCsharp.Tools
                 string package = project.GetProperty("package").GetString()!;
                 string name = project.GetProperty("name").GetString()!;
                 string csprojFile = Path.Combine(workspace, package, name + ".bazel.csproj");
-                string content = GenerateProject(workspace, project);
+                string content = GenerateProject(workspace, project, out string built);
                 projects.Add(Path.Combine(package, name + ".bazel.csproj").Replace('\\', '/'));
                 if (checkMode)
                 {
@@ -202,7 +206,9 @@ namespace RulesCsharp.Tools
                     string props = Path.Combine(workspace, package, "obj", name, "bazel.props");
                     Directory.CreateDirectory(Path.GetDirectoryName(props)!);
                     string external = SecurityElement.Escape(Path.Combine(outputBase, "external").Replace('\\', '/') + "/");
-                    File.WriteAllText(props, $"<Project>\n  <PropertyGroup>\n    <BazelExternal Condition=\"'$(BazelExternal)' == ''\">{external}</BazelExternal>\n  </PropertyGroup>\n</Project>\n", new UTF8Encoding(false));
+                    string ide = SecurityElement.Escape(Path.Combine(outputBase, "csharp_ide", package, name).Replace('\\', '/') + "/");
+                    string execRoot = SecurityElement.Escape(Path.Combine(outputBase, "execroot", "_main").Replace('\\', '/') + "/");
+                    File.WriteAllText(props, $"<Project>\n  <PropertyGroup>\n    <BazelExecRoot Condition=\"'$(BazelExecRoot)' == ''\">{execRoot}</BazelExecRoot>\n    <BazelExternal Condition=\"'$(BazelExternal)' == ''\">{external}</BazelExternal>\n    <BaseOutputPath>{ide}bin/</BaseOutputPath>\n    <BaseIntermediateOutputPath>{ide}obj/</BaseIntermediateOutputPath>\n  </PropertyGroup>\n{built}</Project>\n", new UTF8Encoding(false));
                 }
                 Console.WriteLine($"Synchronized: {csprojFile}");
             }
@@ -260,7 +266,7 @@ namespace RulesCsharp.Tools
             return sb.ToString();
         }
 
-        internal static string GenerateProject(string workspace, JsonElement project)
+        internal static string GenerateProject(string workspace, JsonElement project, out string built)
         {
             string package = project.GetProperty("package").GetString()!;
             string name = project.GetProperty("name").GetString()!;
@@ -270,26 +276,27 @@ namespace RulesCsharp.Tools
             List<string> Strings(string field) => project.GetProperty(field).EnumerateArray().Select(e => e.GetString()!).ToList();
             string X(string value) => SecurityElement.Escape(value);
 
-            // Sources are in the workspace. Generated files are under the execution root, which Bazel links
-            // into the workspace as bazel-<workspace directory name>, and external files under the output base.
+            // Sources are in the workspace. Generated files are under the execution root and external files under
+            // the output base, which obj/<name>/bazel.props names on this machine.
             string Source(string path) => Path.GetRelativePath(projectDir, Path.Combine(workspace, path)).Replace('\\', '/');
             string ExecRoot(string path) => path.StartsWith("external/") ? "$(BazelExternal)" + path.Substring("external/".Length) : "$(BazelExecRoot)" + path;
 
             var sb = new StringBuilder();
             sb.AppendLine("<Project>");
             sb.AppendLine("  <!-- Generated by @rules_csharp//csharp:sync from " + X(project.GetProperty("label").GetString()!) + ". Do not edit. -->");
+            // sync writes the output base of this machine to obj/<name>/bazel.props. It also moves the IDE build
+            // and restore output there, out of the source tree, where glob(["**/*.cs"]) would pick up its .cs files.
+            sb.AppendLine($"  <Import Project=\"obj/{X(name)}/bazel.props\" Condition=\"Exists('obj/{X(name)}/bazel.props')\" />");
             sb.AppendLine("  <PropertyGroup>");
             // Each project in a directory restores into its own obj folder, builds into its own bin folder
             // and never touches the workspace lock file. The obj folder must be set before Sdk.props.
-            sb.AppendLine($"    <BaseOutputPath>bin/{X(name)}/</BaseOutputPath>");
-            sb.AppendLine($"    <BaseIntermediateOutputPath>obj/{X(name)}/</BaseIntermediateOutputPath>");
-            sb.AppendLine($"    <NuGetLockFilePath>obj/{X(name)}/packages.lock.json</NuGetLockFilePath>");
+            sb.AppendLine($"    <BaseOutputPath Condition=\"'$(BaseOutputPath)' == ''\">bin/{X(name)}/</BaseOutputPath>");
+            sb.AppendLine($"    <BaseIntermediateOutputPath Condition=\"'$(BaseIntermediateOutputPath)' == ''\">obj/{X(name)}/</BaseIntermediateOutputPath>");
+            sb.AppendLine($"    <NuGetLockFilePath>$(BaseIntermediateOutputPath)packages.lock.json</NuGetLockFilePath>");
             sb.AppendLine("  </PropertyGroup>");
             sb.AppendLine($"  <Import Project=\"Sdk.props\" Sdk=\"{X(sdk)}\" />");
-            // sync writes the output base of this machine to obj/<name>/bazel.props.
-            sb.AppendLine($"  <Import Project=\"obj/{X(name)}/bazel.props\" Condition=\"Exists('obj/{X(name)}/bazel.props')\" />");
             sb.AppendLine("  <PropertyGroup>");
-            sb.AppendLine($"    <BazelExecRoot Condition=\"'$(BazelExecRoot)' == ''\">$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory){up}bazel-{X(Path.GetFileName(workspace))}'))</BazelExecRoot>");
+            sb.AppendLine($"    <BazelExecRoot Condition=\"'$(BazelExecRoot)' == ''\">$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory){up}'))</BazelExecRoot>");
             sb.AppendLine($"    <BazelExternal Condition=\"'$(BazelExternal)' == ''\">$(BazelExecRoot)external/</BazelExternal>");
             sb.AppendLine($"    <TargetFramework>{X(project.GetProperty("target_framework").GetString()!)}</TargetFramework>");
             sb.AppendLine($"    <OutputType>{X(project.GetProperty("output_type").GetString()!)}</OutputType>");
@@ -298,7 +305,6 @@ namespace RulesCsharp.Tools
             // that file as TargetRefPath lets the IDE match those references to this project, so navigation
             // lands in these sources. dotnet build leaves it alone because no reference assembly is produced here.
             sb.AppendLine("    <ProduceReferenceAssembly>false</ProduceReferenceAssembly>");
-            sb.AppendLine($"    <TargetRefPath>{X(ExecRoot(project.GetProperty("ref_assembly").GetString()!))}</TargetRefPath>");
             sb.AppendLine("    <EnableDefaultItems>false</EnableDefaultItems>");
             sb.AppendLine($"    <ImplicitUsings>{(project.GetProperty("implicit_usings").GetBoolean() ? "enable" : "disable")}</ImplicitUsings>");
             string langversion = project.GetProperty("langversion").GetString()!;
@@ -329,24 +335,30 @@ namespace RulesCsharp.Tools
 
             var items = new List<string>();
             items.AddRange(Strings("sources").Select(p => $"<Compile Include=\"{X(Source(p))}\" />"));
-            items.AddRange(Strings("generated_sources").Select(p => $"<Compile Include=\"{X(ExecRoot(p))}\" />"));
             // The Web SDK takes .razor and .cshtml Content items as the inputs of its Razor source generator, even without
-            // default items. A generated file keeps the path in its package that Bazel names it by.
-            items.AddRange(razorSources.Select(p => p.StartsWith("bazel-out/")
-                ? $"<Content Include=\"{X(ExecRoot(p))}\" Link=\"{X(string.Join('/', p.Split('/').Skip(3 + (package.Length > 0 ? package.Split('/').Length : 0))))}\" />"
-                : $"<Content Include=\"{X(Source(p))}\" />"));
+            // default items.
+            items.AddRange(razorSources.Where(p => !p.StartsWith("bazel-out/")).Select(p => $"<Content Include=\"{X(Source(p))}\" />"));
             items.AddRange(Strings("usings").Select(u => $"<Using Include=\"{X(u)}\" />"));
             // The Web SDK already references ASP.NET Core.
             items.AddRange(Strings("framework_references")
                 .Where(f => !(f == "Microsoft.AspNetCore.App" && sdk == "Microsoft.NET.Sdk.Web"))
                 .Select(f => $"<FrameworkReference Include=\"{X(f)}\" />"));
+            // Paths under bazel-out name the configuration, which holds the host CPU (k8, darwin_arm64, x64_windows),
+            // so they go to obj/<name>/bazel.props with the output base and the project stays the same on every machine.
+            var outputs = new List<string>();
             foreach (var path in Strings("references"))
             {
                 string file = Path.GetFileName(path);
                 string assembly = file.EndsWith(".ref.dll") ? file[..^".ref.dll".Length] : Path.GetFileNameWithoutExtension(file);
-                items.Add($"<Reference Include=\"{X(assembly)}\" HintPath=\"{X(ExecRoot(path))}\" />");
+                outputs.Add($"<Reference Include=\"{X(assembly)}\" HintPath=\"{X(ExecRoot(path))}\" />");
             }
-            items.AddRange(Strings("analyzers").Select(p => $"<Analyzer Include=\"{X(ExecRoot(p))}\" />"));
+            outputs.AddRange(Strings("generated_sources").Select(p => $"<Compile Include=\"{X(ExecRoot(p))}\" />"));
+            // A generated Razor file keeps the path in its package that Bazel names it by.
+            outputs.AddRange(razorSources.Where(p => p.StartsWith("bazel-out/")).Select(p =>
+                $"<Content Include=\"{X(ExecRoot(p))}\" Link=\"{X(string.Join('/', p.Split('/').Skip(3 + (package.Length > 0 ? package.Split('/').Length : 0))))}\" />"));
+            outputs.AddRange(Strings("analyzers").Select(p => $"<Analyzer Include=\"{X(ExecRoot(p))}\" />"));
+            built = $"  <PropertyGroup>\n    <TargetRefPath>{X(ExecRoot(project.GetProperty("ref_assembly").GetString()!))}</TargetRefPath>\n  </PropertyGroup>\n"
+                + (outputs.Count > 0 ? "  <ItemGroup>\n" + string.Concat(outputs.Select(o => "    " + o + "\n")) + "  </ItemGroup>\n" : "");
             if (items.Count > 0)
             {
                 sb.AppendLine("  <ItemGroup>");

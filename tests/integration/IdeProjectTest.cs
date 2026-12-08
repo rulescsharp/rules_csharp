@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -21,11 +22,13 @@ Directory.CreateDirectory(package);
 
 var descriptions = Description("app.csharp_ide.json") + Path.PathSeparator + Description("lib.csharp_ide.json");
 
-int Sync(params string[] args)
+int Sync(params string[] args) => SyncIn(workspace, outputBase, args);
+
+int SyncIn(string syncWorkspace, string syncOutputBase, params string[] args)
 {
     var psi = new ProcessStartInfo(sync) { UseShellExecute = false };
-    psi.ArgumentList.Add("--workspace=" + workspace);
-    psi.ArgumentList.Add("--output_base=" + outputBase);
+    psi.ArgumentList.Add("--workspace=" + syncWorkspace);
+    psi.ArgumentList.Add("--output_base=" + syncOutputBase);
     psi.ArgumentList.Add("--bazel=" + fakeBazel);
     foreach (var arg in args)
     {
@@ -64,11 +67,13 @@ void Has(string project, string text) => Expect(project.Contains(text, StringCom
 Has(app, "<OutputType>Exe</OutputType>");
 Has(app, "<TargetFramework>net");
 Has(app, "<Compile Include=\"App.cs\" />");
-Has(app, "<BazelExecRoot Condition=\"'$(BazelExecRoot)' == ''\">$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)../../bazel-ws'))</BazelExecRoot>");
+Has(app, "<BazelExecRoot Condition=\"'$(BazelExecRoot)' == ''\">$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)../../'))</BazelExecRoot>");
+Expect(!app.Contains("bazel-ws", StringComparison.Ordinal), "The project holds the checkout directory name.");
 Has(app, "<Import Project=\"Sdk.targets\" Sdk=\"Microsoft.NET.Sdk\" />");
-Has(app, "<NuGetLockFilePath>obj/app/packages.lock.json</NuGetLockFilePath>");
-Has(app, "<BaseOutputPath>bin/app/</BaseOutputPath>");
-Has(lib, "<BaseOutputPath>bin/lib/</BaseOutputPath>");
+Has(app, "<NuGetLockFilePath>$(BaseIntermediateOutputPath)packages.lock.json</NuGetLockFilePath>");
+Has(app, "<BaseOutputPath Condition=\"'$(BaseOutputPath)' == ''\">bin/app/</BaseOutputPath>");
+Has(lib, "<BaseOutputPath Condition=\"'$(BaseOutputPath)' == ''\">bin/lib/</BaseOutputPath>");
+Has(File.ReadAllText(Path.Combine(package, "obj", "app", "bazel.props")), "<BaseIntermediateOutputPath>" + outputBase.Replace('\\', '/') + "/csharp_ide/tests/integration/app/obj/</BaseIntermediateOutputPath>");
 Has(app, "<Nullable>enable</Nullable>");
 Expect(!app.Contains("GenerateAssemblyInfo", StringComparison.Ordinal), "app turns off generated assembly info.");
 Expect(!app.Contains("<WarningLevel>", StringComparison.Ordinal), "app sets a WarningLevel instead of the target framework default.");
@@ -80,18 +85,23 @@ Expect(!app.Contains("output_base", StringComparison.Ordinal), "The project hold
 Has(app, "<Import Project=\"obj/app/bazel.props\" Condition=\"Exists('obj/app/bazel.props')\" />");
 Has(app, "<BazelExternal Condition=\"'$(BazelExternal)' == ''\">$(BazelExecRoot)external/</BazelExternal>");
 Has(File.ReadAllText(Path.Combine(package, "obj", "app", "bazel.props")), "<BazelExternal Condition=\"'$(BazelExternal)' == ''\">" + outputBase.Replace('\\', '/') + "/external/</BazelExternal>");
+Has(File.ReadAllText(Path.Combine(package, "obj", "app", "bazel.props")), "<BazelExecRoot Condition=\"'$(BazelExecRoot)' == ''\">" + outputBase.Replace('\\', '/') + "/execroot/_main/</BazelExecRoot>");
 
+// Paths under bazel-out and the output base differ by machine, so they are in obj/<name>/bazel.props too.
+var appBuilt = File.ReadAllText(Path.Combine(package, "obj", "app", "bazel.props"));
+var libBuilt = File.ReadAllText(Path.Combine(package, "obj", "lib", "bazel.props"));
+Expect(!app.Contains("bazel-out", StringComparison.Ordinal) && !app.Contains("HintPath", StringComparison.Ordinal) && !lib.Contains("TargetRefPath", StringComparison.Ordinal), "A project holds a path under bazel-out or the output base.");
 // NuGet assemblies resolve under the output base, and a source generator package becomes an analyzer.
-var hints = app.Split('\n').Where(l => l.Contains("<Reference ", StringComparison.Ordinal)).ToList();
+var hints = appBuilt.Split('\n').Where(l => l.Contains("<Reference ", StringComparison.Ordinal)).ToList();
 Expect(hints.Any(l => l.Contains("CommandLineParser", StringComparison.OrdinalIgnoreCase) && l.Contains("HintPath=\"$(BazelExternal)", StringComparison.Ordinal)), "No CommandLineParser reference under the output base.");
 // lib is referenced through the reference assembly Bazel builds for it, and lib reports that same file as its
 // reference output, so the IDE turns the reference into a project reference.
 Expect(!app.Contains("<ProjectReference", StringComparison.Ordinal), "app has a project reference.");
-var libHint = Regex.Match(app, "<Reference Include=\"lib\" HintPath=\"(\\$\\(BazelExecRoot\\)bazel-out/[^\"]*/lib\\.ref\\.dll)\" />");
+var libHint = Regex.Match(appBuilt, "<Reference Include=\"lib\" HintPath=\"(\\$\\(BazelExecRoot\\)bazel-out/[^\"]*/lib\\.ref\\.dll)\" />");
 Expect(libHint.Success, "lib is not referenced by its reference assembly under the execution root.");
-Has(lib, "<TargetRefPath>" + libHint.Groups[1].Value + "</TargetRefPath>");
+Has(libBuilt, "<TargetRefPath>" + libHint.Groups[1].Value + "</TargetRefPath>");
 Has(lib, "<ProduceReferenceAssembly>false</ProduceReferenceAssembly>");
-Expect(app.Split('\n').Any(l => l.Contains("<Analyzer Include=\"$(BazelExternal)", StringComparison.Ordinal) && l.Contains("Mapperly", StringComparison.OrdinalIgnoreCase)), "No Mapperly analyzer.");
+Expect(appBuilt.Split('\n').Any(l => l.Contains("<Analyzer Include=\"$(BazelExternal)", StringComparison.Ordinal) && l.Contains("Mapperly", StringComparison.OrdinalIgnoreCase)), "No Mapperly analyzer.");
 
 Has(lib, "<OutputType>Library</OutputType>");
 Has(lib, "<Compile Include=\"Lib.cs\" />");
@@ -116,6 +126,29 @@ Expect(Sync("//tests/integration:app") == 0, "sync after an edit exited nonzero.
 File.AppendAllText(solutionFile, "<!-- edited -->\n");
 Expect(Sync("--check", "//tests/integration:app") != 0, "--check missed an edited solution.");
 Expect(Sync("//tests/integration:app") == 0, "sync after a solution edit exited nonzero.");
+
+// Committed projects stay the same in a checkout with another directory name, output base and configuration.
+var clone = Path.Combine(tmp, "other_checkout");
+var clonePackage = Path.Combine(clone, "tests", "integration");
+Directory.CreateDirectory(clonePackage);
+var committed = new[] { "tests/integration/app.bazel.csproj", "tests/integration/lib.bazel.csproj", "bazel.slnx" };
+foreach (var file in committed)
+    File.Copy(Path.Combine(workspace, file), Path.Combine(clone, file));
+var optArgs = new List<string>();
+foreach (var name in new[] { "app.csharp_ide.json", "lib.csharp_ide.json" })
+{
+    var original = File.ReadAllText(Description(name));
+    var opt = Regex.Replace(original, "bazel-out/[^/\"]+/", "bazel-out/x64_windows-opt-ST-0123456789ab/");
+    Expect(opt != original, $"{name} names no bazel-out configuration.");
+    var optFile = Path.Combine(tmp, "opt", name);
+    Directory.CreateDirectory(Path.GetDirectoryName(optFile)!);
+    File.WriteAllText(optFile, opt);
+    optArgs.Add("--project=" + optFile);
+}
+Expect(SyncIn(clone, Path.Combine(tmp, "other_output_base"), optArgs.ToArray()) == 0, "sync in another checkout exited nonzero.");
+foreach (var file in committed)
+    Expect(File.ReadAllBytes(Path.Combine(clone, file)).SequenceEqual(File.ReadAllBytes(Path.Combine(workspace, file))), $"sync in another checkout rewrote {file}.");
+Has(File.ReadAllText(Path.Combine(clonePackage, "obj", "lib", "bazel.props")), "<TargetRefPath>$(BazelExecRoot)bazel-out/x64_windows-opt-ST-0123456789ab/");
 
 // Without patterns sync builds the whole workspace.
 Expect(Sync() == 0, "sync without patterns exited nonzero.");
@@ -166,10 +199,14 @@ var home = Path.Combine(tmp, "home");
     return (process.ExitCode, output);
 }
 
+// Everything in the source tree before the IDE restores and builds, which writes only under the output base.
+var sourceTree = Directory.EnumerateFiles(workspace, "*", SearchOption.AllDirectories).Select(Path.GetFullPath).ToHashSet();
+var copiedSources = new HashSet<string>();
 Expect(Dotnet("restore", solutionFile).ExitCode == 0, "dotnet restore of the generated projects exited nonzero.");
 Expect(Hash(lockFile) == lockBefore, "dotnet restore rewrote packages.lock.json.");
 Expect(Hash(propsFile) == propsBefore, "dotnet restore rewrote Directory.Packages.props.");
-Expect(File.Exists(Path.Combine(package, "obj", "app", "packages.lock.json")) || File.Exists(Path.Combine(package, "obj", "app", "project.assets.json")), "dotnet restore wrote nothing under obj/app/.");
+var ideObj = Path.Combine(outputBase, "csharp_ide", "tests", "integration", "app", "obj");
+Expect(File.Exists(Path.Combine(ideObj, "project.assets.json")), "dotnet restore wrote nothing under the output base.");
 
 // An IDE builds the generated projects with the SDK. Their sources are in the workspace and their NuGet
 // assemblies and analyzers under the output base, so both get the files the descriptions name.
@@ -179,6 +216,7 @@ foreach (var description in new[] { "app.csharp_ide.json", "lib.csharp_ide.json"
     foreach (var path in json.RootElement.GetProperty("sources").EnumerateArray().Select(e => e.GetString()!))
     {
         File.Copy(Runfiles.Find(path, key => key == "_main/" + path), Path.Combine(workspace, path), overwrite: true);
+        copiedSources.Add(Path.GetFullPath(Path.Combine(workspace, path)));
     }
     var external = new[] { "references", "analyzers" }
         .SelectMany(field => json.RootElement.GetProperty(field).EnumerateArray().Select(e => e.GetString()!))
@@ -189,12 +227,12 @@ foreach (var description in new[] { "app.csharp_ide.json", "lib.csharp_ide.json"
         Directory.CreateDirectory(Path.GetDirectoryName(staged)!);
         File.Copy(Runfiles.Find(path, key => key == path["external/".Length..]), staged, overwrite: true);
     }
-    // Main repository reference assemblies are under bazel-out in the execution root, which the workspace links as bazel-ws.
+    // Main repository reference assemblies are under bazel-out in the execution root of the output base.
     var built = json.RootElement.GetProperty("references").EnumerateArray().Select(e => e.GetString()!)
         .Where(p => p.StartsWith("bazel-out/", StringComparison.Ordinal));
     foreach (var path in built)
     {
-        var staged = Path.Combine(workspace, "bazel-ws", path);
+        var staged = Path.Combine(outputBase, "execroot", "_main", path);
         Directory.CreateDirectory(Path.GetDirectoryName(staged)!);
         var shortPath = "_main/" + string.Join('/', path.Split('/')[3..]);
         File.Copy(Runfiles.Find(path, key => key == shortPath), staged, overwrite: true);
@@ -208,9 +246,15 @@ Expect(build.Output.Contains("0 Warning(s)", StringComparison.Ordinal) && build.
 // The solution builds lib once.
 Expect(Regex.Matches(build.Output, @"^\s*lib\.bazel -> ", RegexOptions.Multiline).Count == 1, "dotnet build of the solution built lib more than once.");
 // Each project in a directory builds into its own bin folder, so app and lib never overwrite each other.
-Expect(File.Exists(Path.Combine(package, "bin", "app", "Debug", "net10.0", "app.dll")), "dotnet build wrote no bin/app/Debug/net10.0/app.dll.");
-Expect(File.Exists(Path.Combine(package, "bin", "lib", "Debug", "net10.0", "lib.dll")), "dotnet build wrote no bin/lib/Debug/net10.0/lib.dll.");
-Expect(!Directory.Exists(Path.Combine(package, "bin", "Debug")), "dotnet build wrote to the shared bin/Debug.");
+var ideOut = Path.Combine(outputBase, "csharp_ide", "tests", "integration");
+Expect(File.Exists(Path.Combine(ideOut, "app", "bin", "Debug", "net10.0", "app.dll")), "dotnet build wrote no app/bin/Debug/net10.0/app.dll.");
+Expect(File.Exists(Path.Combine(ideOut, "lib", "bin", "Debug", "net10.0", "lib.dll")), "dotnet build wrote no lib/bin/Debug/net10.0/lib.dll.");
+// Restore and build add nothing to the source tree, so glob(["**/*.cs"]) in the package still matches only
+// the sources of the targets, and no generated AssemblyInfo or GlobalUsings file duplicates their attributes.
+var added = Directory.EnumerateFiles(workspace, "*", SearchOption.AllDirectories).Select(Path.GetFullPath).Where(f => !sourceTree.Contains(f) && !copiedSources.Contains(f)).ToList();
+Expect(added.Count == 0, $"dotnet restore and build wrote into the source tree:\n{string.Join("\n", added)}");
+var globbed = Directory.EnumerateFiles(package, "*.cs", SearchOption.AllDirectories).Select(Path.GetFullPath).Order(StringComparer.Ordinal).ToList();
+Expect(globbed.SequenceEqual(copiedSources.Where(f => f.StartsWith(Path.GetFullPath(package), StringComparison.Ordinal)).Order(StringComparer.Ordinal)), $"glob([\"**/*.cs\"]) in the package matches\n{string.Join("\n", globbed)}");
 
 // What a design-time build of app resolves for lib is the path lib reports as TargetRefPath, which is what
 // Roslyn matches to convert the metadata reference into a project reference.
@@ -261,7 +305,7 @@ Expect(Dotnet("restore", razorProject, "-p:RequiresAspNetWebAssets=false").ExitC
 var razorBuild = Dotnet("build", razorProject, "--no-restore", "-p:RequiresAspNetWebAssets=false", "-tl:off", "-nodeReuse:false", "-p:UseSharedCompilation=false");
 Expect(razorBuild.ExitCode == 0, "dotnet build of razor_lib exited nonzero.");
 Expect(!Regex.IsMatch(razorBuild.Output, @"\b(error|warning) [A-Z]+[0-9]+\b"), "dotnet build of razor_lib reported diagnostics.");
-Expect(File.Exists(Path.Combine(razorPackage, "bin", "razor_lib", "Debug", "net10.0", "RazorLib.dll")), "dotnet build wrote no bin/razor_lib/Debug/net10.0/RazorLib.dll.");
+Expect(File.Exists(Path.Combine(outputBase, "csharp_ide", "tests", "integration", "razor_lib", "bin", "Debug", "net10.0", "RazorLib.dll")), "dotnet build wrote no RazorLib.dll under the output base.");
 
 Console.WriteLine("Projects generated from the build graph verified.");
 return 0;
