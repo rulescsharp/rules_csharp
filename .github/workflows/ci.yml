@@ -141,7 +141,11 @@ jobs:
         # https://github.com/protocolbuffers/protobuf/blob/edaa823d8b36a8656d7b2b9241b7d0bfe50af878/bazel/private/toolchains/prebuilt/protoc_authenticity.bzl#L18
         run: |
           bazel test --incompatible_auto_exec_groups -- //... -//docs/... -//tests/analysis:docs_test
-          cd examples && bazel test --incompatible_auto_exec_groups //...
+          # The same check fails every proto_library under auto exec groups while proto toolchain resolution is on, the
+          # Bazel 9 default. It's fixed in https://github.com/protocolbuffers/protobuf/pull/28328 but not in a stable
+          # release yet, so the examples run with resolution off and every example still builds here. Drop the flag once
+          # the examples' protobuf has the fix.
+          cd examples && bazel test --incompatible_auto_exec_groups --noincompatible_enable_proto_toolchain_resolution //...
 
       - name: Build and test in the hermetic sandbox
         # The hermetic sandbox mounts only declared inputs, like a remote executor, so an action or test that
@@ -328,6 +332,9 @@ jobs:
 
       - name: Fetch packages and an SDK from feeds and mirrors
         run: tests/nuget_fetch/fetch_test.sh grpc://localhost:9092
+
+      - name: Fetch Grpc.Tools from mirrors only
+        run: proto/tests/grpc_fetch/fetch_test.sh
 
       - name: Build without target_framework when the newest SDK is 9.0
         run: tests/default_framework/default_framework_test.sh

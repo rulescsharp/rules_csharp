@@ -1,0 +1,7 @@
+syntax = "proto3";
+
+package descriptors.svc;
+
+message Ping {
+  string text = 1;
+}

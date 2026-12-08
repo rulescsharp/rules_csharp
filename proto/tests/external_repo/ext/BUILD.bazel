@@ -1,0 +1,7 @@
+load("@protobuf//bazel:proto_library.bzl", "proto_library")
+
+proto_library(
+    name = "thing_proto",
+    srcs = ["thing.proto"],
+    visibility = ["@@//tests/integration/descriptors:__pkg__"],
+)

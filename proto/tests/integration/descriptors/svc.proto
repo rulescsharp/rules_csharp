@@ -1,0 +1,9 @@
+syntax = "proto3";
+
+package descriptors.svc;
+
+import "pfx/svc_msgs.proto";
+
+service Pinger {
+  rpc Send (Ping) returns (Ping);
+}

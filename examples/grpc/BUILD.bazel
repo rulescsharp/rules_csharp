@@ -1,0 +1,29 @@
+load("@protobuf//bazel:proto_library.bzl", "proto_library")
+load("@rules_csharp//csharp:defs.bzl", "csharp_test")
+load("@rules_csharp_proto//csharp:defs.bzl", "csharp_grpc_library")
+
+proto_library(
+    name = "greeter_proto",
+    srcs = ["greeter.proto"],
+)
+
+# The message classes plus the client and service base classes, from the default gRPC toolchain.
+csharp_grpc_library(
+    name = "greeter_cs_grpc",
+    proto = ":greeter_proto",
+    target_framework = "net8.0",
+    deps = [
+        "@nuget//:Google.Protobuf",
+        "@nuget//:Grpc.Core.Api",
+    ],
+)
+
+csharp_test(
+    name = "greeter_service_test",
+    srcs = ["GreeterServiceTest.cs"],
+    target_framework = "net8.0",
+    deps = [
+        ":greeter_cs_grpc",
+        "@nuget//:Grpc.Core.Api",
+    ],
+)

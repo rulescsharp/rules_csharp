@@ -14,8 +14,14 @@ bzl_library(
     name = "defs_bzl",
     srcs = ["defs.bzl"],
     deps = [
+        "//csharp/private:aspects_bzl",
         "@protobuf//bazel/common:proto_info_bzl",
-        "@rules_csharp//csharp/private:common_bzl",
-        "@rules_csharp//csharp/private:compile_bzl",
+        "@rules_csharp//csharp:defs_bzl",
     ],
+)
+
+bzl_library(
+    name = "extensions_bzl",
+    srcs = ["extensions.bzl"],
+    deps = ["//csharp/private:grpc_csharp_plugin_bzl"],
 )

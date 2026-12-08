@@ -10,9 +10,10 @@ bazel_dep(name = "protobuf", version = "33.4")
 bazel_dep(name = "stardoc", version = "0.7.2", dev_dependency = True)
 bazel_dep(name = "apple_support", version = "2.5.2", dev_dependency = True)
 
-grpc_csharp_plugin = use_repo_rule("//csharp/private:grpc_csharp_plugin.bzl", "grpc_csharp_plugin")
+grpc = use_extension("//csharp:extensions.bzl", "grpc")
+use_repo(grpc, "grpc_csharp_plugin")
 
-grpc_csharp_plugin(name = "grpc_csharp_plugin")
+register_toolchains("//csharp/toolchains:all")
 
 nuget = use_extension("@rules_csharp//csharp:extensions.bzl", "nuget", dev_dependency = True)
 nuget.from_lock(
@@ -20,3 +21,12 @@ nuget.from_lock(
     directory_packages_props = "//tests/integration:Directory.Packages.props",
 )
 use_repo(nuget, "nuget")
+
+# Protos defined in a repository other than the main one, which protoc sees under external/.
+local_repository = use_repo_rule("@bazel_tools//tools/build_defs/repo:local.bzl", "local_repository")
+
+local_repository(
+    name = "external_protos",
+    path = "tests/external_repo",
+    dev_dependency = True,
+)

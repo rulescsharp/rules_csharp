@@ -1,1 +1,19 @@
+load("@bazel_skylib//:bzl_library.bzl", "bzl_library")
+
+package(default_visibility = ["//csharp:__subpackages__", "//tests:__subpackages__"])
+
 exports_files(glob(["*.bzl"]))
+
+bzl_library(
+    name = "aspects_bzl",
+    srcs = ["aspects.bzl"],
+    deps = [
+        "@protobuf//bazel/common:proto_common_bzl",
+        "@protobuf//bazel/common:proto_info_bzl",
+    ],
+)
+
+bzl_library(
+    name = "grpc_csharp_plugin_bzl",
+    srcs = ["grpc_csharp_plugin.bzl"],
+)

@@ -1,5 +1,7 @@
 """Fetches grpc_csharp_plugin from the Grpc.Tools NuGet package."""
 
+load("@bazel_tools//tools/build_defs/repo:utils.bzl", "read_netrc", "read_user_netrc", "use_netrc")
+
 # The gRPC project builds the plugin in Grpc.Tools for each host it supports.
 _VERSION = "2.85.0"
 _SHA256 = "122c2e9a0f73b06a77f51b1753fee810eaa72966a798887cb43fd9aa7a42b6ed"
@@ -18,11 +20,47 @@ _PLATFORMS = [
 def _plugin(os, folder):
     return "tools/{}/grpc_csharp_plugin{}".format(folder, ".exe" if os == "windows" else "")
 
+_NUPKG = "grpc.tools.{}.nupkg".format(_VERSION)
+
+def plugin_urls(mirror_urls, use_public_sources):
+    """Returns the Grpc.Tools URLs to try, in order.
+
+    Each mirror serves the package at its root, like coverlet.console for the
+    csharp extension, or as a NuGet flat container. nuget.org comes last unless
+    use_public_sources is False.
+    """
+    urls = []
+    for mirror in mirror_urls:
+        base = mirror.rstrip("/")
+        urls.append("{}/{}".format(base, _NUPKG))
+        urls.append("{}/grpc.tools/{}/{}".format(base, _VERSION, _NUPKG))
+    if use_public_sources:
+        urls.append("https://api.nuget.org/v3-flatcontainer/grpc.tools/{}/{}".format(_VERSION, _NUPKG))
+    return urls
+
+def _auth(rctx, urls):
+    if rctx.attr.netrc:
+        netrc = read_netrc(rctx, rctx.attr.netrc)
+    elif "NETRC" in rctx.os.environ:
+        netrc = read_netrc(rctx, rctx.os.environ["NETRC"])
+    else:
+        netrc = read_user_netrc(rctx)
+    return use_netrc(netrc, urls, rctx.attr.auth_patterns)
+
 def _grpc_csharp_plugin_impl(rctx):
+    urls = plugin_urls(rctx.attr.mirror_urls, rctx.attr.use_public_sources)
+    if not urls:
+        fail(
+            "grpc.tools sets use_public_sources = False and has no mirror_urls, so Grpc.Tools {} ".format(_VERSION) +
+            "can't be downloaded. Add a mirror that serves {} to mirror_urls, ".format(_NUPKG) +
+            "or register your own proto_lang_toolchain for " +
+            "@rules_csharp_proto//csharp/toolchains:grpc_toolchain_type ahead of the default one.",
+        )
     rctx.download_and_extract(
-        url = "https://api.nuget.org/v3-flatcontainer/grpc.tools/{0}/grpc.tools.{0}.nupkg".format(_VERSION),
+        url = urls,
         sha256 = _SHA256,
         type = "zip",
+        auth = _auth(rctx, urls),
     )
 
     # NuGet zips carry no Unix file modes, so the binaries extract without the executable bit.
@@ -58,5 +96,11 @@ def _grpc_csharp_plugin_impl(rctx):
 
 grpc_csharp_plugin = repository_rule(
     implementation = _grpc_csharp_plugin_impl,
-    doc = "Downloads Grpc.Tools from nuget.org and exposes grpc_csharp_plugin for the exec platform.",
+    attrs = {
+        "auth_patterns": attr.string_dict(),
+        "mirror_urls": attr.string_list(),
+        "netrc": attr.label(),
+        "use_public_sources": attr.bool(default = True),
+    },
+    doc = "Downloads Grpc.Tools and exposes grpc_csharp_plugin for the exec platform.",
 )
