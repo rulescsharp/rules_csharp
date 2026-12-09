@@ -18,8 +18,8 @@ void Expect(bool condition, string failure)
 bool FileHas(string path, string text) => File.ReadAllText(path).Contains(text, StringComparison.Ordinal);
 
 var dotnetName = OperatingSystem.IsWindows() ? "dotnet.exe" : "dotnet";
-// The test's own runtime can bring another SDK's dotnet into runfiles, so pick the 10.0.115 SDK from data.
-var dotnet = Runfiles.Find("the 10.0.115 SDK dotnet", key => Regex.IsMatch(key, @"^\+csharp\+dotnet_exec_10_0_115_[^/]+/" + Regex.Escape(dotnetName) + "$"));
+// The test's own runtime can bring another SDK's dotnet into runfiles, so pick the 10.0.116 SDK from data.
+var dotnet = Runfiles.Find("the 10.0.116 SDK dotnet", key => Regex.IsMatch(key, @"^\+csharp\+dotnet_exec_10_0_116_[^/]+/" + Regex.Escape(dotnetName) + "$"));
 
 // Runs dotnet against a private home. NuGet on Windows finds its user and machine-wide config folders
 // through APPDATA and ProgramFiles, which a Bazel test doesn't inherit, so point those at the home too.

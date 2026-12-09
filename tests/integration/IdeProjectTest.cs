@@ -123,7 +123,7 @@ Expect(Sync() == 1, "sync did not fail on a missing description.");
 
 // A real restore of a generated project leaves the workspace lock file and props beside it alone.
 var dotnetName = Exe("dotnet");
-var dotnet = Runfiles.Find("the 10.0.115 SDK dotnet", key => Regex.IsMatch(key, @"^\+csharp\+dotnet_exec_10_0_115_[^/]+/" + Regex.Escape(dotnetName) + "$"));
+var dotnet = Runfiles.Find("the 10.0.116 SDK dotnet", key => Regex.IsMatch(key, @"^\+csharp\+dotnet_exec_10_0_116_[^/]+/" + Regex.Escape(dotnetName) + "$"));
 var lockFile = Path.Combine(package, "packages.lock.json");
 var propsFile = Path.Combine(package, "Directory.Packages.props");
 // The lock file the nuget extension reads and the props file beside it, in the shape the extension takes.
