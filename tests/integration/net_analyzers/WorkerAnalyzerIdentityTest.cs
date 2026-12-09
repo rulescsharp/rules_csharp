@@ -11,7 +11,7 @@ using RulesCsharp.Tests;
 // must fail to load as it does with a fresh csc, and not pick up a Shared an earlier compile brought. Last, the first
 // generator is rebuilt in place twice, and each later compile must run the newest build in the worker itself, with
 // no worker restart and no fresh csc. The generator reports the process it runs in to tell the two apart.
-var lines = File.ReadAllLines(Runfiles.Find("worker_files.txt", k => k.EndsWith("tests/integration/net_analyzers/worker_files.txt", StringComparison.Ordinal)))
+var lines = File.ReadAllLines(Runfiles.Find("worker_files_newest.txt", k => k.EndsWith("tests/integration/net_analyzers/worker_files_newest.txt", StringComparison.Ordinal)))
     .Select(l => l.Split(' ', 2))
     .ToList();
 string Rlocation(string path) => Runfiles.All[path];
@@ -75,7 +75,7 @@ string Generator(string tag, string name, string prefix = "generated-")
     // The generator sits apart from Shared, as a package's dotnet/cs analyzers do, so the loader resolves Shared by
     // identity among the request's analyzers and not from the generator's own directory.
     var genDir = Directory.CreateDirectory(Path.Combine(dir, "cs")).FullName;
-    Compile(genDir, name, $$"""
+    var output = Compile(genDir, name, $$"""
         using Microsoft.CodeAnalysis;
         [Generator]
         public sealed class TagGenerator : IIncrementalGenerator
@@ -84,6 +84,10 @@ string Generator(string tag, string name, string prefix = "generated-")
                 context.RegisterPostInitializationOutput(c => c.AddSource("Tag.g.cs", "#warning {{prefix}}" + Shared.Tag.Get() + " pid " + System.Environment.ProcessId + "\n"));
         }
         """, "-r:" + roslyn, "-r:" + Path.Combine(dir, "Shared.dll"));
+    if (output.Contains("error CS", StringComparison.Ordinal))
+    {
+        throw new InvalidOperationException($"Building generator {tag}/{name} failed: {output}");
+    }
     return Path.Combine(genDir, name + ".dll");
 }
 
