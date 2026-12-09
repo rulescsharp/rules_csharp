@@ -19,7 +19,7 @@ register_toolchains("@dotnet_toolchains//:all")
 ```
 
 The extension downloads a hermetic .NET SDK, so nothing needs to be installed on the machine. Each SDK is the
-repository `dotnet_exec_<version>_<platform>`, such as `dotnet_exec_10_0_115_linux_x86_64`. The older
+repository `dotnet_exec_<version>_<platform>`, such as `dotnet_exec_10_0_116_linux_x86_64`. The older
 `dotnet_sdk_<version>_<platform>` names still work and point to the same repositories.
 The reference assemblies don't depend on the platform, so they come once per version from the
 `Microsoft.NETCore.App.Ref` and `Microsoft.AspNetCore.App.Ref` packages, in `dotnet_ref_<version>` and
@@ -173,20 +173,20 @@ through Bazel's [test environment](https://bazel.build/reference/test-encycloped
 ## Supported versions
 
 - Bazel 7.2 or newer, including 8 and 9, with Bzlmod only.
-- .NET SDK 8.0.428, 9.0.321 and 10.0.115 by default, which makes `net8.0`, `net9.0` and `net10.0` available.
-  Apps built with them ship runtimes 8.0.34, 9.0.23 and 10.0.15. Pinning the earlier defaults 8.0.403,
-  9.0.200 or 10.0.100 still works without `sdk_checksums`.
+- .NET SDK 8.0.428, 9.0.321 and 10.0.116 by default, which makes `net8.0`, `net9.0` and `net10.0` available.
+  Apps built with them ship runtimes 8.0.34, 9.0.23 and 10.0.16. Pinning the earlier defaults 8.0.403,
+  9.0.200, 10.0.100 or 10.0.115 still works without `sdk_checksums`.
   A target without `target_framework` gets the framework of the target that depends on it, or the newest
   configured one. A dependency can't target a newer framework than the target that uses it, the same
   rule `dotnet restore` enforces with NU1201.
   Set `dotnet_versions` on the `csharp.toolchain` tag to pick other SDKs. rules_csharp also knows the
-  checksums of SDK 11.0.100, so this is all `net11.0` needs:
+  checksums of SDK 11.0.101, so this is all `net11.0` needs:
 
   ```starlark
-  csharp.toolchain(dotnet_versions = ["8.0.428", "9.0.321", "10.0.115", "11.0.100"])
+  csharp.toolchain(dotnet_versions = ["8.0.428", "9.0.321", "10.0.116", "11.0.101"])
   ```
 
-  With 11.0.100 listed, targets without `target_framework` build on `net11.0`. Other versions need
+  With 11.0.101 listed, targets without `target_framework` build on `net11.0`. Other versions need
   `sdk_checksums`. A target whose framework has no configured SDK fails with an error that names the
   framework.
 - Linux and macOS on x86_64 and arm64, and Windows on x64 and Arm64.
@@ -243,7 +243,7 @@ use_repo(nuget, "nuget")
   can build from a copy on disk.
 - The mirror holds the archives at `{mirror}/dotnet/Sdk/{version}/{archive}` (see `url_templates`)
   and `coverlet.console.10.1.0.nupkg` at `{mirror}/` for `bazel coverage`. With public sources on, Bazel
-  also looks for the targeting and apphost pack nupkgs, such as `microsoft.netcore.app.ref.10.0.15.nupkg`, at
+  also looks for the targeting and apphost pack nupkgs, such as `microsoft.netcore.app.ref.10.0.16.nupkg`, at
   `{mirror}/` before nuget.org, and for the runtime archives at
   `{mirror}/dotnet/aspnetcore/Runtime/{runtime version}/{archive}` before builds.dotnet.microsoft.com. With them
   off, the targeting packs come from the SDK archive of the platform the build runs on and the runtime and

@@ -23,7 +23,7 @@ _compile_inputs = aspect(
     attr_aspects = ["deps", "exports", "plugins"],
 )
 
-# ide_project_test builds the generated projects with the 10.0.115 SDK, which bundles only the net10.0 targeting
+# ide_project_test builds the generated projects with the 10.0.116 SDK, which bundles only the net10.0 targeting
 # pack, so the descriptions are for net10.0 whatever the newest framework of the root module is.
 _TFM_FLAG = str(Label("//csharp/settings:target_framework"))
 

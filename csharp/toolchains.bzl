@@ -84,6 +84,14 @@ DOTNET_ARTIFACTS = {
         "win-arm64": "sha512-N5EpxtCbCwwp08gka5PNPFDStnGYnVD32oC31/RppGtFZ1AFgldXfgsyq44zkvFAOEAMyqfV+Vw+yyc4EAk/Xg==",
         "win-x64": "sha512-+VR+0hnHuwhgOtwe6ovZLyGgK2hN1AiBMfic7eZ3MmvPqElgoCfQHgxRCR6vJ9T0GqOKUf8Vq8JxwQJbxd8Zjg==",
     },
+    "10.0.116": {
+        "linux-arm64": "sha512-Ez45QJ78sCgGoD5iTc2rShVIFK3fDVr5xAT9Z/Ve4nVWMhNLfdU8YVPXHfXkfdStc3EIYsjQoo+KvA/C5whEqA==",
+        "linux-x64": "sha512-izOKdTk9Tj0bD72QMNrP5qTGcBySP5c0uS6HFr1EypXc+MDpJ4pJULQpXVHS0c4JAJ6fv9xcuzI28eKna49OEg==",
+        "osx-arm64": "sha512-j2oBBJx8A7xjyfh5STUml00N5aQPVfL7ugAYm96rLYOQoCKidWp0RXDjEFb4GuhI8G5iF+frqFxGx6PcJVrLxA==",
+        "osx-x64": "sha512-BJfWADtVCGh+IJrnfccRXh1jfMpg2zIi7RcKWfhVLgIeoj/txyV/bktFfkgGECTo6UvtTmMMwBPAKiXiwsiqmQ==",
+        "win-arm64": "sha512-BCeAdcvXNyw/gnKNzH0dwRvny63EIkt9gNL2lNl8P0L00slbZqP4S1f6eI9ofnftm95nXTPQ9GzeRWncQWIlBA==",
+        "win-x64": "sha512-MPC8wW2GUr8yTYASqGjezxGh9D2pmSVo1tmzYt3GXDsb0+1fkXVtlMhQeO5JED7m9wVP6Qydlhy2wuPF7o4/3w==",
+    },
     "11.0.100": {
         "linux-arm64": "sha512-z6JIuxN3YG6GhgL7W01m+ha3VGFWWTk30ZgvfyFC5t7XbXHEom79q5n4fEarQMPGcqsbV+9/olRJ7+WxQKVa9A==",
         "linux-x64": "sha512-G+ycyi7GibHoAkW4TytTyUQdGqbazPLOsnSQdov/qVlU+lhb0nXe8xBp2HTVQ9m6nmWR/preLb2fNOxcD9AFDA==",
@@ -91,6 +99,14 @@ DOTNET_ARTIFACTS = {
         "osx-x64": "sha512-jpyINcTR7Y4wRfGgDlgxsCj7CQFh0ay+tuiyaILLeD/xirBPR4E0v1G1OPK+y7+ZlzfBjxfFaO83+5SpGgPWpQ==",
         "win-arm64": "sha512-gEb5QKcMV0KMCacyyeYYk5rxaVsGy6gPxTbi0tIwOc3J7tMUGTqqI6sgCWSAqp4ibZ9f0WbqQ1cYXzC6MeN/eg==",
         "win-x64": "sha512-XN2RIshIc/CQA4VI6+ikeG5cUKaxuXksosbauC/XSg1/HWzfWefc0l5JA91E83r11+1z7NO8pNDM6Ui1VyRSww==",
+    },
+    "11.0.101": {
+        "linux-arm64": "sha512-y40jUs1yns/b933w9PzTUwSRO/SmrURsB6g7iBkKUeyVpkM3LeylHl1a4kp+U580fa77f4s6INr3yE19aEfefg==",
+        "linux-x64": "sha512-KVwO+EArxEVXr8o+xQKq5c/w/TsDEeOqYXsVsE1TRr7AOQEsEJ/CfxFqtNsrlvOvCEbXKzjfxf19GqLA/C1sBg==",
+        "osx-arm64": "sha512-FxV/VjB98GiPbJ/A0e95BCiLfGG2GgXHzQRgVqoiumQhq0svjdmtW6unpCkugPSpLg8CjGxXti1oU9KFtf370Q==",
+        "osx-x64": "sha512-DMKtBOH2exfygMnLW3uze68xD5IkbuTxk3gElz8sK4gKQZild3MxyDzVZSIwI9n4LEQL/ZTbWZzsnXUG9hJj6A==",
+        "win-arm64": "sha512-ltT1Az/IMfMeZdTPhED0IEGakFueSTxt60dOkBG4p6gO1noXGmVcGrVSn2L3AMhwk3k4YJyh6Mp8n6RLCYDp1A==",
+        "win-x64": "sha512-mQr3USTVBzKmqUVc74Pta9zLR+RqCuxVjN3rzHdn77fi2E4UZNvxT5ND0A+77iSrQ9OoK+B1Lgc2EDpr5z14jw==",
     },
 }
 
@@ -112,10 +128,20 @@ DOTNET_REF_PACKS = {
         "Microsoft.AspNetCore.App.Ref": "sha512-scmS5owAPL7EYn5egcNtAU4AbuMFmOCkpf26W9m2GRgosPd6bL1KurB4jRADbfc0jOeBjuII6oxK3/EnOUBstA==",
         "Microsoft.NETCore.App.Ref": "sha512-fS+R/OlE7AEqsnQ5FzHYUAR5dw4l3jF4eXpmk8dCCas0BFRd4LNlpzZ4BYcLoOOY3IM7JuEoF/1gwdgr8rfF8Q==",
     },
+    "10.0.116": {
+        "version": "10.0.16",
+        "Microsoft.AspNetCore.App.Ref": "sha512-rmDeWxsb2OQX0CIfeXL5cOalx/+F/PoqXWYSSabTw2vxu7vyjNtykv8HG/hijUUnfBGsGN3DZTx3MJ3Xbd92UQ==",
+        "Microsoft.NETCore.App.Ref": "sha512-gVSGLyRMhdayfRvriGy6DGbdVdc3Bq9wMxCfPglAB61BrU37o6bMCOU1W7BE2Dx+waK9oQ/GLXG9fTx/WtK1YA==",
+    },
     "11.0.100": {
         "version": "11.0.0",
         "Microsoft.AspNetCore.App.Ref": "sha512-T9BWMgotaWwAXEEVKvh+5ShetSaGVkGPnb9KTSJn12kOy7fsta1S/l99min5DOeeTdXQnz0M1CwoVwHS1iWBCA==",
         "Microsoft.NETCore.App.Ref": "sha512-ayOUxbNOZF/+5LIvk+x4a1MVWzezfT21L51sUNjrSPXI9hXyy1RhHGvnzzsFCaY2fcT++B7sXjY2mRtf/GFz9A==",
+    },
+    "11.0.101": {
+        "version": "11.0.1",
+        "Microsoft.AspNetCore.App.Ref": "sha512-B41XvJ3HglXA2bUhxXNryUWo5wiJwVkwfPNdwKFwNb7lZd5CdVVoeADlkVRnKUoSnS8vcyr1n5BblMr6soGpuQ==",
+        "Microsoft.NETCore.App.Ref": "sha512-auJEd70aJB8bbIUgYwEI4W215FRAcOTIBVTzvF99oao8F+VODo6uFk8EO9kI2iw1tPs64AsvkJ+TSYOTzcW8pA==",
     },
 }
 
@@ -180,6 +206,25 @@ DOTNET_RUNTIME_PACKS = {
             "win-x64": "sha512-V8gSxJdJ3p167B4PbNNJyTckE89iv74T4adJmX1V3d+Ko8HmXVLZxCoYJeNjO5mER9wmG83OVoFzKGGwPe772A==",
         },
     },
+    "10.0.116": {
+        "version": "10.0.16",
+        "aspnetcore-runtime": {
+            "linux-arm64": "sha512-j3ttM1Dpxzh/pV3I3rGcinl0YnFNODQ/AW72w4jMeMOLyfxd+l4xfyCY3NlopD3ReS39zfJdKb0Vh+ax+9PQ9g==",
+            "linux-x64": "sha512-g7P7XHMNEY49/COz7DvFKzNAv3k6c+0WweTRX8i6+F6+S01S9cotxULdpnpVwGC8iREgS6LzIX1LZEuWbPGqcg==",
+            "osx-arm64": "sha512-TkGHeocVjLKGfeQ4InRxoa/Nyz5+wELYnUWLXgs1GR9pQ0a+f/hdysMcvQ3GRnq6I4HBi4b5uH6ZyVbbQO+E6g==",
+            "osx-x64": "sha512-fu9wHbzFr2CT5YN129NpBQxeU+Pjq0psj6xgnR2LuM+OycUlB02vtY/H0NCCm73fQKZE6WsWtzpCArLMgK+7ug==",
+            "win-arm64": "sha512-+riV5rfuyf0MCao97x0POReGSCV7lkECakljJJIpMJ+waBwAFqO/hRTxVtxJLfo5d07EnrMpXBm5JG6pRFQAyQ==",
+            "win-x64": "sha512-8mkGfVwGKCW2/eigmP4ERUgn3DP2GlUyFFJrQ2GZ1xfdgA5gHkw1fetJZiYUzjChzH6Am20S7g5si6z5S+tsjw==",
+        },
+        "Microsoft.NETCore.App.Host": {
+            "linux-arm64": "sha512-0NGDIEI+AAHlKlw244p1nUcI6rWLaFbglVZ9qqcKxv8i4Glbzx9ZtombY0l5QOdjk62Kc9F8ZEkGCv55grjcQw==",
+            "linux-x64": "sha512-EvWqpeBho5XLXDrTkxNO4T1op5wJi/cYjbPAKzVOlmAajPOzBMfHOFjyH2dk30FmqO1axFeUmLWhRe6mSY+2wg==",
+            "osx-arm64": "sha512-xRj/fvYazGsnjnSfp9rx1xus/cL2rXuCofUZejklymOFftV9YzowWzmf3K/8i1LQqLY6DpIs6JnKNqwt93O3qg==",
+            "osx-x64": "sha512-RM80CDHPiB5tY0ztKq7h9W7KaXHHvNu/8mUJx7QeaKJNzS+mSAAIINMEZzFS2D2WHOgQrE2wo+axg6onvU3KxQ==",
+            "win-arm64": "sha512-egQ5BxaVWQ3Z6dl7CLnTL/+lewNA3YmHppdlNT/B9libMjglYB0dhTilwY8MCaBBPE3+5xMPCkNyB9DdigqLtg==",
+            "win-x64": "sha512-FA8DSWVEJ9Skq8/aHvJjddf8/yeOthgNK0EO82vMq+y9vr7hlLAD8ZA3Nw6IQU0kyWF2aLfo2yt9eZL/U3IvZA==",
+        },
+    },
     "11.0.100": {
         "version": "11.0.0",
         "aspnetcore-runtime": {
@@ -197,6 +242,25 @@ DOTNET_RUNTIME_PACKS = {
             "osx-x64": "sha512-ii0Rt6Vp8ZGrb6CdVU9BrSCWEB2AQzV51zvXS/PRVzS8Te2NcQ2WV7LFv/hn3mn9Oz3mLqnLLEK4pWX4LVWU/w==",
             "win-arm64": "sha512-gT3WiR0ggF8wtTOG7IQNXcCUUA92Y8XKKSj721nRUN3wjuTiWrXa+BeaOT6oiFA5qAe9SWkD2bCnhTddbFgpAA==",
             "win-x64": "sha512-7Lo4roW0o2e3SlN2SkKRUvpYv2ibVid0vgNGFylLpGjNSwAwGR/Fe50uvqdtSF1TdKXMOut9P88Z3nTltRAL7g==",
+        },
+    },
+    "11.0.101": {
+        "version": "11.0.1",
+        "aspnetcore-runtime": {
+            "linux-arm64": "sha512-brMDIMLf7tkR8EIb3ebTO59q4bF28pa954kyMWZE+wnzI1+LCQkQ6W+UOFGjgIn/Ar7tf7iPW+C/+qFzQdulTA==",
+            "linux-x64": "sha512-3QIJJH1NBQLnKkGkvuhGbreODCaE2f4kfBy2QD2fbwH7KJFppm18tKwm8KyguIuYcgQni1utpiBmQ51VNLhR6Q==",
+            "osx-arm64": "sha512-1jT2v9Ic8p1oLZSzH0YfxoVpfIOUC+dk1dN91ntIy6EYvD3A0JNFwwj/cqanjAzR6rsyZMfpj1mQ4UriOgca1g==",
+            "osx-x64": "sha512-/PZaYmOxzJgZQ+3qFOaJyHnyUYwdBkA0RNM5CqYjGXjSiuBd5b64tYFEjwOt1am4AUAHQJc3FO85cLH6zZmZLA==",
+            "win-arm64": "sha512-jTPPaQvzAppWdKTfYHr+0UZ24VVN6YETjdfMm7BOlQ+sZIy0YTle8fz0WCNRBaPYQ1f3654BJLYBDGutAflfkA==",
+            "win-x64": "sha512-ytu1LlPqEKRn6OdlV81oJaB562eCEQLI4d1iTvIXbBFfMzklmhKXpnk8BRie11OVu7k8d/aceQAaY14V86xJOw==",
+        },
+        "Microsoft.NETCore.App.Host": {
+            "linux-arm64": "sha512-bovgcXYmtzN0dBWHdb9xnMZTOFwJbok7HwKdsM1Va1lOCb+gWVyb9j7h67sRkEtLqNlzZLRBCYL/X9Bc16dJCQ==",
+            "linux-x64": "sha512-VpQsMA90ZXQsgOBeftO6B8jn8iST0q+35441J3j774vbURa4zmcYkHa9qnJ4mCjC8qEgc4tlb1hDkQL+lAhGYw==",
+            "osx-arm64": "sha512-1NhYu+9pwj+qff54k5ITl4CwvzPnZs/QR3P31nSD4HvzNjuKDrWCohF3E5eiiy0i8qUlgL1/FVOcFr5C0POyPA==",
+            "osx-x64": "sha512-6/yVvLdrU9SJFW4hHDWb/WJsZFc4TIBuZT4VbsN2OcHJMaIRM/06/yeDLD4riVDufcl4tKN/vUgq6l91mNrvgg==",
+            "win-arm64": "sha512-qM9Y+S9p8bVxpwVUX+9c2TLozO+CXoZwtfyJMJF0E9MaBtn/BOr9TfAug7IhpNKYutZGKQwCUBRFnNCYXqy/mA==",
+            "win-x64": "sha512-/6II0JmwhmvrZANSajv+W8HmhJF5v5qMLTda9C5r1LlqhXsTQOE2uwq4huy3unq0Ajd0aNU4f69P2WHv542RJA==",
         },
     },
 }
@@ -690,7 +754,7 @@ csharp_toolchains_hub = repository_rule(
             doc = "SDK version that targets with no target_framework build with. Defaults to the newest in dotnet_versions.",
         ),
         "dotnet_versions": attr.string_list(
-            default = ["8.0.428", "9.0.321", "10.0.115"],
+            default = ["8.0.428", "9.0.321", "10.0.116"],
             doc = "Supported .NET SDK version strings.",
         ),
         "runtime_versions": attr.string_list(

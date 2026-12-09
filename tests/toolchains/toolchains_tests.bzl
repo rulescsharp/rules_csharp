@@ -85,7 +85,7 @@ mirror_only_without_public_sources_test = unittest.make(_mirror_only_without_pub
 
 def _ref_packs_cover_builtin_sdks_impl(ctx):
     env = unittest.begin(ctx)
-    for sdk in ["8.0.428", "9.0.321", "10.0.115", "11.0.100"]:
+    for sdk in ["8.0.428", "9.0.321", "10.0.115", "10.0.116", "11.0.100", "11.0.101"]:
         asserts.true(env, sdk in DOTNET_REF_PACKS, "No targeting packs for SDK " + sdk)
     for sdk, packs in DOTNET_REF_PACKS.items():
         major_minor = ".".join(sdk.split(".")[:2]) + "."
