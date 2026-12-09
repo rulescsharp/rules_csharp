@@ -394,7 +394,7 @@ platform(
 
 no_sdk_platform_failure_test(
     name = "no_sdk_platform_test",
-    message = "tests/analysis:lib_a has no .NET SDK for target_framework net10.0 on this platform",
+    message = "tests/analysis:lib_a has no .NET SDK for target_framework net10.0 on this platform. Add its .NET version to csharp.toolchain(dotnet_versions = [...]) in MODULE.bazel, or see why no SDK matches the platform with '--toolchain_resolution_debug=\\Q//csharp:toolchain_type\\E'.",
     target_under_test = ":lib_a",
 )
 

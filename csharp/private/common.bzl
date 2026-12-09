@@ -85,7 +85,9 @@ def csharp_toolchain(ctx):
     tfm = ctx.attr._target_framework_flag[BuildSettingInfo].value
     fail("""{} has no .NET SDK for target_framework {} on this platform. Add its .NET version to \
 csharp.toolchain(dotnet_versions = [...]) in MODULE.bazel, or see why no SDK matches the platform with \
---toolchain_resolution_debug=@rules_csharp//csharp:toolchain_type.""".format(
+'--toolchain_resolution_debug=\\Q{}\\E'.""".format(
         ctx.label,
         tfm or "\"\"",
+        # The flag is a regex over canonical labels, and the root module's have no repo name.
+        str(Label(_TOOLCHAIN_TYPE)).removeprefix("@@"),
     ))
