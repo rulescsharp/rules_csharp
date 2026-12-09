@@ -63,6 +63,8 @@ GENERATE_DOCUMENTATION_FILE_DOC = """Writes the `///` comments to `<assembly>.xm
 MSBuild, the compiler then warns with CS1591 for each public member that has no `///` comment, which fails the build \
 under `warn_as_error` unless `nowarn` lists it."""
 
+LANGVERSION_DOC = """C# language version, the same as MSBuild `LangVersion`, such as `13`, `latest` or `preview`. Unset, it is the default C# version of the target framework like dotnet build, so `net8.0` compiles as C# 12 and `net10.0` as C# 14, whichever SDK compiles. See [C# language versioning](https://learn.microsoft.com/dotnet/csharp/language-reference/language-versioning)."""
+
 WARNING_LEVEL_DOC = """Compiler warning level, the same as MSBuild `WarningLevel`. The default `-1` uses the major \
 version of the target framework like dotnet build, so `net10.0` compiles with `-warn:10` and reports the \
 [warning waves](https://learn.microsoft.com/dotnet/csharp/language-reference/compiler-messages/warning-waves) \
@@ -297,8 +299,6 @@ def compile_assembly(ctx, srcs, deps, exports, target_framework, is_analyzer = F
     args.append("-highentropyva+")
     args.append("-nullable:enable")
     # Language and diagnostic invariant flags
-    langversion = getattr(ctx.attr, "langversion", "latest")
-    args.append("-langversion:" + langversion)
     # MSBuild always turns off these assembly version unification warnings.
     args.append("-nowarn:1701,1702")
     if getattr(ctx.attr, "warn_as_error", False):
@@ -335,6 +335,10 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
     # warning wave through .NET 10.
     warning_level = getattr(ctx.attr, "warning_level", -1)
     args.append("-warn:%d" % (major if warning_level < 0 else warning_level))
+
+    # dotnet build picks the C# version from the target framework, so the newest compiler doesn't move
+    # an older framework to a language its runtime may not support. net5.0 through net11.0 map to C# major + 4.
+    args.append("-langversion:" + (getattr(ctx.attr, "langversion", "") or str(major + 4)))
 
     for d in getattr(ctx.attr, "defines", []):
         args.append("-define:" + d)
@@ -1015,8 +1019,7 @@ _COMMON_ATTRS = {
         doc = INTERNALS_VISIBLE_TO_DOC,
     ),
     "langversion": attr.string(
-        default = "latest",
-        doc = "Target C# language version specification.",
+        doc = LANGVERSION_DOC,
     ),
     "output_assembly": attr.string(
         default = "",

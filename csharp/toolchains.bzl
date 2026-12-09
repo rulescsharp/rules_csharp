@@ -671,7 +671,9 @@ def _csharp_toolchains_hub_impl(repository_ctx):
             for target_p, target_info in PLATFORMS.items():
                 impl_name = "csharp_toolchain_{}_{}_{}".format(v_slug, exec_p, target_p)
 
-                # Reference assemblies are the same for every RID, so they never come from the target's SDK.
+                # Like dotnet build, every target framework compiles with the newest SDK, which takes the
+                # framework's APIs from its reference pack. Those are the same for every RID, so they never
+                # come from the target's SDK.
                 exec_repo = "dotnet_exec_{}_{}".format(v_slug, exec_p)
                 has_ref = version in repository_ctx.attr.ref_pack_versions
 
@@ -682,11 +684,11 @@ def _csharp_toolchains_hub_impl(repository_ctx):
 
                 lines.append("""csharp_toolchain(
     name = "{impl_name}",
-    dotnet_muxer = "@dotnet_exec_{v_slug}_{exec_p}//:dotnet_muxer",
-    csc_dll = "@dotnet_exec_{v_slug}_{exec_p}//:csc_dll",
-    csc_worker = "@dotnet_exec_{v_slug}_{exec_p}//:csc_worker",
-    csc_worker_files = ["@dotnet_exec_{v_slug}_{exec_p}//:csc_worker_files"],
-    dotnet_runtime_files = ["@dotnet_exec_{v_slug}_{exec_p}//:dotnet_runtime_files"],
+    dotnet_muxer = "@dotnet_exec_{newest_slug}_{exec_p}//:dotnet_muxer",
+    csc_dll = "@dotnet_exec_{newest_slug}_{exec_p}//:csc_dll",
+    csc_worker = "@dotnet_exec_{newest_slug}_{exec_p}//:csc_worker",
+    csc_worker_files = ["@dotnet_exec_{newest_slug}_{exec_p}//:csc_worker_files"],
+    dotnet_runtime_files = ["@dotnet_exec_{newest_slug}_{exec_p}//:dotnet_runtime_files"],
     ref_pack = ["@{ref}//:ref_pack"],
     ref_pack_analyzers = ["@{ref}//:ref_pack_analyzers"],
     aspnetcore_ref_pack = ["@{aspnetcore_ref}//:aspnetcore_ref_pack"],
@@ -694,13 +696,13 @@ def _csharp_toolchains_hub_impl(repository_ctx):
     host_pack = "@{apphost_repo}//:host_pack",
     runtime_muxer = "@{runtime_repo}//:dotnet_muxer",
     runtime_pack = ["@{runtime_repo}//:runtime_pack"],
-    sdk_files = ["@dotnet_exec_{v_slug}_{exec_p}//:sdk_files"],
+    sdk_files = ["@dotnet_exec_{newest_slug}_{exec_p}//:sdk_files"],
     target_framework = "{tfm}",
     target_rid = "{target_rid}",
     host_rid = "{host_rid}",
-    net_analyzers = ["@dotnet_exec_{v_slug}_{exec_p}//:net_analyzers"],
-    vstest_dll = "@dotnet_exec_{v_slug}_{exec_p}//:vstest_dll",
-    vstest_files = ["@dotnet_exec_{v_slug}_{exec_p}//:vstest_files"],
+    net_analyzers = ["@dotnet_exec_{newest_slug}_{exec_p}//:net_analyzers"],
+    vstest_dll = "@csharp_vstest//:vstest_dll",
+    vstest_files = ["@csharp_vstest//:vstest_files"],
     supports_path_mapping = {supports_path_mapping},
 )
 """.format(
@@ -709,6 +711,7 @@ def _csharp_toolchains_hub_impl(repository_ctx):
                     exec_p = exec_p,
                     host_rid = exec_info["rid"],
                     impl_name = impl_name,
+                    newest_slug = newest_slug,
                     supports_path_mapping = supports_path_mapping,
                     ref = "dotnet_ref_" + v_slug if has_ref else exec_repo,
                     runtime_repo = runtime_repo,
@@ -751,7 +754,7 @@ csharp_toolchains_hub = repository_rule(
     implementation = _csharp_toolchains_hub_impl,
     attrs = {
         "default_version": attr.string(
-            doc = "SDK version that targets with no target_framework build with. Defaults to the newest in dotnet_versions.",
+            doc = "Version whose target framework applies to targets with no target_framework. Defaults to the newest in dotnet_versions.",
         ),
         "dotnet_versions": attr.string_list(
             default = ["8.0.428", "9.0.321", "10.0.116"],

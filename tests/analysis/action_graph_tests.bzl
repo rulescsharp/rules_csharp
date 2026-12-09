@@ -228,6 +228,25 @@ compile_reads_exec_sdk_only_test = analysistest.make(
     },
 )
 
+def _newest_exec_sdk_only_test_impl(ctx):
+    env = analysistest.begin(ctx)
+    target = analysistest.target_under_test(env)
+
+    # Like dotnet build, every target framework compiles and tests with the newest SDK, so a build
+    # that targets several .NET versions fetches one SDK per exec platform.
+    files = target[DefaultInfo].default_runfiles.files.to_list() + [f for a in analysistest.target_actions(env) for f in a.inputs.to_list()]
+    newest = "dotnet_exec_%s_" % ctx.attr.newest.replace(".", "_")
+    sdks = {_sdk_repo(f): None for f in files if _sdk_repo(f)}
+    asserts.true(env, [r for r in sdks if r.startswith(newest)], "Expected files of the newest SDK %s*" % newest)
+    asserts.equals(env, [], sorted([r for r in sdks if not r.startswith(newest)]), "Expected no SDK but %s*" % newest)
+
+    return analysistest.end(env)
+
+newest_exec_sdk_only_test = analysistest.make(
+    _newest_exec_sdk_only_test_impl,
+    attrs = {"newest": attr.string(mandatory = True)},
+)
+
 def _repo(f):
     # The canonical name of an extension repo ends in the name the extension gave it.
     return f.owner.repo_name.replace("~", "+").rpartition("+")[2] if f.owner else ""

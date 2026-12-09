@@ -31,15 +31,17 @@
 #    missing feed is skipped. On Bazel 8.5 and later it still fetches with
 #    downloads disabled after packages.lock.json changes.
 # 10. With use_public_sources = False, an SDK patch version pinned only in
-#    sdk_checksums and coverlet.console come from a file mirror, and an empty
-#    mirror fails instead of falling back to Microsoft's CDN, also when a later
-#    tag leaves use_public_sources at its default.
+#    sdk_checksums, coverlet.console and the vstest package come from a file
+#    mirror, and an empty mirror fails instead of falling back to Microsoft's
+#    CDN, also when a later tag leaves use_public_sources at its default.
 # 11. A feed whose index.json is not a v3 service index fails and names it.
 # 12. The targeting and apphost packs come from a mirror that needs the
 #    toolchain tag's netrc, with its auth_patterns.
 # 13. A nuget_config with a <packageSourceMapping> fetches each package only
 #    from the sources its best pattern names, and a package that no pattern
 #    matches fails and names the package and the patterns.
+# 14. With the 8.0 and 10.0 SDKs configured, analyzing a net8.0 library
+#    fetches only the 10.0 SDK.
 #
 # Output bases and feeds sit under a path with a space and a %.
 set -euo pipefail
@@ -404,6 +406,7 @@ SDK_ARCHIVE="dotnet-sdk-$SDK_VERSION-linux-x64.tar.gz"
 SDK_SHA512=2f166f7f3bd508154d72d1783ffac6e0e3c92023ccc2c6de49d22b411fc8b9e6dd03e7576acc1bb5870a6951181129ba77f3bf94bb45fe9c70105b1b896b9bb9
 SDK_MIRROR="$WORK/sdk mirror"
 COVERLET=coverlet.console.10.1.0.nupkg
+VSTEST=microsoft.testplatform.portable.18.12.0.nupkg
 
 write_sdk_module() {
   local dir="$1" mirror_url="$2"
@@ -422,7 +425,7 @@ csharp.toolchain(
     sdk_checksums = {"$SDK_ARCHIVE": "$SDK_SHA512"},
     use_public_sources = False,
 )
-use_repo(csharp, "csharp_coverlet", "dotnet_exec_8_0_404_linux_x86_64")
+use_repo(csharp, "csharp_coverlet", "csharp_vstest", "dotnet_exec_8_0_404_linux_x86_64")
 MODULE
   touch "$dir/BUILD.bazel"
 }
@@ -468,18 +471,20 @@ if grep -qE "builds\.dotnet\.microsoft\.com|azureedge\.net" "$WORK/sdk_two_tags.
   exit 1
 fi
 
-echo "--- public sources off, SDK and coverlet from a mirror"
+echo "--- public sources off, SDK, coverlet and vstest from a mirror"
 mkdir -p "$SDK_MIRROR/dotnet/Sdk/$SDK_VERSION"
 curl -fsSL -o "$SDK_MIRROR/dotnet/Sdk/$SDK_VERSION/$SDK_ARCHIVE" \
   "https://builds.dotnet.microsoft.com/dotnet/Sdk/$SDK_VERSION/$SDK_ARCHIVE"
 curl -fsSL -o "$SDK_MIRROR/$COVERLET" \
   "https://api.nuget.org/v3-flatcontainer/coverlet.console/10.1.0/$COVERLET"
+curl -fsSL -o "$SDK_MIRROR/$VSTEST" \
+  "https://api.nuget.org/v3-flatcontainer/microsoft.testplatform.portable/18.12.0/$VSTEST"
 write_sdk_module "$WORK/sdk" "$(file_url "$SDK_MIRROR")"
 OUTPUT_BASES+=("$WORK/output base 8")
 (cd "$WORK/sdk" && bazel --output_base="$WORK/output base 8" query \
-  --repository_cache="$WORK/sdk repo cache" "@dotnet_exec_8_0_404_linux_x86_64//:all + @csharp_coverlet//:files")
+  --repository_cache="$WORK/sdk repo cache" "@dotnet_exec_8_0_404_linux_x86_64//:all + @csharp_coverlet//:files + @csharp_vstest//:vstest_files")
 
-echo "--- targeting and apphost packs from a mirror behind the tag's netrc"
+echo "--- targeting and apphost packs and vstest from a mirror behind the tag's netrc"
 PACK_VERSION=10.0.15
 AUTH_MIRROR="$WORK/auth mirror"
 mkdir -p "$AUTH_MIRROR"
@@ -487,6 +492,7 @@ for nupkg in microsoft.netcore.app.ref microsoft.netcore.app.host.linux-x64; do
   curl -fsSL -o "$AUTH_MIRROR/$nupkg.$PACK_VERSION.nupkg" \
     "https://api.nuget.org/v3-flatcontainer/$nupkg/$PACK_VERSION/$nupkg.$PACK_VERSION.nupkg"
 done
+cp "$SDK_MIRROR/$VSTEST" "$AUTH_MIRROR/"
 # Serves the mirror only to "Bearer secret" and logs each file it serves, so a
 # fetch that skips the netrc falls back to nuget.org and leaves the log empty.
 python3 - "$AUTH_MIRROR" "$WORK/auth_port" "$WORK/auth_served" <<'PY' &
@@ -525,20 +531,24 @@ csharp.toolchain(
     mirror_urls = ["http://127.0.0.1:$(cat "$WORK/auth_port")"],
     netrc = "//:custom.netrc",
 )
-use_repo(csharp, "dotnet_apphost_10_0_115_linux_x86_64", "dotnet_ref_10_0_115")
+use_repo(csharp, "csharp_vstest", "dotnet_apphost_10_0_115_linux_x86_64", "dotnet_ref_10_0_115")
 MODULE
 touch "$WORK/auth/BUILD.bazel"
 echo "machine 127.0.0.1 password secret" >"$WORK/auth/custom.netrc"
 OUTPUT_BASES+=("$WORK/output base 17")
 (cd "$WORK/auth" && bazel --output_base="$WORK/output base 17" query \
   --repository_cache="$WORK/auth repo cache" \
-  "@dotnet_ref_10_0_115//:ref_pack + @dotnet_apphost_10_0_115_linux_x86_64//:host_pack")
+  "@dotnet_ref_10_0_115//:ref_pack + @dotnet_apphost_10_0_115_linux_x86_64//:host_pack + @csharp_vstest//:vstest_files")
 for nupkg in microsoft.netcore.app.ref microsoft.netcore.app.host.linux-x64; do
   if ! grep -qx "/$nupkg.$PACK_VERSION.nupkg" "$WORK/auth_served" 2>/dev/null; then
     echo "FAIL: $nupkg did not come from the mirror with the netrc" >&2
     exit 1
   fi
 done
+if ! grep -qx "/$VSTEST" "$WORK/auth_served"; then
+  echo "FAIL: vstest did not come from the mirror with the netrc" >&2
+  exit 1
+fi
 
 echo "--- nuget_config with <clear /> and another feed's index.json"
 V3_FEED="$WORK/v3 feed"
@@ -638,6 +648,39 @@ fi
 if ! grep -q "index.json is not a v3 service index" "$WORK/not_index.log"; then
   cat "$WORK/not_index.log"
   echo "FAIL: the error does not name the index.json" >&2
+  exit 1
+fi
+
+echo "--- two SDKs, a net8.0 library analyzes with only the newest SDK fetched"
+mkdir -p "$WORK/two sdks"
+cat >"$WORK/two sdks/MODULE.bazel" <<MODULE
+bazel_dep(name = "rules_csharp")
+local_path_override(
+    module_name = "rules_csharp",
+    path = "$RULES_CSHARP",
+)
+
+csharp = use_extension("@rules_csharp//csharp:extensions.bzl", "csharp")
+csharp.toolchain(
+    dotnet_versions = ["8.0.428", "10.0.116"],
+)
+MODULE
+cat >"$WORK/two sdks/BUILD.bazel" <<'BUILD'
+load("@rules_csharp//csharp:defs.bzl", "csharp_library")
+
+csharp_library(
+    name = "lib",
+    srcs = ["Lib.cs"],
+    target_framework = "net8.0",
+)
+BUILD
+echo "public static class Lib { }" >"$WORK/two sdks/Lib.cs"
+OUTPUT_BASES+=("$WORK/output base 18")
+(cd "$WORK/two sdks" && bazel --output_base="$WORK/output base 18" cquery \
+  --repository_cache="$WORK/sdk repo cache" //:lib)
+fetched=$(ls "$WORK/output base 18/external" | grep -o 'dotnet_exec_[0-9_]*linux_x86_64$' | sort -u)
+if [[ "$fetched" != dotnet_exec_10_0_116_linux_x86_64 ]]; then
+  echo "FAIL: a net8.0 library fetched these SDKs instead of only 10.0.116:" $fetched >&2
   exit 1
 fi
 

@@ -5,8 +5,8 @@ load(
     "abi_refout_action_test",
     "additional_compiler_options_action_test",
     "analyzes_test",
-    "compile_reads_exec_sdk_only_test",
     "compilation_mode_action_test",
+    "compile_reads_exec_sdk_only_test",
     "cross_app_reads_target_runtime_test",
     "content_once_test",
     "coverage_includes_action_test",
@@ -17,6 +17,7 @@ load(
     "csc_worker_action_test",
     "dependency_pdb_test",
     "editorconfig_action_test",
+    "newest_exec_sdk_only_test",
     "friend_ref_action_test",
     "expect_failure_test",
     "framework_reference_action_test",
@@ -748,6 +749,48 @@ target_framework_action_test(
     name = "default_target_framework_action_test",
     expected_tfm = "net11.0",
     target_under_test = ":lib_a",
+)
+
+# Like dotnet build, every target framework builds and tests with the newest SDK, and the C# version
+# follows the target framework unless langversion sets it.
+csharp_test(
+    name = "net8_library_test",
+    srcs = ["CrossApp.cs"],
+    tags = ["manual"],
+    target_framework = "net8.0",
+    target_type = "library",
+    deps = [":net8_lib"],
+)
+
+newest_exec_sdk_only_test(
+    name = "net8_newest_exec_sdk_only_test",
+    newest = "11.0.101",
+    target_under_test = ":net8_library_test",
+)
+
+compilation_mode_action_test(
+    name = "net8_default_langversion_action_test",
+    expected_flags = ["-langversion:12"],
+    target_under_test = ":net8_lib",
+)
+
+compilation_mode_action_test(
+    name = "net11_default_langversion_action_test",
+    expected_flags = ["-langversion:15"],
+    target_under_test = ":net11_lib",
+)
+
+csharp_library(
+    name = "preview_net8_lib",
+    srcs = ["LibA.cs"],
+    langversion = "preview",
+    target_framework = "net8.0",
+)
+
+compilation_mode_action_test(
+    name = "explicit_langversion_action_test",
+    expected_flags = ["-langversion:preview"],
+    target_under_test = ":preview_net8_lib",
 )
 
 # Like dotnet build, the warning level follows the target framework unless warning_level sets it.
