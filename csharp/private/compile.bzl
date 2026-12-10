@@ -2,7 +2,7 @@
 
 load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
 load("@dotnet_toolchains//:defs.bzl", "DEFAULT_TARGET_FRAMEWORK")
-load(":common.bzl", "CSHARP_TOOLCHAIN", "TARGET_FRAMEWORKS", "TARGET_FRAMEWORK_DOC", "TARGET_FRAMEWORK_FLAG_ATTR", "assembly_copies", "csharp_toolchain", "target_framework_transition")
+load(":common.bzl", "CSHARP_TOOLCHAIN", "TARGET_FRAMEWORKS", "TARGET_FRAMEWORK_DOC", "TARGET_FRAMEWORK_FLAG_ATTR", "assembly_copies", "base64", "csharp_toolchain", "target_framework_transition")
 load(":providers.bzl", "CSharpAnalyzerInfo", "CSharpInfo", "CSharpToolchainInfo")
 load(":toolchain_impl.bzl", "SEALED_DOTNET_ENV")
 
@@ -23,6 +23,12 @@ collection (MSBuild `ServerGarbageCollection`) in its runtimeconfig.json. Other 
 collection and the default roll forward, which stays on their own .NET major version, like dotnet build. `Microsoft.NET.Sdk.Worker` adds the \
 Microsoft.Extensions hosting usings and, as in MSBuild, no reference, so the target also needs \
 `framework_references = ["Microsoft.AspNetCore.App"]` or the Microsoft.Extensions.Hosting NuGet package."""
+
+SRCS_DOC = """Source files to compile: C# (`.cs`), Razor components (`.razor`) and Razor pages and views (`.cshtml`). \
+Razor files compile with the SDK's Razor source generator, the same as `sdk = "Microsoft.NET.Sdk.Web"` in dotnet build, \
+under the namespace of `output_assembly` and their path in the package. Like dotnet build, a web `csharp_binary` or \
+`csharp_test` names each library it depends on that has `.cshtml` files as an MVC application part, so `MapRazorPages` \
+serves its pages. Scoped CSS and static web assets are not built."""
 
 RESOURCES_DOC = """Files to embed in the assembly, the same as MSBuild `EmbeddedResource`, each mapped to its \
 manifest resource name. An empty name defaults to `<output_assembly>.<file name>`. A `.resx` file is compiled to \
@@ -260,9 +266,26 @@ def compile(ctx, srcs, deps = [], exports = [], target_framework = "", is_analyz
 def compile_impl(ctx, is_analyzer = False, extra_srcs = [], out_dir = ""):
     return compile_assembly(ctx, ctx.files.srcs, ctx.attr.deps, getattr(ctx.attr, "exports", []), getattr(ctx.attr, "target_framework", ""), is_analyzer = is_analyzer, out_dir = out_dir, extra_srcs = extra_srcs)
 
+def _razor_properties(assembly, major, sdk_version):
+    """Returns the build properties the Razor generator reads, as the SDK's Razor targets set them.
+
+    Its Sdk.Razor.CurrentVersion.targets maps each target framework to the same RazorLangVersion, except that SDKs
+    before 11 stop at 9.0, so they map net10.0 to 9.0.
+    """
+    sdk_major = int(sdk_version.split(".")[0])
+    razor_major = major if sdk_major >= 11 else min(major, 9)
+    return "build_property.RootNamespace = %s\nbuild_property.RazorLangVersion = %d.0\n" % (assembly, razor_major)
+
 def compile_assembly(ctx, srcs, deps, exports, target_framework, is_analyzer = False, out_dir = "", extra_srcs = [], target_type = None):
     """Implements compile, with the output directory, the sources that go after the synthesized ones and a target_type that overrides the attribute."""
     toolchain = csharp_toolchain(ctx)
+    razor_srcs = [s for s in srcs if s.extension in ("razor", "cshtml")]
+    srcs = [s for s in srcs if s.extension not in ("razor", "cshtml")]
+    if razor_srcs:
+        if getattr(ctx.attr, "sdk", "") != "Microsoft.NET.Sdk.Web":
+            fail("%s: Razor srcs (%s) need sdk = \"Microsoft.NET.Sdk.Web\", which brings the Razor source generator and the ASP.NET Core references, the same as dotnet build." % (ctx.label, razor_srcs[0].basename))
+        if not toolchain.razor_generator.to_list() or not toolchain.sdk_version:
+            fail("%s: Razor srcs need a C# toolchain with razor_generator and sdk_version, which this toolchain lacks." % ctx.label)
 
     assembly = output_assembly(ctx)
     inherited_framework = ctx.attr._target_framework_flag[BuildSettingInfo].value
@@ -473,21 +496,22 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
         net_analyzers = depset([a for a in net_analyzers.to_list() if a.basename not in package_names])
         analysis_level_configs = {a.basename: a for a in all_analyzers if a.extension == "globalconfig"} or analysis_level_configs
     analysis_level_config = analysis_level_configs.get("analysislevel_%d_default.globalconfig" % major)
-    for analyzer in net_analyzers.to_list() + analyzers:
+    razor_generator = toolchain.razor_generator.to_list() if razor_srcs else []
+    for analyzer in net_analyzers.to_list() + razor_generator + analyzers:
         args.append(("-analyzer:%s", analyzer))
     if analysis_level_config:
         args.append(("-analyzerconfig:%s", analysis_level_config))
 
     # The build properties dotnet build gives analyzers, such as the platforms CA1416 checks calls against.
     global_configs = [analysis_level_config] if analysis_level_config else []
-    if analyzers or net_analyzers.to_list():
+    if analyzers or net_analyzers.to_list() or razor_generator:
         build_properties = ctx.actions.declare_file(ctx.label.name + ".GeneratedMSBuildEditorConfig.editorconfig")
         ctx.actions.write(build_properties, """is_global = true
 build_property.TargetFramework = {tfm}
 build_property.TargetFrameworkIdentifier = .NETCoreApp
 build_property.TargetFrameworkVersion = v{version}
 build_property._SupportedPlatformList = Linux,macOS,Windows
-""".format(tfm = target_framework, version = framework_version))
+""".format(tfm = target_framework, version = framework_version) + (_razor_properties(assembly, major, toolchain.sdk_version) if razor_generator else ""))
         args.append(("-analyzerconfig:%s", build_properties))
         global_configs.append(build_properties)
 
@@ -496,6 +520,26 @@ build_property._SupportedPlatformList = Linux,macOS,Windows
         args.append(("-analyzerconfig:%s", f))
 
     additional_files = getattr(ctx.files, "additional_files", [])
+    if razor_srcs:
+        # The generator reads each file's TargetPath from a non-global editorconfig in the directory of links to the
+        # files, so its relative sections match in any execroot, sandbox or remote worker.
+        sections = []
+        for f in razor_srcs:
+            # The path in the owner's package, also for a file in an external repo, whose short_path starts with ../<repo>/.
+            rel = f.path.removeprefix(f.root.path + "/") if f.root.path else f.path
+            rel = rel.removeprefix(f.owner.workspace_root + "/") if f.owner.workspace_root else rel
+            rel = rel.removeprefix(f.owner.package + "/") if f.owner.package else rel
+            link = ctx.actions.declare_file(ctx.label.name + "_razor/" + rel)
+            ctx.actions.symlink(output = link, target_file = f)
+            additional_files = additional_files + [link]
+            sections.append("[/%s]\nbuild_metadata.AdditionalFiles.TargetPath = %s\nbuild_metadata.AdditionalFiles.CssScope =\n" % (rel, base64(rel)))
+        razor_config = ctx.actions.declare_file(ctx.label.name + "_razor/.editorconfig")
+        ctx.actions.write(razor_config, "root = true\n\n" + "\n".join(sections))
+        args.append(("-analyzerconfig:%s", razor_config))
+        global_configs.append(razor_config)
+        if major >= 10:
+            # Sdk.Razor.CurrentVersion.targets turns on the Roslyn tokenizer for net10.0 and later.
+            args.append("-features:use-roslyn-tokenizer=true")
     for f in additional_files:
         args.append(("-additionalfile:%s", f))
 
@@ -551,6 +595,13 @@ implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
             content = "// <auto-generated/>\n" + "\n".join(["global using global::" + ns + ";" for ns in namespaces]) + "\n",
         )
         synthesized_srcs.append(global_usings_file)
+
+    # dotnet build writes this attribute to <name>.RazorAssemblyInfo.cs when there are .cshtml files, so MVC and
+    # Razor Pages find the compiled views and pages.
+    if [f for f in razor_srcs if f.extension == "cshtml"]:
+        razor_info_file = ctx.actions.declare_file(ctx.label.name + ".RazorAssemblyInfo.cs")
+        ctx.actions.write(razor_info_file, '[assembly: global::Microsoft.AspNetCore.Mvc.ApplicationParts.ProvideApplicationPartFactoryAttribute("Microsoft.AspNetCore.Mvc.ApplicationParts.ConsolidatedAssemblyApplicationPartFactory, Microsoft.AspNetCore.Mvc.Razor")]\n')
+        synthesized_srcs.append(razor_info_file)
 
     # Synthesized AssemblyInfo. Like MSBuild, the TargetFramework attribute is always there, since vstest
     # reads it to pick the testhost and takes an assembly without it for netcoreapp1.0, which runs as x64 on Apple silicon.
@@ -613,7 +664,7 @@ implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
 
     # Inputs strictly limited to srcs, resources, toolchain ref_pack, analyzers, and transitive_compile_refs
     direct_inputs = [toolchain.csc_dll] + shared_srcs + resource_files + editorconfig_files + additional_files + internal_refs.values() + global_configs
-    transitive_inputs = [toolchain.ref_pack, net_analyzers, analyzers_depset] + ([depset(dep_compile_refs)] if dropped else transitive_compile_depsets) + aspnet_depsets
+    transitive_inputs = [toolchain.ref_pack, net_analyzers, depset(razor_generator), analyzers_depset] + ([depset(dep_compile_refs)] if dropped else transitive_compile_depsets) + aspnet_depsets
 
     # Bazel keys a persistent worker on its tools, so a changed CscWorker.dll starts a new worker.
     worker_tools = toolchain.csc_worker_files
@@ -756,6 +807,7 @@ implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
             runtime_dll = out_dll,
             pdb = pdb,
             compile_refs = tuple({f: None for f in [refout_dll, public_ref]}.keys()),
+            application_part = bool([f for f in razor_srcs if f.extension == "cshtml"]),
         )],
         transitive = [dep_assemblies],
         order = "preorder",
@@ -1115,9 +1167,9 @@ _COMMON_ATTRS = {
         ],
     ),
     "srcs": attr.label_list(
-        allow_files = [".cs"],
+        allow_files = [".cs", ".razor", ".cshtml"],
         default = [],
-        doc = "C# source files to compile.",
+        doc = SRCS_DOC,
     ),
     "target_framework": attr.string(
         default = "",

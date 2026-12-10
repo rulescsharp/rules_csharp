@@ -1,0 +1,21 @@
+load("@rules_csharp//csharp:defs.bzl", "csharp_library", "csharp_test")
+
+# The Razor source generator compiles the component and the page, the same as dotnet build.
+csharp_library(
+    name = "components",
+    srcs = [
+        "Hello.razor",
+        "Pages/Index.cshtml",
+        "_Imports.razor",
+    ],
+    output_assembly = "RulesCsharp.Examples.Razor",
+    sdk = "Microsoft.NET.Sdk.Web",
+)
+
+# Renders Hello.razor with HtmlRenderer and serves the library's Pages/Index.cshtml through MapRazorPages.
+csharp_test(
+    name = "razor_test",
+    srcs = ["RazorTest.cs"],
+    sdk = "Microsoft.NET.Sdk.Web",
+    deps = [":components"],
+)

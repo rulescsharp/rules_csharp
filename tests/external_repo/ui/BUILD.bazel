@@ -1,0 +1,10 @@
+load("@rules_csharp//csharp:defs.bzl", "csharp_library")
+
+# A Razor library in this repository, whose component namespaces follow its paths in this package.
+csharp_library(
+    name = "widgets",
+    srcs = ["Parts/Badge.razor"],
+    output_assembly = "Widgets",
+    sdk = "Microsoft.NET.Sdk.Web",
+    visibility = ["//visibility:public"],
+)

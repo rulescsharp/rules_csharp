@@ -168,6 +168,11 @@ _PROTO_DOC = ("The `proto_library` whose `.proto` files this target compiles to 
 
 _PROTO_ATTRS = dict(csharp_common.library_attrs)
 _PROTO_ATTRS.update({
+    "srcs": attr.label_list(
+        allow_files = [".cs"],
+        default = [],
+        doc = "C# source files to compile.",
+    ),
     "proto": attr.label(
         mandatory = True,
         providers = [ProtoInfo],

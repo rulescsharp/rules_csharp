@@ -45,11 +45,13 @@ def _csharp_toolchain_impl(ctx):
         host_rid = ctx.attr.host_rid,
         net_analyzers = depset([f for f in ctx.files.net_analyzers if f.extension == "dll"]),
         analysis_level_configs = {f.basename: f for f in ctx.files.net_analyzers if f.extension == "globalconfig"},
+        razor_generator = depset(ctx.files.razor_generator),
         ref_pack = depset(ref_files),
         ref_pack_analyzers = depset(ctx.files.ref_pack_analyzers),
         runtime_muxer = ctx.file.runtime_muxer or ctx.file.dotnet_muxer,
         runtime_pack = depset(runtime_files),
         sdk_files = depset(ctx.files.sdk_files),
+        sdk_version = ctx.attr.sdk_version,
         supports_path_mapping = ctx.attr.supports_path_mapping,
         target_framework = ctx.attr.target_framework,
         target_rid = ctx.attr.target_rid,
@@ -160,6 +162,14 @@ csharp_toolchain = rule(
             allow_files = True,
             cfg = "exec",
             doc = "The SDK's CA analyzer dlls and their analysislevel_<N>_default.globalconfig files.",
+        ),
+        "razor_generator": attr.label_list(
+            allow_files = True,
+            cfg = "exec",
+            doc = "The SDK's Razor source generator dlls, which compiles pass as analyzers when srcs include .razor or .cshtml files.",
+        ),
+        "sdk_version": attr.string(
+            doc = "Version of the SDK that razor_generator comes from, such as 11.0.101.",
         ),
     },
 )
