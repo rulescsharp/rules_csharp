@@ -459,6 +459,12 @@ filegroup(
     srcs = glob(["sdk/*/Roslyn/bincore/csc.dll"]),
 )
 
+# Writes and signs a macOS apphost the way dotnet build does.
+filegroup(
+    name = "host_model",
+    srcs = glob(["sdk/*/Microsoft.NET.HostModel.dll"]),
+)
+
 # The CA analyzers and their AnalysisLevel configs that dotnet build passes to every .NET project.
 filegroup(
     name = "net_analyzers",
@@ -601,9 +607,9 @@ def _dotnet_archive_impl(repository_ctx):
     )
     repository_ctx.file("BUILD.bazel", repository_ctx.attr.build_file_content)
 
-# http_archive only takes netrc as a path, so the packs get the SDK's netrc label and auth_patterns through this.
+# http_archive only takes netrc as a path, so the packs and coverlet get the SDK's netrc label and auth_patterns through this.
 dotnet_archive = repository_rule(
-    doc = "Downloads a .NET pack or runtime archive with the netrc and auth_patterns of the csharp.toolchain tag.",
+    doc = "Downloads a .NET pack, runtime or tool archive with the netrc and auth_patterns of the csharp.toolchain tag.",
     implementation = _dotnet_archive_impl,
     attrs = {
         "add_prefix": attr.string(
@@ -693,6 +699,7 @@ def _csharp_toolchains_hub_impl(repository_ctx):
     ref_pack_analyzers = ["@{ref}//:ref_pack_analyzers"],
     aspnetcore_ref_pack = ["@{aspnetcore_ref}//:aspnetcore_ref_pack"],
     aspnetcore_ref_pack_analyzers = ["@{aspnetcore_ref}//:aspnetcore_ref_pack_analyzers"],
+    host_model = "@dotnet_exec_{newest_slug}_{exec_p}//:host_model",
     host_pack = "@{apphost_repo}//:host_pack",
     runtime_muxer = "@{runtime_repo}//:dotnet_muxer",
     runtime_pack = ["@{runtime_repo}//:runtime_pack"],

@@ -484,7 +484,7 @@ OUTPUT_BASES+=("$WORK/output base 8")
 (cd "$WORK/sdk" && bazel --output_base="$WORK/output base 8" query \
   --repository_cache="$WORK/sdk repo cache" "@dotnet_exec_8_0_404_linux_x86_64//:all + @csharp_coverlet//:files + @csharp_vstest//:vstest_files")
 
-echo "--- targeting and apphost packs and vstest from a mirror behind the tag's netrc"
+echo "--- targeting and apphost packs, coverlet and vstest from a mirror behind the tag's netrc"
 PACK_VERSION=10.0.15
 AUTH_MIRROR="$WORK/auth mirror"
 mkdir -p "$AUTH_MIRROR"
@@ -492,7 +492,7 @@ for nupkg in microsoft.netcore.app.ref microsoft.netcore.app.host.linux-x64; do
   curl -fsSL -o "$AUTH_MIRROR/$nupkg.$PACK_VERSION.nupkg" \
     "https://api.nuget.org/v3-flatcontainer/$nupkg/$PACK_VERSION/$nupkg.$PACK_VERSION.nupkg"
 done
-cp "$SDK_MIRROR/$VSTEST" "$AUTH_MIRROR/"
+cp "$SDK_MIRROR/$COVERLET" "$SDK_MIRROR/$VSTEST" "$AUTH_MIRROR/"
 # Serves the mirror only to "Bearer secret" and logs each file it serves, so a
 # fetch that skips the netrc falls back to nuget.org and leaves the log empty.
 python3 - "$AUTH_MIRROR" "$WORK/auth_port" "$WORK/auth_served" <<'PY' &
@@ -531,24 +531,26 @@ csharp.toolchain(
     mirror_urls = ["http://127.0.0.1:$(cat "$WORK/auth_port")"],
     netrc = "//:custom.netrc",
 )
-use_repo(csharp, "csharp_vstest", "dotnet_apphost_10_0_115_linux_x86_64", "dotnet_ref_10_0_115")
+use_repo(csharp, "csharp_coverlet", "csharp_vstest", "dotnet_apphost_10_0_115_linux_x86_64", "dotnet_ref_10_0_115")
 MODULE
 touch "$WORK/auth/BUILD.bazel"
 echo "machine 127.0.0.1 password secret" >"$WORK/auth/custom.netrc"
 OUTPUT_BASES+=("$WORK/output base 17")
 (cd "$WORK/auth" && bazel --output_base="$WORK/output base 17" query \
   --repository_cache="$WORK/auth repo cache" \
-  "@dotnet_ref_10_0_115//:ref_pack + @dotnet_apphost_10_0_115_linux_x86_64//:host_pack + @csharp_vstest//:vstest_files")
+  "@dotnet_ref_10_0_115//:ref_pack + @dotnet_apphost_10_0_115_linux_x86_64//:host_pack + @csharp_coverlet//:files + @csharp_vstest//:vstest_files")
 for nupkg in microsoft.netcore.app.ref microsoft.netcore.app.host.linux-x64; do
   if ! grep -qx "/$nupkg.$PACK_VERSION.nupkg" "$WORK/auth_served" 2>/dev/null; then
     echo "FAIL: $nupkg did not come from the mirror with the netrc" >&2
     exit 1
   fi
 done
-if ! grep -qx "/$VSTEST" "$WORK/auth_served"; then
-  echo "FAIL: vstest did not come from the mirror with the netrc" >&2
-  exit 1
-fi
+for f in "$COVERLET" "$VSTEST"; do
+  if ! grep -qx "/$f" "$WORK/auth_served"; then
+    echo "FAIL: $f did not come from the mirror with the netrc" >&2
+    exit 1
+  fi
+done
 
 echo "--- nuget_config with <clear /> and another feed's index.json"
 V3_FEED="$WORK/v3 feed"

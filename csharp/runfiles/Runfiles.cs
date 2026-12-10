@@ -17,13 +17,15 @@ namespace RulesCsharp.Runfiles;
 /// </remarks>
 public sealed class Runfiles
 {
+    private readonly string? _manifestPath;
     private readonly IReadOnlyDictionary<string, string>? _manifest;
     private readonly string? _directory;
     private readonly RepoMapping _repoMapping;
 
-    private Runfiles(IReadOnlyDictionary<string, string>? manifest, string? directory)
+    private Runfiles(string? manifestPath, string? directory)
     {
-        _manifest = manifest;
+        _manifestPath = manifestPath;
+        _manifest = manifestPath != null ? LoadManifest(manifestPath) : null;
         _directory = directory;
         _repoMapping = LoadRepoMapping(Lookup("_repo_mapping"));
     }
@@ -46,16 +48,13 @@ public sealed class Runfiles
         {
             dir = exe + ".runfiles";
         }
-        if (!Directory.Exists(dir))
-        {
-            dir = null;
-        }
+        dir = Directory.Exists(dir) ? Path.GetFullPath(dir) : null;
 
         // The manifest lists files only, so a runfiles tree next to it still answers for
         // directories.
         if (File.Exists(manifestPath))
         {
-            return new Runfiles(LoadManifest(manifestPath), dir);
+            return new Runfiles(Path.GetFullPath(manifestPath), dir);
         }
 
         if (dir == null)
@@ -64,7 +63,32 @@ public sealed class Runfiles
                 "No Bazel runfiles found. Expected RUNFILES_MANIFEST_FILE, RUNFILES_DIR, TEST_SRCDIR, or a .runfiles tree next to the executable.");
         }
 
-        return new Runfiles(manifest: null, directory: dir);
+        return new Runfiles(manifestPath: null, directory: dir);
+    }
+
+    /// <summary>
+    /// Returns the environment variables that let a child process find these runfiles, with
+    /// absolute paths: <c>RUNFILES_MANIFEST_FILE</c> when a manifest was found, and
+    /// <c>RUNFILES_DIR</c> and <c>JAVA_RUNFILES</c> when a runfiles tree was found.
+    /// </summary>
+    /// <remarks>
+    /// A binary in <c>data</c> has no runfiles of its own. Its files are in the runfiles of
+    /// the program that depends on it. Copy these into
+    /// <see cref="System.Diagnostics.ProcessStartInfo.Environment"/> before starting it.
+    /// </remarks>
+    public IReadOnlyDictionary<string, string> EnvVars()
+    {
+        var env = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (_manifestPath != null)
+        {
+            env["RUNFILES_MANIFEST_FILE"] = _manifestPath;
+        }
+        if (_directory != null)
+        {
+            env["RUNFILES_DIR"] = _directory;
+            env["JAVA_RUNFILES"] = _directory;
+        }
+        return env;
     }
 
     /// <summary>

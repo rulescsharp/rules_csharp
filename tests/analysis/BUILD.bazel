@@ -4,6 +4,7 @@ load(
     ":action_graph_tests.bzl",
     "abi_refout_action_test",
     "additional_compiler_options_action_test",
+    "additional_files_action_test",
     "analyzes_test",
     "compilation_mode_action_test",
     "compile_reads_exec_sdk_only_test",
@@ -340,6 +341,11 @@ runtimeconfig_action_test(
     target_under_test = ":cross_app",
 )
 
+additional_files_action_test(
+    name = "additional_files_action_test",
+    target_under_test = "//tests/integration/additional_files:greeting_lib",
+)
+
 editorconfig_action_test(
     name = "editorconfig_action_test",
     target_under_test = "//tests/integration/editorconfig:editorconfig_lib",
@@ -441,7 +447,10 @@ csharp_test(
     srcs = ["CrossApp.cs"],
     tags = ["manual"],
     target_type = "library",
-    deps = [":lib_b"],
+    deps = [
+        ":lib_b",
+        "@nuget//:Microsoft.NET.Test.Sdk",
+    ],
 )
 
 dependency_pdb_test(
@@ -494,6 +503,25 @@ expect_failure_test(
     name = "package_name_clash_test",
     message = "tests/analysis:package_name_lib so each name is unique.",
     target_under_test = ":package_name_app",
+)
+
+# A library test with no Microsoft.NET.Test.Sdk has no testhost.dll of its own, so it names the
+# missing package at analysis time instead of aborting in vstest.
+csharp_test(
+    name = "no_test_sdk_test_lib",
+    srcs = ["LibA.cs"],
+    tags = ["manual"],
+    target_type = "library",
+    deps = [
+        "@nuget//:xunit",
+        "@nuget//:xunit.runner.visualstudio",
+    ],
+)
+
+expect_failure_test(
+    name = "missing_test_sdk_test",
+    message = "Add Microsoft.NET.Test.Sdk to deps",
+    target_under_test = ":no_test_sdk_test_lib",
 )
 
 # One library built for two frameworks is still one assembly, so the app loads it fine.
@@ -669,6 +697,33 @@ expect_failure_test(
     target_under_test = ":content_exe_clash_app",
 )
 
+# The second apphost an xUnit v3 library test gets next to its dll counts too.
+csharp_test(
+    name = "content_xunit3_apphost_clash_test_lib",
+    srcs = ["LibA.cs"],
+    copy_to_output = select({
+        "@platforms//os:windows": {"LibA.cs": "xunit3_clash.exe"},
+        "//conditions:default": {"LibA.cs": "xunit3_clash"},
+    }),
+    output_assembly = "xunit3_clash",
+    tags = ["manual"],
+    target_type = "library",
+    deps = [
+        "@xunit3_nuget//:Microsoft.NET.Test.Sdk",
+        "@xunit3_nuget//:xunit.runner.visualstudio",
+        "@xunit3_nuget//:xunit.v3",
+    ],
+)
+
+expect_failure_test(
+    name = "content_xunit3_apphost_clash_test",
+    message = select({
+        "@platforms//os:windows": "content file tests/analysis/LibA.cs and tests/analysis/content_xunit3_apphost_clash_test_lib_/xunit3_clash.exe both land at xunit3_clash.exe",
+        "//conditions:default": "content file tests/analysis/LibA.cs and tests/analysis/content_xunit3_apphost_clash_test_lib_/xunit3_clash both land at xunit3_clash",
+    }),
+    target_under_test = ":content_xunit3_apphost_clash_test_lib",
+)
+
 msbuild_parity_action_test(
     name = "msbuild_parity_action_test",
     target_under_test = ":lib_a",
@@ -759,7 +814,10 @@ csharp_test(
     tags = ["manual"],
     target_framework = "net8.0",
     target_type = "library",
-    deps = [":net8_lib"],
+    deps = [
+        ":net8_lib",
+        "@nuget//:Microsoft.NET.Test.Sdk",
+    ],
 )
 
 newest_exec_sdk_only_test(

@@ -84,6 +84,7 @@ These attributes do the same job as the MSBuild items and properties of a `.cspr
 | `<FrameworkReference Include="Microsoft.AspNetCore.App" />` | `framework_references = ["Microsoft.AspNetCore.App"]` |
 | `<AssemblyName>` | `output_assembly` |
 | `<EditorConfigFiles Include=".editorconfig" />` | `editorconfig_files = [".editorconfig"]` |
+| `<AdditionalFiles Include="BannedSymbols.txt" />` | `additional_files = ["BannedSymbols.txt"]` |
 | `<AllowUnsafeBlocks>true</AllowUnsafeBlocks>` | `allow_unsafe_blocks = True` |
 | `<GenerateDocumentationFile>true</GenerateDocumentationFile>` | `generate_documentation_file = True` |
 | `<DefineConstants>` | `defines` |
@@ -155,6 +156,26 @@ csharp_test(
 )
 ```
 
+An xUnit v3 test needs no handwritten `Main`. Its MSBuild targets generate one, and a library test that
+depends on `xunit.v3` gets the same one, so its VSTest adapter can start the test:
+
+```starlark
+csharp_test(
+    name = "xunit3_test",
+    srcs = ["XunitV3Test.cs"],
+    target_type = "library",
+    deps = [
+        "@nuget//:Microsoft.NET.Test.Sdk",
+        "@nuget//:xunit.runner.visualstudio",
+        "@nuget//:xunit.v3",
+    ],
+)
+```
+
+That generated `Main` must be the test's only entry point. A source file with its own `Main` fails with CS0017, and
+one with top-level statements takes over with warning CS7022, so the test runs that program instead of xUnit, or
+fails to build with `warn_as_error`.
+
 A test that runs no tests fails, so a missing adapter or a filter that matches nothing can't pass by
 accident. `test_filter` and `--test_filter` take a VSTest
 [filter](https://learn.microsoft.com/dotnet/core/testing/selective-unit-tests) such as
@@ -196,7 +217,10 @@ through Bazel's [test environment](https://bazel.build/reference/test-encycloped
   With 11.0.101 listed, targets without `target_framework` build on `net11.0`. Other versions need
   `sdk_checksums`. A target whose framework has no configured SDK fails with an error that names the
   framework.
-- Linux and macOS on x86_64 and arm64, and Windows on x64 and Arm64.
+- Linux and macOS on x86_64 and arm64, and Windows on x64 and Arm64. A binary built for macOS gets an
+  ad hoc code signature like one from `dotnet build`, so it launches on Apple Silicon. Every framework
+  signs with the newest configured SDK, so building one on Linux or Windows needs a .NET 10 or later SDK
+  in `dotnet_versions`, since older SDKs can only sign on a Mac. net8.0 apps sign fine next to 10.0.
 - NuGet packages get their `runtimes/` files for `linux-x64`, `linux-arm64`, `osx-arm64`, `osx-x64`,
   `win-x64` and `win-arm64`. Like `dotnet restore`, each RID falls back along the
   [RID graph](https://learn.microsoft.com/en-us/dotnet/core/rid-catalog) to the first match:
@@ -292,6 +316,10 @@ Call `Runfiles.Create()` then `Rlocation("_main/path/to/file")` (or the module n
 and falls back to the runfiles directory otherwise. File names with spaces resolve in both, and a
 data directory resolves whenever the runfiles tree exists. See [examples/web](examples/web/).
 
+A binary in `data` has no runfiles of its own, since its files are in the runfiles of the program
+that starts it. Copy `Runfiles.EnvVars()` into `ProcessStartInfo.Environment` before starting it so
+its own `Runfiles.Create()` finds them. See [examples/runfiles_env](examples/runfiles_env/).
+
 A library that other modules depend on should pass its own assembly, as in
 `Rlocation("my_dep/path/to/file", typeof(MyClass).Assembly)`. Then the first segment is read the
 way that library's module sees it, so it can name its own `bazel_dep`s by their `repo_name` even when the
@@ -362,6 +390,8 @@ namespaces NuGet packages enable and any `-features:InterceptorsNamespaces=` in
 `additional_compiler_options`.
 Generators that ship in a NuGet package run when the package is listed in `deps` or `plugins`.
 A `csharp_analyzer_library` goes in `plugins`.
+A generator reads the files in `additional_files` as its AdditionalFiles. See
+[examples/additional_files](examples/additional_files/).
 
 ## Custom rules
 

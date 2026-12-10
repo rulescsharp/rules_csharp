@@ -1,6 +1,5 @@
 """Module extensions for rules_csharp."""
 
-load("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
 load("//csharp:toolchains.bzl", "DOTNET_ARTIFACTS", "DOTNET_REF_PACKS", "DOTNET_RUNTIME_PACKS", "PLATFORMS", "csharp_toolchains_hub", "dotnet_archive", "merge_dotnet_versions", "sdk_archive_urls", "sdk_exec")
 load("//csharp/private:nuget_config.bzl", "check_patterns", "mapped_sources", "parse_nuget_config")
 load("//csharp/private:nuget_repo.bzl", "nuget_hub_repo", "nuget_package_repo", "package_auth", "package_urls")
@@ -172,6 +171,7 @@ _SDK_TARGETS = [
     "csc_worker_files",
     "dotnet_muxer",
     "dotnet_runtime_files",
+    "host_model",
     "host_pack",
     "net_analyzers",
     "ref_pack",
@@ -327,15 +327,17 @@ def _csharp_impl(module_ctx):
     coverlet_urls = [base + "/" + _COVERLET for base in mirrors]
     if use_public_sources:
         coverlet_urls.append("https://api.nuget.org/v3-flatcontainer/coverlet.console/10.1.0/" + _COVERLET)
-    http_archive(
+    dotnet_archive(
         name = "csharp_coverlet",
+        auth_patterns = auth_patterns,
         build_file_content = """filegroup(
     name = "files",
     srcs = glob(["tools/net8.0/any/**"]),
     visibility = ["//visibility:public"],
 )
 """,
-        sha256 = "b01e98cead98a7888745b5f2a48c4e71d4b5372e6c70e751b81cc8ccf4af0a76",
+        integrity = "sha256-sB6Yzq2Yp4iHRbXypIxOcdS1Ny5scOdRuBzIzPSvCnY=",
+        netrc = netrc,
         type = "zip",
         urls = coverlet_urls,
     )

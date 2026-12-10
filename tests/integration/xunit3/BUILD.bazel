@@ -1,0 +1,16 @@
+load("//csharp:defs.bzl", "csharp_test")
+
+exports_files(["packages.lock.json"])
+
+# xUnit v3 with its VSTest adapter, the way `dotnet test` runs it, and no hand-written Main.
+csharp_test(
+    name = "xunit3_test",
+    srcs = ["XunitV3Test.cs"],
+    shard_count = 2,
+    target_type = "library",
+    deps = [
+        "@xunit3_nuget//:Microsoft.NET.Test.Sdk",
+        "@xunit3_nuget//:xunit.runner.visualstudio",
+        "@xunit3_nuget//:xunit.v3",
+    ],
+)

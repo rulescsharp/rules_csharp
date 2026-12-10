@@ -1,0 +1,25 @@
+load("@rules_csharp//csharp:defs.bzl", "csharp_binary", "csharp_test")
+
+# A binary in data has no runfiles of its own. It reads payload.txt through the variables its parent hands it.
+csharp_binary(
+    name = "child",
+    srcs = ["Child.cs"],
+    data = ["payload.txt"],
+    deps = ["@rules_csharp//csharp/runfiles"],
+)
+
+# `bazel run //runfiles_env` starts child with Runfiles.EnvVars() and prints `child read: runfiles ok`.
+csharp_binary(
+    name = "runfiles_env",
+    srcs = ["Launcher.cs"],
+    data = [":child"],
+    deps = ["@rules_csharp//csharp/runfiles"],
+)
+
+# The same launcher as a test, which fails unless the child read its payload.
+csharp_test(
+    name = "runfiles_env_test",
+    srcs = ["Launcher.cs"],
+    data = [":child"],
+    deps = ["@rules_csharp//csharp/runfiles"],
+)

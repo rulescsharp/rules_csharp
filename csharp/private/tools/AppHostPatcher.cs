@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
+using System.Runtime.ExceptionServices;
 using System.Text;
 using System.Text.Json.Nodes;
 
@@ -32,6 +33,7 @@ namespace RulesCsharp.Tools
             string? outputPath = null;
             string? dllName = null;
             string? appRelativeDotnet = null;
+            string? hostModel = null;
             string? linkTree = null;
             string? linkList = null;
             string? depsJson = null;
@@ -49,6 +51,8 @@ namespace RulesCsharp.Tools
                     dllName = args[i].Substring("--assembly-name=".Length);
                 else if (args[i].StartsWith("--app-relative-dotnet="))
                     appRelativeDotnet = args[i].Substring("--app-relative-dotnet=".Length);
+                else if (args[i].StartsWith("--host-model="))
+                    hostModel = args[i].Substring("--host-model=".Length);
                 else if (args[i].StartsWith("--link-tree="))
                     linkTree = args[i].Substring("--link-tree=".Length);
                 else if (args[i].StartsWith("--link-list="))
@@ -102,6 +106,22 @@ namespace RulesCsharp.Tools
             }
 
             byte[] data = File.ReadAllBytes(resolvedTemplate);
+
+            // Stamping a signed Mach-O apphost breaks the hash of the page it touches, and Apple
+            // Silicon kills an app whose pages don't match its signature. The SDK's HostWriter
+            // stamps it and writes a fresh ad hoc signature, on any OS since .NET 10.
+            bool machO = data.Length >= 4 && BitConverter.ToUInt32(data, 0) == 0xfeedfacf;
+            string? error = null;
+            if (machO && hostModel != null && TryCreateMachOAppHost(ResolveRunfile(hostModel), resolvedTemplate, outputPath!, dllName!, appRelativeDotnet, out error))
+            {
+                return 0;
+            }
+            if (machO && !OperatingSystem.IsMacOS())
+            {
+                Console.Error.WriteLine($"Can't sign the macOS apphost for '{dllName}' on this OS: {error ?? "no --host-model given"}. Add a .NET 10 or later SDK to dotnet_versions on csharp.toolchain, or build on macOS.");
+                return 1;
+            }
+
             int index = IndexOf(data, Placeholder);
             if (index == -1)
             {
@@ -159,27 +179,81 @@ namespace RulesCsharp.Tools
                     Console.Error.WriteLine($"Warning: Failed to set unix file mode: {ex.Message}");
                 }
 
-                if (OperatingSystem.IsMacOS())
+                if (machO)
                 {
-                    try
+                    using var proc = Process.Start("codesign", new[] { "-s", "-", "-f", outputPath! });
+                    proc.WaitForExit();
+                    if (proc.ExitCode != 0)
                     {
-                        var psi = new ProcessStartInfo("codesign", $"-s - -f \"{outputPath}\"")
-                        {
-                            RedirectStandardOutput = true,
-                            RedirectStandardError = true,
-                            UseShellExecute = false,
-                        };
-                        using var proc = Process.Start(psi);
-                        proc?.WaitForExit();
-                    }
-                    catch
-                    {
-                        // Ignore if codesign is unavailable in foreign or cross environments
+                        Console.Error.WriteLine($"codesign failed with exit code {proc.ExitCode} for '{outputPath}'");
+                        return 1;
                     }
                 }
             }
 
             return 0;
+        }
+
+        // Calls HostWriter.CreateAppHost from the newest SDK's Microsoft.NET.HostModel.dll. It's loaded
+        // at run time since its version follows the SDK. Only .NET 10 and later sign without codesign.
+        // https://github.com/dotnet/runtime/blob/main/src/installer/managed/Microsoft.NET.HostModel/AppHost/HostWriter.cs
+        private static bool TryCreateMachOAppHost(string hostModel, string template, string output, string dllName, string? appRelativeDotnet, out string? error)
+        {
+            Assembly assembly = Assembly.LoadFrom(hostModel);
+            if (!OperatingSystem.IsMacOS() && assembly.GetName().Version!.Major < 10)
+            {
+                error = $"{Path.GetFileName(hostModel)} {assembly.GetName().Version} has no code signer";
+                return false;
+            }
+            Type writer = assembly.GetType("Microsoft.NET.HostModel.AppHost.HostWriter", throwOnError: true)!;
+            MethodInfo? create = null;
+            foreach (MethodInfo m in writer.GetMethods(BindingFlags.Public | BindingFlags.Static))
+            {
+                if (m.Name == "CreateAppHost" && Array.Exists(m.GetParameters(), p => p.Name == "dotNetSearchOptions"))
+                    create = m;
+            }
+            if (create == null)
+            {
+                error = $"{Path.GetFileName(hostModel)} {assembly.GetName().Version} has no .NET search options";
+                return false;
+            }
+
+            ParameterInfo[] parameters = create.GetParameters();
+            object?[] values = new object?[parameters.Length];
+            for (int i = 0; i < parameters.Length; i++)
+            {
+                values[i] = parameters[i].Name switch
+                {
+                    "appHostSourceFilePath" => template,
+                    "appHostDestinationFilePath" => output,
+                    "appBinaryFilePath" => dllName,
+                    "enableMacOSCodeSign" => true,
+                    "dotNetSearchOptions" => SearchOptions(parameters[i].ParameterType, appRelativeDotnet),
+                    _ => parameters[i].DefaultValue,
+                };
+            }
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(output))!);
+            try
+            {
+                create.Invoke(null, values);
+            }
+            catch (TargetInvocationException e) when (e.InnerException != null)
+            {
+                ExceptionDispatchInfo.Capture(e.InnerException).Throw();
+            }
+            error = null;
+            return true;
+        }
+
+        private static object? SearchOptions(Type type, string? appRelativeDotnet)
+        {
+            if (appRelativeDotnet == null)
+                return null;
+            object options = Activator.CreateInstance(type)!;
+            PropertyInfo location = type.GetProperty("Location")!;
+            location.SetValue(options, Enum.ToObject(location.PropertyType, SearchAppRelative));
+            type.GetProperty("AppRelativeDotNet")!.SetValue(options, appRelativeDotnet);
+            return options;
         }
 
         // Fills a directory with links. The list alternates a path inside the directory and the

@@ -1,6 +1,6 @@
 load("//csharp:defs.bzl", "csharp_binary", "csharp_library", "csharp_test")
+load(":cross_transition.bzl", "cross_binary")
 load(":ide_descriptions.bzl", "ide_descriptions", "ide_descriptions_by_configuration")
-load(":linux_cross_transition.bzl", "linux_binary_collector")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -101,15 +101,47 @@ csharp_test(
 )
 
 # A binary cross-compiled for Linux ARM64 is an ELF apphost.
-linux_binary_collector(
+cross_binary(
     name = "linux_arm64_app",
     binary = ":app",
+    platform = "//csharp/constraints:linux_arm64_platform",
 )
 
 csharp_test(
     name = "linux_elf_test",
     srcs = ["LinuxElfTest.cs"],
     data = [":linux_arm64_app"],
+    deps = ["//tests/support:runfiles"],
+)
+
+# A binary built for macOS arm64 on any host carries a valid ad hoc signature, since Apple Silicon
+# kills an app whose code pages don't match their signed hashes.
+cross_binary(
+    name = "osx_arm64_app",
+    binary = ":app",
+    platform = "//csharp/constraints:osx_arm64_platform",
+)
+
+csharp_binary(
+    name = "net8_app",
+    srcs = ["Net10App.cs"],
+    target_framework = "net8.0",
+    deps = [":lib"],
+)
+
+cross_binary(
+    name = "osx_arm64_net8_app",
+    binary = ":net8_app",
+    platform = "//csharp/constraints:osx_arm64_platform",
+)
+
+csharp_test(
+    name = "macos_signature_test",
+    srcs = ["MacSignatureTest.cs"],
+    data = [
+        ":osx_arm64_app",
+        ":osx_arm64_net8_app",
+    ],
     deps = ["//tests/support:runfiles"],
 )
 
@@ -421,11 +453,41 @@ csharp_test(
     ],
 )
 
+# Microsoft.TestPlatform.TestHost on its own also puts testhost.dll next to the test, so it can stand in
+# for Microsoft.NET.Test.Sdk.
+csharp_test(
+    name = "xunit_testhost_only",
+    srcs = ["XunitSuite.cs"],
+    target_type = "library",
+    test_filter = "Category=Unit",
+    deps = [
+        "@nuget//:Microsoft.TestPlatform.TestHost",
+        "@nuget//:xunit",
+        "@nuget//:xunit.runner.visualstudio",
+    ],
+)
+
 # Public //csharp/runfiles resolves data files by canonical and module name (directory or manifest mode).
 csharp_test(
     name = "runfiles_rlocation_test",
     srcs = ["RunfilesRlocationTest.cs"],
     data = ["runfiles_payload.txt"],
+    deps = ["//csharp/runfiles"],
+)
+
+# A binary in data finds its own data through the runfiles variables its parent hands it.
+csharp_binary(
+    name = "runfiles_child",
+    srcs = ["RunfilesChild.cs"],
+    data = ["runfiles_payload.txt"],
+    deps = ["//csharp/runfiles"],
+)
+
+csharp_test(
+    name = "runfiles_env_vars_test",
+    srcs = ["RunfilesEnvVarsTest.cs"],
+    data = [":runfiles_child"],
+    env = {"CHILD": "$(rlocationpath :runfiles_child)"},
     deps = ["//csharp/runfiles"],
 )
 

@@ -1,0 +1,32 @@
+load("//csharp:defs.bzl", "csharp_analyzer_library", "csharp_import", "csharp_library", "csharp_test")
+load(":roslyn.bzl", "roslyn")
+
+package(default_visibility = ["//visibility:public"])
+
+roslyn(name = "roslyn")
+
+csharp_import(
+    name = "roslyn_import",
+    compile_refs = [":roslyn"],
+)
+
+csharp_analyzer_library(
+    name = "greeting_generator",
+    srcs = ["Generator.cs"],
+    deps = [":roslyn_import"],
+)
+
+# internals_visible_to adds the public reference assembly compile, which has to read the file too.
+csharp_library(
+    name = "greeting_lib",
+    srcs = ["Placeholder.cs"],
+    additional_files = ["greeting.txt"],
+    internals_visible_to = ["greeting_test"],
+    deps = [":greeting_generator"],
+)
+
+csharp_test(
+    name = "greeting_test",
+    srcs = ["GreetingTest.cs"],
+    deps = [":greeting_lib"],
+)

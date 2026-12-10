@@ -645,6 +645,25 @@ def _editorconfig_action_test_impl(ctx):
 
 editorconfig_action_test = analysistest.make(_editorconfig_action_test_impl)
 
+def _additional_files_action_test_impl(ctx):
+    env = analysistest.begin(ctx)
+
+    # The compile and the public reference assembly compile both pass the file and take it as an input.
+    path = "tests/integration/additional_files/greeting.txt"
+    for mnemonic in ["CSharpCompile", "CSharpPublicRef"]:
+        actions = [a for a in analysistest.target_actions(env) if a.mnemonic == mnemonic]
+        asserts.equals(env, 1, len(actions))
+        asserts.true(env, "-additionalfile:" + path in actions[0].argv, "Expected -additionalfile:%s in %s, got: %s" % (path, mnemonic, actions[0].argv))
+        asserts.true(
+            env,
+            path in [f.short_path for f in actions[0].inputs.to_list()],
+            "Expected %s in %s inputs" % (path, mnemonic),
+        )
+
+    return analysistest.end(env)
+
+additional_files_action_test = analysistest.make(_additional_files_action_test_impl)
+
 def _compilation_mode_action_test_impl(ctx):
     env = analysistest.begin(ctx)
 

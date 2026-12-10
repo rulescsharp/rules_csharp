@@ -40,6 +40,7 @@ def _csharp_toolchain_impl(ctx):
         dotnet_env = dict(SEALED_DOTNET_ENV),
         dotnet_muxer = ctx.file.dotnet_muxer,
         dotnet_runtime_files = depset(ctx.files.dotnet_runtime_files),
+        host_model = ctx.file.host_model,
         host_pack = ctx.file.host_pack,
         host_rid = ctx.attr.host_rid,
         net_analyzers = depset([f for f in ctx.files.net_analyzers if f.extension == "dll"]),
@@ -106,6 +107,11 @@ csharp_toolchain = rule(
             allow_files = True,
             cfg = "exec",
             doc = "The dotnet_muxer with the host/fxr and shared/Microsoft.NETCore.App files it needs to run an app.",
+        ),
+        "host_model": attr.label(
+            allow_single_file = True,
+            cfg = "exec",
+            doc = "The SDK's Microsoft.NET.HostModel.dll, which writes and signs a macOS apphost. Without it, a binary built for macOS only gets a signature when built on macOS.",
         ),
         "host_pack": attr.label(
             allow_single_file = True,

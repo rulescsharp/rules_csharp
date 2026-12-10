@@ -231,7 +231,7 @@
     },
     "@@rules_csharp+//csharp:extensions.bzl%csharp": {
       "general": {
-        "bzlTransitiveDigest": "oZ6HNWcQ3HmDt36FEQlggAELr+D99+ZR0eIJJy0kaGA=",
+        "bzlTransitiveDigest": "wNoWtoIKxd/LN408w48qXa+vcp/CsnXIeaj/ANq7UZ4=",
         "usagesDigest": "XyoWHefLjk817Egbf3OorjKrjbwfXzWgn05KZWpw2zE=",
         "recordedInputs": [
           "REPO_MAPPING:rules_csharp+,bazel_skylib bazel_skylib+",
@@ -1109,10 +1109,11 @@
             }
           },
           "csharp_coverlet": {
-            "repoRuleId": "@@bazel_tools//tools/build_defs/repo:http.bzl%http_archive",
+            "repoRuleId": "@@rules_csharp+//csharp:toolchains.bzl%dotnet_archive",
             "attributes": {
+              "auth_patterns": {},
               "build_file_content": "filegroup(\n    name = \"files\",\n    srcs = glob([\"tools/net8.0/any/**\"]),\n    visibility = [\"//visibility:public\"],\n)\n",
-              "sha256": "b01e98cead98a7888745b5f2a48c4e71d4b5372e6c70e751b81cc8ccf4af0a76",
+              "integrity": "sha256-sB6Yzq2Yp4iHRbXypIxOcdS1Ny5scOdRuBzIzPSvCnY=",
               "type": "zip",
               "urls": [
                 "https://api.nuget.org/v3-flatcontainer/coverlet.console/10.1.0/coverlet.console.10.1.0.nupkg"
@@ -1178,7 +1179,7 @@
     },
     "@@rules_csharp+//csharp:extensions.bzl%nuget": {
       "general": {
-        "bzlTransitiveDigest": "oZ6HNWcQ3HmDt36FEQlggAELr+D99+ZR0eIJJy0kaGA=",
+        "bzlTransitiveDigest": "wNoWtoIKxd/LN408w48qXa+vcp/CsnXIeaj/ANq7UZ4=",
         "usagesDigest": "psEk0bZi+vLZLnGdksNnTRwh5BLQ4zh2dV3FzPizzUk=",
         "recordedInputs": [
           "REPO_MAPPING:rules_csharp+,bazel_skylib bazel_skylib+",
