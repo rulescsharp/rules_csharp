@@ -1,0 +1,22 @@
+# Flags for the remote execution CI job. Only CI reads this file, with
+# bazel --bazelrc=.github/remote/remote.bazelrc ... --config=remote_ci
+# The server is the NativeLink in .github/remote/nativelink.json5.
+
+common:remote_ci --remote_executor=grpc://127.0.0.1:50051
+common:remote_ci --remote_instance_name=main
+common:remote_ci --remote_default_exec_properties=OSFamily=Linux
+common:remote_ci --remote_default_exec_properties=container-image=
+common:remote_ci --remote_timeout=600
+
+# check_remote.sh passes --bazelrc, so Bazel skips the user .bazelrc that sets this for the other jobs.
+common:remote_ci --lockfile_mode=error
+
+# Every action and test runs on the worker. A spawn that cannot run remotely fails the build
+# instead of running locally. Compiles skip the persistent worker. There is no --jobs here
+# because the worker runs on the same machine, and Bazel's default of one job per core keeps it
+# within that machine's memory.
+common:remote_ci --spawn_strategy=remote
+common:remote_ci --strategy=CSharpCompile=remote
+common:remote_ci --strategy=CSharpPublicRef=remote
+common:remote_ci --strategy=CSharpSatellite=remote
+common:remote_ci --remote_local_fallback=false

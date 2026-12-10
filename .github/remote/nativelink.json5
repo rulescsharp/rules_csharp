@@ -1,0 +1,75 @@
+// A NativeLink scheduler, CAS and one local worker in one process, for CI only.
+// Based on nativelink-config/examples/basic_cas.json5 from NativeLink v1.9.3.
+// The worker runs actions as plain processes on the runner, so there is no container image.
+{
+  stores: [
+    {
+      name: "AC",
+      filesystem: {
+        content_path: "/tmp/nativelink/ac",
+        temp_path: "/tmp/nativelink/ac-tmp",
+        eviction_policy: { max_bytes: 1000000000 },
+      },
+    },
+    {
+      name: "CAS",
+      fast_slow: {
+        // The worker hardlinks inputs out of the fast store, so it has to be on disk.
+        fast: {
+          filesystem: {
+            content_path: "/tmp/nativelink/cas",
+            temp_path: "/tmp/nativelink/cas-tmp",
+            eviction_policy: { max_bytes: 10000000000 },
+          },
+        },
+        slow: { noop: {} },
+      },
+    },
+  ],
+  schedulers: [
+    {
+      name: "MAIN",
+      simple: {
+        supported_platform_properties: {
+          OSFamily: "priority",
+          "container-image": "priority",
+        },
+      },
+    },
+  ],
+  workers: [
+    {
+      local: {
+        worker_api_endpoint: { uri: "grpc://127.0.0.1:50061" },
+        cas_fast_slow_store: "CAS",
+        upload_action_result: { ac_store: "AC" },
+        work_directory: "/tmp/nativelink/work",
+        platform_properties: {
+          OSFamily: { values: ["Linux"] },
+          "container-image": { values: [""] },
+        },
+      },
+    },
+  ],
+  servers: [
+    {
+      name: "public",
+      listener: { http: { socket_address: "127.0.0.1:50051" } },
+      services: {
+        cas: [{ instance_name: "main", cas_store: "CAS" }],
+        ac: [{ instance_name: "main", ac_store: "AC" }],
+        execution: [{ instance_name: "main", cas_store: "CAS", scheduler: "MAIN" }],
+        capabilities: [{ instance_name: "main", remote_execution: { scheduler: "MAIN" } }],
+        bytestream: [{ instance_name: "main", cas_store: "CAS" }],
+      },
+    },
+    {
+      name: "workers",
+      listener: { http: { socket_address: "127.0.0.1:50061" } },
+      services: {
+        worker_api: { scheduler: "MAIN" },
+        health: {},
+      },
+    },
+  ],
+}

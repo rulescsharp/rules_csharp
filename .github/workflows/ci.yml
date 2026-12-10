@@ -362,6 +362,65 @@ jobs:
       - name: Build without target_framework when the newest SDK is 9.0
         run: tests/default_framework/default_framework_test.sh
 
+  remote-exec:
+    name: Remote execution (NativeLink)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Bazel
+        uses: bazel-contrib/setup-bazel@0.19.0
+        with:
+          bazelisk-cache: true
+          repository-cache: true
+
+      - name: Remove the host .NET
+        run: |
+          sudo rm -rf /usr/share/dotnet
+          if command -v dotnet; then
+            echo "dotnet is still installed" >&2
+            exit 1
+          fi
+
+      - name: Start NativeLink with a local worker
+        run: |
+          curl -fsSLo "$RUNNER_TEMP/nativelink.tar.gz" \
+            https://github.com/TraceMachina/nativelink/releases/download/v1.9.3/nativelink-1.9.3-x86_64-unknown-linux-musl.tar.gz
+          echo "6eae087f7462f4d798cda01ffb8c543d3a45ff6618f170099fe97df77d1a8846  $RUNNER_TEMP/nativelink.tar.gz" | sha256sum -c
+          tar -xzf "$RUNNER_TEMP/nativelink.tar.gz" -C "$RUNNER_TEMP" nativelink
+          "$RUNNER_TEMP/nativelink" .github/remote/nativelink.json5 > "$RUNNER_TEMP/nativelink.log" 2>&1 &
+          for _ in $(seq 30); do
+            if (exec 3<>/dev/tcp/127.0.0.1/50051) 2>/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/nativelink.log"
+          exit 1
+
+      - name: Test the rules on the remote worker
+        run: .github/remote/check_remote.sh "$RUNNER_TEMP/root.log" test //...
+
+      - name: Test the examples on the remote worker
+        working-directory: examples
+        run: ../.github/remote/check_remote.sh "$RUNNER_TEMP/examples.log" test //...
+
+      - name: Test the proto module on the remote worker
+        working-directory: proto
+        run: ../.github/remote/check_remote.sh "$RUNNER_TEMP/proto.log" test //...
+
+      - name: Rebuild the rules from the remote cache after a clean
+        run: |
+          bazel clean
+          .github/remote/check_remote.sh --all-cached "$RUNNER_TEMP/cached.log" build //...
+
+      - name: Run the dotnet build comparison once
+        run: tools/bench/compare_dotnet_build.sh -n 3 -r 1
+
+      - name: Show the server log
+        if: failure()
+        run: tail -n 200 "$RUNNER_TEMP/nativelink.log"
+
   release-stamp:
     name: Release version stamp
     runs-on: ubuntu-latest
