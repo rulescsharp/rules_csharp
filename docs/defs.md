@@ -342,16 +342,16 @@ coverage wrapper there.
 <pre>
 load("@rules_csharp//csharp:defs.bzl", "CSharpAnalyzerInfo")
 
-CSharpAnalyzerInfo(<a href="#CSharpAnalyzerInfo-analyzers">analyzers</a>)
+CSharpAnalyzerInfo(*, <a href="#CSharpAnalyzerInfo-analyzers">analyzers</a>)
 </pre>
 
 Propagates Roslyn analyzer and source generator assembly files.
 
 **FIELDS**
 
-| Name  | Description |
-| :------------- | :------------- |
-| <a id="CSharpAnalyzerInfo-analyzers"></a>analyzers |  Depset of Roslyn analyzer and generator assembly Files, plus the AnalysisLevel `.globalconfig` Files of the Microsoft.CodeAnalysis.NetAnalyzers package.    |
+| Name  | Description | Default Value |
+| :------------- | :------------- | :------------- |
+| <a id="CSharpAnalyzerInfo-analyzers"></a>analyzers | Depset of Roslyn analyzer and generator assembly Files, plus the AnalysisLevel `.globalconfig` Files of the Microsoft.CodeAnalysis.NetAnalyzers package. | `None` |
 
 
 <a id="CSharpInfo"></a>
@@ -362,9 +362,9 @@ Propagates Roslyn analyzer and source generator assembly files.
 load("@rules_csharp//csharp:defs.bzl", "CSharpInfo")
 
 CSharpInfo(*, <a href="#CSharpInfo-compile_ref">compile_ref</a>, <a href="#CSharpInfo-runtime_dll">runtime_dll</a>, <a href="#CSharpInfo-transitive_compile_refs">transitive_compile_refs</a>, <a href="#CSharpInfo-transitive_runtime_dlls">transitive_runtime_dlls</a>,
-           <a href="#CSharpInfo-transitive_native_libs">transitive_native_libs</a>, <a href="#CSharpInfo-target_framework">target_framework</a>, <a href="#CSharpInfo-pdb">pdb</a>, <a href="#CSharpInfo-xml_doc">xml_doc</a>, <a href="#CSharpInfo-friend_refs">friend_refs</a>, <a href="#CSharpInfo-framework_references">framework_references</a>,
-           <a href="#CSharpInfo-interceptors_namespaces">interceptors_namespaces</a>, <a href="#CSharpInfo-transitive_assemblies">transitive_assemblies</a>, <a href="#CSharpInfo-transitive_content">transitive_content</a>, <a href="#CSharpInfo-transitive_pdbs">transitive_pdbs</a>,
-           <a href="#CSharpInfo-transitive_satellites">transitive_satellites</a>, <a href="#CSharpInfo-transitive_test_runtime_dlls">transitive_test_runtime_dlls</a>)
+           <a href="#CSharpInfo-transitive_native_libs">transitive_native_libs</a>, <a href="#CSharpInfo-target_framework">target_framework</a>, <a href="#CSharpInfo-compilation">compilation</a>, <a href="#CSharpInfo-pdb">pdb</a>, <a href="#CSharpInfo-xml_doc">xml_doc</a>, <a href="#CSharpInfo-friend_refs">friend_refs</a>,
+           <a href="#CSharpInfo-framework_references">framework_references</a>, <a href="#CSharpInfo-interceptors_namespaces">interceptors_namespaces</a>, <a href="#CSharpInfo-transitive_assemblies">transitive_assemblies</a>, <a href="#CSharpInfo-transitive_content">transitive_content</a>,
+           <a href="#CSharpInfo-transitive_pdbs">transitive_pdbs</a>, <a href="#CSharpInfo-transitive_satellites">transitive_satellites</a>, <a href="#CSharpInfo-transitive_test_runtime_dlls">transitive_test_runtime_dlls</a>)
 </pre>
 
 Propagates compilation references, runtime assemblies, and unmanaged libraries.
@@ -379,6 +379,7 @@ Propagates compilation references, runtime assemblies, and unmanaged libraries.
 | <a id="CSharpInfo-transitive_runtime_dlls"></a>transitive_runtime_dlls | Depset of runtime assembly Files for execution. | `None` |
 | <a id="CSharpInfo-transitive_native_libs"></a>transitive_native_libs | Depset of target platform unmanaged shared libraries. | `None` |
 | <a id="CSharpInfo-target_framework"></a>target_framework | Target framework moniker string (for example net8.0). | `""` |
+| <a id="CSharpInfo-compilation"></a>compilation | Struct of what csharp_common.compile compiled: `sources` and `generated_sources` Files, `output_type` (`Exe` or `Library`), `output_assembly`, `sdk`, `defines`, `langversion`, `nullable`, `implicit_usings`, `usings`, `allow_unsafe_blocks`, `warning_level`, `warn_as_error`, `nowarn`, `framework_references` and the `analyzers` Files of plugins and deps, or None for a target not compiled from sources. | `None` |
 | <a id="CSharpInfo-pdb"></a>pdb | Portable program database symbol File. | `None` |
 | <a id="CSharpInfo-xml_doc"></a>xml_doc | XML documentation File written with `generate_documentation_file`, or None. | `None` |
 | <a id="CSharpInfo-friend_refs"></a>friend_refs | Depset of structs with `public` and `internal` reference assembly Files and the `friends` assembly names of each library with `internals_visible_to`. A friend compiles against `internal`, every other dependent against `public`. | `None` |

@@ -292,6 +292,30 @@ def compile_assembly(ctx, srcs, deps, exports, target_framework, is_analyzer = F
         if CSharpAnalyzerInfo in dep:
             analyzer_depsets.append(dep[CSharpAnalyzerInfo].analyzers)
 
+    frameworks = framework_references(ctx, direct_deps_and_exports)
+
+    # What this compile reads from the rule, which the csharp_ide aspect describes. The output type follows the
+    # rule's target_type, since a target_type passed in only adds an entry point that an IDE build gets from the
+    # package's MSBuild targets.
+    compilation = struct(
+        sources = [f for f in srcs if f.is_source],
+        generated_sources = [f for f in srcs if not f.is_source],
+        output_type = "Exe" if getattr(ctx.attr, "target_type", "library") == "exe" else "Library",
+        output_assembly = assembly,
+        sdk = getattr(ctx.attr, "sdk", "Microsoft.NET.Sdk"),
+        defines = list(getattr(ctx.attr, "defines", [])),
+        langversion = getattr(ctx.attr, "langversion", ""),
+        nullable = "enable",
+        implicit_usings = getattr(ctx.attr, "implicit_usings", True),
+        usings = list(getattr(ctx.attr, "usings", [])),
+        allow_unsafe_blocks = getattr(ctx.attr, "allow_unsafe_blocks", False),
+        warning_level = getattr(ctx.attr, "warning_level", -1),
+        warn_as_error = getattr(ctx.attr, "warn_as_error", False),
+        nowarn = list(getattr(ctx.attr, "nowarn", [])),
+        framework_references = frameworks.to_list(),
+        analyzers = depset(transitive = analyzer_depsets).to_list(),
+    )
+
     # Flags shared by the compile and the public reference assembly actions
     args = []
     target_type = target_type or getattr(ctx.attr, "target_type", "library")
@@ -305,13 +329,13 @@ def compile_assembly(ctx, srcs, deps, exports, target_framework, is_analyzer = F
     args.append("-nologo")
     args.append("-debug:portable")
     args.append("-highentropyva+")
-    args.append("-nullable:enable")
+    args.append("-nullable:" + compilation.nullable)
     # Language and diagnostic invariant flags
     # MSBuild always turns off these assembly version unification warnings.
     args.append("-nowarn:1701,1702")
-    if getattr(ctx.attr, "warn_as_error", False):
+    if compilation.warn_as_error:
         args.append("-warnaserror+")
-    if getattr(ctx.attr, "allow_unsafe_blocks", False):
+    if compilation.allow_unsafe_blocks:
         args.append("-unsafe+")
 
     # -c opt is the MSBuild Release configuration, every other mode is Debug.
@@ -341,16 +365,15 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
 
     # dotnet build sets WarningLevel to the target framework major version, so net10.0 gets every
     # warning wave through .NET 10.
-    warning_level = getattr(ctx.attr, "warning_level", -1)
-    args.append("-warn:%d" % (major if warning_level < 0 else warning_level))
+    args.append("-warn:%d" % (major if compilation.warning_level < 0 else compilation.warning_level))
 
     # dotnet build picks the C# version from the target framework, so the newest compiler doesn't move
     # an older framework to a language its runtime may not support. net5.0 through net11.0 map to C# major + 4.
-    args.append("-langversion:" + (getattr(ctx.attr, "langversion", "") or str(major + 4)))
+    args.append("-langversion:" + (compilation.langversion or str(major + 4)))
 
-    for d in getattr(ctx.attr, "defines", []):
+    for d in compilation.defines:
         args.append("-define:" + d)
-    for nw in getattr(ctx.attr, "nowarn", []):
+    for nw in compilation.nowarn:
         args.append("-nowarn:" + nw)
     # csc keeps only the last -features:InterceptorsNamespaces=, so the packages' namespaces and the user's
     # go into one flag.
@@ -377,9 +400,8 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
     for ref in toolchain.ref_pack.to_list():
         args.append(("-reference:%s", ref))
 
-    sdk_flavor = getattr(ctx.attr, "sdk", "Microsoft.NET.Sdk")
-    frameworks = framework_references(ctx, direct_deps_and_exports)
-    uses_aspnetcore = _ASPNETCORE_APP in frameworks.to_list()
+    sdk_flavor = compilation.sdk
+    uses_aspnetcore = _ASPNETCORE_APP in compilation.framework_references
     aspnet_depsets = []
     if uses_aspnetcore and toolchain.aspnetcore_ref_pack:
         aspnet_depsets.append(toolchain.aspnetcore_ref_pack)
@@ -475,7 +497,7 @@ build_property._SupportedPlatformList = Linux,macOS,Windows
     # Synthesized GlobalUsings
     synthesized_srcs = []
     namespaces = []
-    if getattr(ctx.attr, "implicit_usings", True):
+    if compilation.implicit_usings:
         namespaces = [
             "System",
             "System.Collections.Generic",
@@ -511,7 +533,7 @@ build_property._SupportedPlatformList = Linux,macOS,Windows
 hosting assemblies. Add framework_references = ["{}"], depend on the Microsoft.Extensions.Hosting NuGet package, or set \
 implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
     namespaces = list(namespaces)
-    for ns in getattr(ctx.attr, "usings", []):
+    for ns in compilation.usings:
         if not ns or " " in ns or "=" in ns:
             fail('{}: usings entry "{}" is not a namespace. Only plain namespaces such as "System.Text" work, not the Alias or Static forms.'.format(ctx.label, ns))
         # MSBuild collapses repeated <Using> items, and a repeated global using is CS0105.
@@ -766,6 +788,7 @@ implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
 
     csharp_info = CSharpInfo(
         target_framework = target_framework,
+        compilation = compilation,
         compile_ref = refout_dll,
         runtime_dll = out_dll,
         pdb = pdb,

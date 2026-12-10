@@ -8,6 +8,7 @@ def _csharp_info_init(
         transitive_runtime_dlls = None,
         transitive_native_libs = None,
         target_framework = "",
+        compilation = None,
         pdb = None,
         xml_doc = None,
         friend_refs = None,
@@ -20,6 +21,7 @@ def _csharp_info_init(
         transitive_test_runtime_dlls = None):
     # Rules written outside this module may leave any field unset, so the depsets default to empty.
     return {
+        "compilation": compilation,
         "compile_ref": compile_ref,
         "framework_references": framework_references or depset(),
         "friend_refs": friend_refs or depset(),
@@ -42,6 +44,7 @@ CSharpInfo, _new_csharp_info = provider(
     doc = "Propagates compilation references, runtime assemblies, and unmanaged libraries.",
     init = _csharp_info_init,
     fields = {
+        "compilation": "Struct of what csharp_common.compile compiled: `sources` and `generated_sources` Files, `output_type` (`Exe` or `Library`), `output_assembly`, `sdk`, `defines`, `langversion`, `nullable`, `implicit_usings`, `usings`, `allow_unsafe_blocks`, `warning_level`, `warn_as_error`, `nowarn`, `framework_references` and the `analyzers` Files of plugins and deps, or None for a target not compiled from sources.",
         "compile_ref": "Metadata-only reference assembly File produced by -refout.",
         "friend_refs": "Depset of structs with `public` and `internal` reference assembly Files and the `friends` assembly names of each library with `internals_visible_to`. A friend compiles against `internal`, every other dependent against `public`.",
         "framework_references": "Depset of shared framework names (for example Microsoft.AspNetCore.App) this target and its dependencies need at compile time and run time.",
@@ -61,8 +64,12 @@ CSharpInfo, _new_csharp_info = provider(
     },
 )
 
-CSharpAnalyzerInfo = provider(
+def _csharp_analyzer_info_init(*, analyzers = None):
+    return {"analyzers": analyzers or depset()}
+
+CSharpAnalyzerInfo, _new_csharp_analyzer_info = provider(
     doc = "Propagates Roslyn analyzer and source generator assembly files.",
+    init = _csharp_analyzer_info_init,
     fields = {
         "analyzers": "Depset of Roslyn analyzer and generator assembly Files, plus the AnalysisLevel `.globalconfig` Files of the Microsoft.CodeAnalysis.NetAnalyzers package.",
     },

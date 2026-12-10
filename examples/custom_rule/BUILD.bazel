@@ -1,5 +1,6 @@
 load("@rules_csharp//csharp:defs.bzl", "csharp_test")
 load(":greeting_library.bzl", "greeting_library")
+load(":ide_test.bzl", "greeting_ide_test")
 
 greeting_library(
     name = "greeting",
@@ -10,4 +11,10 @@ csharp_test(
     name = "greeting_test",
     srcs = ["GreetingTest.cs"],
     deps = [":greeting"],
+)
+
+# The IDE aspect describes the custom rule from what it compiled.
+greeting_ide_test(
+    name = "greeting_ide_test",
+    target = ":greeting",
 )

@@ -51,7 +51,7 @@ load(
     "web_sdk_action_test",
     "worker_sdk_action_test",
 )
-load(":ide_tests.bzl", "ide_project_test")
+load(":ide_tests.bzl", "ide_project_test", "ide_skipped_test", "minimal_csharp_info")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -1183,4 +1183,44 @@ ide_project_test(
     sdk = "Microsoft.NET.Sdk.Web",
     sources = ["LibA.cs"],
     target_under_test = ":web_lib",
+)
+
+# A custom rule on csharp_common.compile gets a project too.
+public_compile(
+    name = "ide_public_compiled",
+    srcs = [":ide_generated_source"],
+    deps = [":net8_lib"],
+)
+
+ide_project_test(
+    name = "ide_public_compile_project_test",
+    description_files = [
+        "ide_public_compiled.csharp_ide.json",
+        "net8_lib.csharp_ide.json",
+    ],
+    generated_sources = ["IdeGenerated.cs"],
+    output_type = "Library",
+    references = ["net8_lib.ref.dll"],
+    sources = [],
+    target_under_test = ":ide_public_compiled",
+)
+
+minimal_csharp_info(name = "minimal_info")
+
+csharp_library(
+    name = "on_minimal_info",
+    srcs = ["LibA.cs"],
+    deps = [":minimal_info"],
+)
+
+ide_skipped_test(
+    name = "ide_minimal_info_skipped_test",
+    target_under_test = ":minimal_info",
+)
+
+ide_project_test(
+    name = "ide_on_minimal_info_project_test",
+    output_type = "Library",
+    sources = ["LibA.cs"],
+    target_under_test = ":on_minimal_info",
 )

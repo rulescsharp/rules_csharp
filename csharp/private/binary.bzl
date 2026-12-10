@@ -804,7 +804,7 @@ exit $EXIT_CODE
 
     # The apphost template comes from the newest version, so the runtime's repository is the owner of its files.
     runtime_owner = toolchain.runtime_pack.to_list()[0].owner
-    pack_ws = getattr(runtime_owner, "workspace_name", "") or getattr(runtime_owner, "repo_name", "")
+    pack_ws = runtime_owner.repo_name
     dotnet_root_rel = "../" + pack_ws if pack_ws else target_muxer.dirname
 
     if is_test:
