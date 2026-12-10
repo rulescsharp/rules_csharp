@@ -402,7 +402,7 @@ CSharpToolchainInfo(*, <a href="#CSharpToolchainInfo-aspnetcore_ref_pack">aspnet
                     <a href="#CSharpToolchainInfo-csc_worker_files">csc_worker_files</a>, <a href="#CSharpToolchainInfo-dotnet_env">dotnet_env</a>, <a href="#CSharpToolchainInfo-dotnet_muxer">dotnet_muxer</a>, <a href="#CSharpToolchainInfo-dotnet_runtime_files">dotnet_runtime_files</a>, <a href="#CSharpToolchainInfo-host_model">host_model</a>,
                     <a href="#CSharpToolchainInfo-host_pack">host_pack</a>, <a href="#CSharpToolchainInfo-host_rid">host_rid</a>, <a href="#CSharpToolchainInfo-analysis_level_configs">analysis_level_configs</a>, <a href="#CSharpToolchainInfo-net_analyzers">net_analyzers</a>, <a href="#CSharpToolchainInfo-ref_pack">ref_pack</a>,
                     <a href="#CSharpToolchainInfo-ref_pack_analyzers">ref_pack_analyzers</a>, <a href="#CSharpToolchainInfo-runtime_muxer">runtime_muxer</a>, <a href="#CSharpToolchainInfo-runtime_pack">runtime_pack</a>, <a href="#CSharpToolchainInfo-sdk_files">sdk_files</a>, <a href="#CSharpToolchainInfo-supports_path_mapping">supports_path_mapping</a>,
-                    <a href="#CSharpToolchainInfo-target_framework">target_framework</a>, <a href="#CSharpToolchainInfo-target_rid">target_rid</a>, <a href="#CSharpToolchainInfo-vstest_dll">vstest_dll</a>, <a href="#CSharpToolchainInfo-vstest_files">vstest_files</a>)
+                    <a href="#CSharpToolchainInfo-target_framework">target_framework</a>, <a href="#CSharpToolchainInfo-target_rid">target_rid</a>)
 </pre>
 
 Defines resolved C# SDK tools, packs, and target monikers.
@@ -432,8 +432,6 @@ Defines resolved C# SDK tools, packs, and target monikers.
 | <a id="CSharpToolchainInfo-supports_path_mapping"></a>supports_path_mapping | Whether compiles let Bazel map their paths under --experimental_output_paths=strip. | `False` |
 | <a id="CSharpToolchainInfo-target_framework"></a>target_framework | Target framework moniker string. | `None` |
 | <a id="CSharpToolchainInfo-target_rid"></a>target_rid | Target runtime identifier string. | `None` |
-| <a id="CSharpToolchainInfo-vstest_dll"></a>vstest_dll | Host File for vstest.console.dll. | `None` |
-| <a id="CSharpToolchainInfo-vstest_files"></a>vstest_files | Depset of the files vstest.console.dll loads from its directory. | `None` |
 
 
 <a id="csharp_common.compile"></a>

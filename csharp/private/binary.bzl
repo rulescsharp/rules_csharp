@@ -490,12 +490,13 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
     if is_test:
         runner_ext = ".bat" if is_windows else ".sh"
         runner_file = ctx.actions.declare_file(ctx.label.name + "_runner" + runner_ext)
-        vstest_path = toolchain.vstest_dll.path if toolchain.vstest_dll else ""
+        vstest_dll = ctx.file._vstest_dll
+        vstest_path = vstest_dll.path
 
         # vstest runs from its package directory in the runfiles, next to the files it loads. The runner sits
         # in the prefix directory, so the runfiles root is one level up per segment of it.
         to_root = "../" * prefix.count("/")
-        vstest_rlocation = _rlocation_path(ctx, toolchain.vstest_dll) if vstest_path else ""
+        vstest_rlocation = _rlocation_path(ctx, vstest_dll)
         dotnet_path = target_muxer.path
         dotnet_bin = local_app_dir + "dotnet/" + target_muxer.basename
         test_filter = getattr(ctx.attr, "test_filter", "")
@@ -780,8 +781,7 @@ exit $EXIT_CODE
         )
         executable_file = runner_file
         runfiles_files.append(runner_file)
-        if toolchain.vstest_dll:
-            runfiles_files.append(toolchain.vstest_dll)
+        runfiles_files.append(vstest_dll)
 
     runfiles = ctx.runfiles(
         files = runfiles_files + extra_output_files,
@@ -789,7 +789,7 @@ exit $EXIT_CODE
         transitive_files = depset(
             transitive_runtime_dlls +
             csharp_info.transitive_native_libs.to_list(),
-            transitive = [toolchain.vstest_files] if is_test and toolchain.vstest_files else [],
+            transitive = [ctx.attr._vstest_files[DefaultInfo].files] if is_test else [],
         ),
     ).merge(library_runfiles(ctx, list(ctx.attr.deps) + list(ctx.attr.exports)))
 
@@ -1107,6 +1107,17 @@ _TEST_ATTRS.update({
         default = Label("//csharp/private/tools:vstest_launcher"),
         doc = "Runs library mode tests under vstest, sharded, with JUnit results.",
         providers = [CSharpInfo],
+    ),
+    # A test attr rather than the toolchain's, so only builds with a csharp_test fetch the vstest package.
+    "_vstest_dll": attr.label(
+        allow_single_file = True,
+        default = Label("@csharp_vstest//:vstest_dll"),
+        doc = "vstest.console.dll, which runs library tests.",
+    ),
+    "_vstest_files": attr.label(
+        allow_files = True,
+        default = Label("@csharp_vstest//:vstest_files"),
+        doc = "The files vstest.console.dll loads from its own directory.",
     ),
     "_coverlet": attr.label(
         allow_files = True,

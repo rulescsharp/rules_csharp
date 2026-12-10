@@ -475,29 +475,6 @@ filegroup(
     ], allow_empty = True),
 )
 
-filegroup(
-    name = "vstest_dll",
-    srcs = glob(["sdk/*/vstest.console.dll"]),
-)
-
-# vstest.console.dll loads its siblings, its extensions and testhost from its own directory.
-filegroup(
-    name = "vstest_files",
-    srcs = glob([
-        "sdk/*/vstest.console*",
-        "sdk/*/testhost*",
-        "sdk/*/Microsoft.TestPlatform.*",
-        "sdk/*/Microsoft.VisualStudio.TestPlatform.*",
-        "sdk/*/Microsoft.Extensions.DependencyModel.dll",
-        "sdk/*/Microsoft.Extensions.FileSystemGlobbing.dll",
-        "sdk/*/Newtonsoft.Json.dll",
-        "sdk/*/Extensions/**",
-        "sdk/*/*/vstest.console.resources.dll",
-        "sdk/*/*/Microsoft.TestPlatform.*.resources.dll",
-        "sdk/*/*/Microsoft.VisualStudio.TestPlatform.*.resources.dll",
-    ], allow_empty = True),
-)
-
 # The packs below serve this SDK's platform as a target until they get repositories of their own.
 filegroup(
     name = "ref_pack",
@@ -708,8 +685,6 @@ def _csharp_toolchains_hub_impl(repository_ctx):
     target_rid = "{target_rid}",
     host_rid = "{host_rid}",
     net_analyzers = ["@dotnet_exec_{newest_slug}_{exec_p}//:net_analyzers"],
-    vstest_dll = "@csharp_vstest//:vstest_dll",
-    vstest_files = ["@csharp_vstest//:vstest_files"],
     supports_path_mapping = {supports_path_mapping},
 )
 """.format(
