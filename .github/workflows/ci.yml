@@ -124,6 +124,17 @@ jobs:
           # 0xAA64 is the PE machine type of an Arm64 image.
           python3 -c "import struct,sys; b=open(sys.argv[1],'rb').read(); o=struct.unpack_from('<I',b,0x3c)[0]; sys.exit(struct.unpack_from('<H',b,o+4)[0]!=0xAA64)" bazel-bin/tests/analysis/cross_app.exe
 
+      - name: Build an app without fetching vstest
+        # Only csharp_test needs the vstest package, so a mirror without it still builds libraries and binaries.
+        # A fresh output base keeps the repos that other steps fetched out.
+        run: |
+          ob="$RUNNER_TEMP/core_output_base"
+          bazel --output_base="$ob" build //tests/analysis:lib_b //tests/analysis:cross_app
+          test -d "$ob/external"
+          ls "$ob/external" | grep -q dotnet_toolchains
+          if ls "$ob/external" | grep -q csharp_vstest; then exit 1; fi
+          bazel --output_base="$ob" shutdown
+
       - name: Check library test filters and results
         run: |
           # Bazel exits with 3 when tests ran and failed, so a build error can't pass for a test failure.

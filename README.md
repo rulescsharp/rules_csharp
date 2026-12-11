@@ -33,7 +33,7 @@ Like dotnet build, every target framework compiles with the newest configured SD
 and versions rules_csharp knows. With `use_public_sources = False` or another version, each framework's
 reference packs and runtime come from its own SDK. An unset `langversion` is the target framework's default C#
 version, so `net8.0` still compiles as C# 12. Library tests run vstest from the
-`Microsoft.TestPlatform.Portable` package in `csharp_vstest`, on each test's own runtime.
+`Microsoft.TestPlatform.Portable` package in `csharp_vstest`, on each test's own runtime. Only `csharp_test` fetches it.
 
 ## Example
 
@@ -274,7 +274,7 @@ use_repo(nuget, "nuget")
   can build from a copy on disk.
 - The mirror holds the archives at `{mirror}/dotnet/Sdk/{version}/{archive}` (see `url_templates`)
   and `coverlet.console.10.1.0.nupkg` at `{mirror}/` for `bazel coverage`, and
-  `microsoft.testplatform.portable.18.12.0.nupkg` at `{mirror}/` for library tests. With public sources on, Bazel
+  `microsoft.testplatform.portable.18.12.0.nupkg` at `{mirror}/`, which only `csharp_test` needs. With public sources on, Bazel
   also looks for the targeting and apphost pack nupkgs, such as `microsoft.netcore.app.ref.10.0.16.nupkg`, at
   `{mirror}/` before nuget.org, and for the runtime archives at
   `{mirror}/dotnet/aspnetcore/Runtime/{runtime version}/{archive}` before builds.dotnet.microsoft.com. With them

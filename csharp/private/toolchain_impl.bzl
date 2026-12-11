@@ -53,8 +53,6 @@ def _csharp_toolchain_impl(ctx):
         supports_path_mapping = ctx.attr.supports_path_mapping,
         target_framework = ctx.attr.target_framework,
         target_rid = ctx.attr.target_rid,
-        vstest_dll = ctx.file.vstest_dll if hasattr(ctx.file, "vstest_dll") else None,
-        vstest_files = depset(ctx.files.vstest_files),
     )
 
     return [
@@ -162,16 +160,6 @@ csharp_toolchain = rule(
             allow_files = True,
             cfg = "exec",
             doc = "The SDK's CA analyzer dlls and their analysislevel_<N>_default.globalconfig files.",
-        ),
-        "vstest_dll": attr.label(
-            allow_single_file = True,
-            cfg = "exec",
-            doc = "Host file for vstest.console.dll test runner assembly.",
-        ),
-        "vstest_files": attr.label_list(
-            allow_files = True,
-            cfg = "exec",
-            doc = "Files that vstest.console.dll loads from its own directory.",
         ),
     },
 )

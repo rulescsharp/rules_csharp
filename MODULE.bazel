@@ -11,7 +11,7 @@ bazel_dep(name = "apple_support", version = "2.5.2", dev_dependency = True)
 bazel_dep(name = "rules_cc", version = "0.2.17", dev_dependency = True)
 
 csharp = use_extension("//csharp:extensions.bzl", "csharp")
-use_repo(csharp, "csharp_coverlet", "dotnet_toolchains")
+use_repo(csharp, "csharp_coverlet", "csharp_vstest", "dotnet_toolchains")
 
 # This repo's own tests also cover net11.0, so its unset targets build on the newest one.
 # The sync roundtrip test runs a real dotnet restore with the 10.0.116 SDK.

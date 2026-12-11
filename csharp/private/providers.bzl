@@ -90,9 +90,7 @@ def _csharp_toolchain_info_init(
         sdk_files = None,
         supports_path_mapping = False,
         target_framework = None,
-        target_rid = None,
-        vstest_dll = None,
-        vstest_files = None):
+        target_rid = None):
     # Each field is listed so the docs show them all. Toolchains defined outside this module may predate some.
     return dict(
         aspnetcore_ref_pack = aspnetcore_ref_pack,
@@ -116,8 +114,6 @@ def _csharp_toolchain_info_init(
         supports_path_mapping = supports_path_mapping,
         target_framework = target_framework,
         target_rid = target_rid,
-        vstest_dll = vstest_dll,
-        vstest_files = vstest_files,
     )
 
 CSharpToolchainInfo, _new_csharp_toolchain_info = provider(
@@ -145,7 +141,5 @@ CSharpToolchainInfo, _new_csharp_toolchain_info = provider(
         "supports_path_mapping": "Whether compiles let Bazel map their paths under --experimental_output_paths=strip.",
         "target_framework": "Target framework moniker string.",
         "target_rid": "Target runtime identifier string.",
-        "vstest_dll": "Host File for vstest.console.dll.",
-        "vstest_files": "Depset of the files vstest.console.dll loads from its directory.",
     },
 )
