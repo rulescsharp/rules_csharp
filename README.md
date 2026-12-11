@@ -190,7 +190,9 @@ failing.
 ### Per-test results in test.xml
 
 Each library test writes one `<testcase>` per test, with the failure message and stack trace, to the
-`test.xml` Bazel collects, so CI and result viewers that read JUnit XML show every case. The TRX report
+`test.xml` Bazel collects, so CI and result viewers that read JUnit XML show every case. A run that
+fails outside any one test, like a test that crashes the test host or a filter that matches nothing,
+also gets a `<testcase>` with an `<error>` that holds VSTest's reason. The TRX report
 VSTest writes is in the test's undeclared outputs (`test.outputs/`). A test that sets
 `target_framework` builds in a configuration for it, so its files are under
 `bazel-out/<config>-ST-<hash>/testlogs/` instead of behind the `bazel-testlogs` link. Tools that read
