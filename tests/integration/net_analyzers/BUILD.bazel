@@ -1,3 +1,4 @@
+load("@dotnet_toolchains//:defs.bzl", "DEFAULT_TARGET_FRAMEWORK")
 load("//csharp:defs.bzl", "csharp_library", "csharp_test")
 load(":worker_files.bzl", "worker_files")
 
@@ -23,11 +24,18 @@ csharp_test(
     deps = ["//tests/support:runfiles"],
 )
 
+# The test builds its generators against the worker's own Roslyn, which needs the newest reference pack whatever
+# target_framework the build sets.
+worker_files(
+    name = "worker_files_newest",
+    target_framework = DEFAULT_TARGET_FRAMEWORK,
+)
+
 # Two requests to one CscWorker bring the same analyzer dependency identity from two paths, and each gets its own.
 csharp_test(
     name = "worker_analyzer_identity_test",
     srcs = ["WorkerAnalyzerIdentityTest.cs"],
-    data = [":worker_files"],
+    data = [":worker_files_newest"],
     deps = ["//tests/support:runfiles"],
 )
 
