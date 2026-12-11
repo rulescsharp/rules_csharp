@@ -1,0 +1,12 @@
+load("@rules_csharp//csharp:defs.bzl", "csharp_library")
+
+csharp_library(
+    name = "Shapes",
+    srcs = glob(["**/*.cs"], exclude = ["bin/**", "obj/**"]),
+    target_framework = "net10.0",
+    langversion = "14.0",
+    generate_assembly_info = False,
+    warning_level = 10,
+    implicit_usings = False,
+    visibility = ["//visibility:public"],
+)

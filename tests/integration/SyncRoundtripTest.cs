@@ -1,7 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
-using System.Text.RegularExpressions;
+using System.Linq;
 using RulesCsharp.Tests;
 
 var sync = Runfiles.Find("//csharp:sync", key => key.EndsWith("csharp/sync" + (OperatingSystem.IsWindows() ? ".exe" : ""), StringComparison.Ordinal));
@@ -17,15 +17,16 @@ void Expect(bool condition, string failure)
 
 bool FileHas(string path, string text) => File.ReadAllText(path).Contains(text, StringComparison.Ordinal);
 
+// Hosted runners have dotnet on PATH, so drop it to show sync runs the toolchain's SDK from its runfiles.
 var dotnetName = OperatingSystem.IsWindows() ? "dotnet.exe" : "dotnet";
-// The test's own runtime can bring another SDK's dotnet into runfiles, so pick the 10.0.116 SDK from data.
-var dotnet = Runfiles.Find("the 10.0.116 SDK dotnet", key => Regex.IsMatch(key, @"^[^/]*[+~]csharp[+~]dotnet_exec_10_0_116_[^/]+/" + Regex.Escape(dotnetName) + "$"));
+var path = string.Join(Path.PathSeparator, (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator).Where(d => !File.Exists(Path.Combine(d, dotnetName))));
 
-// Runs dotnet against a private home. NuGet on Windows finds its user and machine-wide config folders
+// Runs sync's dotnet against a private home. NuGet on Windows finds its user and machine-wide config folders
 // through APPDATA and ProgramFiles, which a Bazel test doesn't inherit, so point those at the home too.
 void IsolateDotnet(ProcessStartInfo psi, string home)
 {
-    psi.Environment["DOTNET_ROOT"] = Path.GetDirectoryName(dotnet)!;
+    psi.Environment["PATH"] = path;
+    psi.Environment.Remove("DOTNET_ROOT");
     psi.Environment["DOTNET_MULTILEVEL_LOOKUP"] = "0";
     psi.Environment["DOTNET_NOLOGO"] = "1";
     psi.Environment["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1";
@@ -61,12 +62,14 @@ using (var nuspec = new StreamWriter(nupkg.CreateEntry("Local.Pkg.nuspec").Open(
         """);
 }
 File.WriteAllText(Path.Combine(bootRoot, "NuGet.Config"), $"<configuration>\n  <packageSources>\n    <clear />\n    <add key=\"local\" value=\"{feed}\" />\n  </packageSources>\n</configuration>\n");
+// sync restores with the newest SDK this repo registers, which brings its own targeting packs, so the project
+// targets that SDK's framework and the local feed needs only Local.Pkg.
 var app = Path.Combine(bootRoot, "src", "App");
 Directory.CreateDirectory(app);
 File.WriteAllText(Path.Combine(app, "App.csproj"), """
     <Project Sdk="Microsoft.NET.Sdk">
       <PropertyGroup>
-        <TargetFramework>net10.0</TargetFramework>
+        <TargetFramework>net11.0</TargetFramework>
       </PropertyGroup>
       <ItemGroup>
         <PackageReference Include="Local.Pkg" Version="1.0.0" />

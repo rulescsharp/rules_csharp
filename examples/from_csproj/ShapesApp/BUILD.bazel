@@ -1,0 +1,10 @@
+load("@rules_csharp//csharp:defs.bzl", "csharp_binary")
+
+csharp_binary(
+    name = "ShapesApp",
+    srcs = glob(["**/*.cs"], exclude = ["bin/**", "obj/**"]),
+    target_framework = "net10.0",
+    langversion = "14.0",
+    warning_level = 10,
+    deps = ["//from_csproj/Shapes:Shapes"],
+)
