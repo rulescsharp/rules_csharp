@@ -95,6 +95,7 @@ Expect(app.Split('\n').Any(l => l.Contains("<Analyzer Include=\"$(BazelExternal)
 Has(lib, "<OutputType>Library</OutputType>");
 Has(lib, "<Compile Include=\"Lib.cs\" />");
 Has(lib, "<WarningLevel>4</WarningLevel>");
+Has(lib, "<Nullable>disable</Nullable>");
 Has(lib, "<TreatWarningsAsErrors>true</TreatWarningsAsErrors>");
 Has(lib, "<NoWarn>$(NoWarn);CS0618</NoWarn>");
 Expect(!lib.Contains("<ProjectReference", StringComparison.Ordinal), "lib has a project reference.");

@@ -858,6 +858,40 @@ compilation_mode_action_test(
     target_under_test = ":preview_net8_lib",
 )
 
+# Nullable is enabled like the dotnet new templates unless nullable sets it.
+compilation_mode_action_test(
+    name = "default_nullable_action_test",
+    expected_flags = ["-nullable:enable"],
+    target_under_test = ":lib_a",
+)
+
+csharp_library(
+    name = "nullable_disable_lib",
+    srcs = ["LibA.cs"],
+    nullable = "disable",
+)
+
+compilation_mode_action_test(
+    name = "nullable_disable_action_test",
+    expected_flags = ["-nullable:disable"],
+    target_under_test = ":nullable_disable_lib",
+    unexpected_flags = ["-nullable:enable"],
+)
+
+csharp_binary(
+    name = "nullable_warnings_app",
+    srcs = ["CrossApp.cs"],
+    nullable = "warnings",
+    deps = [":lib_b"],
+)
+
+compilation_mode_action_test(
+    name = "nullable_warnings_binary_action_test",
+    expected_flags = ["-nullable:warnings"],
+    target_under_test = ":nullable_warnings_app",
+    unexpected_flags = ["-nullable:enable"],
+)
+
 # Like dotnet build, the warning level follows the target framework unless warning_level sets it.
 compilation_mode_action_test(
     name = "default_warning_level_action_test",

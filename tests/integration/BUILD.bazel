@@ -8,6 +8,7 @@ csharp_library(
     name = "lib",
     srcs = ["Lib.cs"],
     nowarn = ["CS0618"],
+    nullable = "disable",
     warn_as_error = True,
     warning_level = 4,
 )

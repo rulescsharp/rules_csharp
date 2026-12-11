@@ -71,6 +71,10 @@ GENERATE_DOCUMENTATION_FILE_DOC = """Writes the `///` comments to `<assembly>.xm
 MSBuild, the compiler then warns with CS1591 for each public member that has no `///` comment, which fails the build \
 under `warn_as_error` unless `nowarn` lists it."""
 
+NULLABLE_DOC = """Nullable context, the same as MSBuild `Nullable`: `enable`, `disable`, `warnings` or `annotations`. \
+The default `enable` matches the `dotnet new` templates. A project with no `<Nullable>` compiles with `disable`, so set \
+`nullable = "disable"` for code that has not moved to nullable reference types."""
+
 LANGVERSION_DOC = """C# language version, the same as MSBuild `LangVersion`, such as `13`, `latest` or `preview`. Unset, it is the default C# version of the target framework like dotnet build, so `net8.0` compiles as C# 12 and `net10.0` as C# 14, whichever SDK compiles. See [C# language versioning](https://learn.microsoft.com/dotnet/csharp/language-reference/language-versioning)."""
 
 WARNING_LEVEL_DOC = """Compiler warning level, the same as MSBuild `WarningLevel`. The default `-1` uses the major \
@@ -233,8 +237,8 @@ def compile(ctx, srcs, deps = [], exports = [], target_framework = "", is_analyz
     so give an unrelated attribute another name: `additional_compiler_options`, `additional_files`,
     `allow_unsafe_blocks`, `content`, `copy_to_output`, `data`, `defines`, `editorconfig_files`,
     `framework_references`, `generate_assembly_info`, `generate_documentation_file`, `implicit_usings`,
-    `internals_visible_to`, `langversion`, `native_libs`, `nowarn`, `output_assembly`, `plugins`, `resources`, `sdk`,
-    `target_type`, `usings`, `warn_as_error` and `warning_level`. They take the values and meaning of
+    `internals_visible_to`, `langversion`, `native_libs`, `nowarn`, `nullable`, `output_assembly`, `plugins`, `resources`,
+    `sdk`, `target_type`, `usings`, `warn_as_error` and `warning_level`. They take the values and meaning of
     the csharp_library attributes of the same name. Coverage instruments the files of the rule's own
     `srcs` attribute, so sources made in the rule are not instrumented.
 
@@ -305,7 +309,7 @@ def compile_assembly(ctx, srcs, deps, exports, target_framework, is_analyzer = F
         sdk = getattr(ctx.attr, "sdk", "Microsoft.NET.Sdk"),
         defines = list(getattr(ctx.attr, "defines", [])),
         langversion = getattr(ctx.attr, "langversion", ""),
-        nullable = "enable",
+        nullable = getattr(ctx.attr, "nullable", "") or "enable",
         implicit_usings = getattr(ctx.attr, "implicit_usings", True),
         usings = list(getattr(ctx.attr, "usings", [])),
         allow_unsafe_blocks = getattr(ctx.attr, "allow_unsafe_blocks", False),
@@ -1060,6 +1064,11 @@ _COMMON_ATTRS = {
     "internals_visible_to": attr.string_list(
         default = [],
         doc = INTERNALS_VISIBLE_TO_DOC,
+    ),
+    "nullable": attr.string(
+        default = "enable",
+        doc = NULLABLE_DOC,
+        values = ["enable", "disable", "warnings", "annotations"],
     ),
     "langversion": attr.string(
         doc = LANGVERSION_DOC,
