@@ -3,6 +3,7 @@
 def _csharp_info_init(
         *,
         compile_ref = None,
+        compile_refs = None,
         runtime_dll = None,
         transitive_compile_refs = None,
         transitive_runtime_dlls = None,
@@ -23,6 +24,7 @@ def _csharp_info_init(
     return {
         "compilation": compilation,
         "compile_ref": compile_ref,
+        "compile_refs": compile_refs if compile_refs != None else ((compile_ref,) if compile_ref else ()),
         "framework_references": framework_references or depset(),
         "friend_refs": friend_refs or depset(),
         "interceptors_namespaces": interceptors_namespaces or depset(),
@@ -46,6 +48,7 @@ CSharpInfo, _new_csharp_info = provider(
     fields = {
         "compilation": "Struct of what csharp_common.compile compiled: `sources` and `generated_sources` C# Files, the `.razor` and `.cshtml` `razor_sources` Files, `output_type` (`Exe` or `Library`), `output_assembly`, `sdk`, `defines`, `langversion`, `nullable`, `implicit_usings`, `usings`, `allow_unsafe_blocks`, `generate_assembly_info`, `warning_level`, `warn_as_error`, `nowarn`, `framework_references` and the `analyzers` Files of plugins and deps, or None for a target not compiled from sources.",
         "compile_ref": "Metadata-only reference assembly File produced by -refout.",
+        "compile_refs": "Tuple of this target's own reference assembly Files, without those of its dependencies. Defaults to `compile_ref`.",
         "friend_refs": "Depset of structs with `public` and `internal` reference assembly Files and the `friends` assembly names of each library with `internals_visible_to`. A friend compiles against `internal`, every other dependent against `public`.",
         "framework_references": "Depset of shared framework names (for example Microsoft.AspNetCore.App) this target and its dependencies need at compile time and run time.",
         "interceptors_namespaces": "Depset of namespace strings that NuGet packages among the direct dependencies, and the imports they pull in, enable interceptors in, the way their MSBuild targets add to InterceptorsNamespaces. Compiling dependents pass them to csc.",

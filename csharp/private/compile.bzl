@@ -64,6 +64,8 @@ ADDITIONAL_FILES_DOC = """Files that analyzers and source generators read, such 
 inputs of the compile, so an edit recompiles and a sandbox or remote executor sees them. This target only. \
 Dependents don't get them."""
 
+REFERENCE_ALIASES_DOC = """Extern aliases for targets in `deps`, the same as MSBuild `Aliases` on a `PackageReference` or `ProjectReference`. Each value is a comma separated list of alias names, and `global` keeps the reference in the global namespace too. For example `{"@nuget//:System.Collections.Immutable": "global,SCI"}` lets the sources write `extern alias SCI;`. The aliases apply to the target's own assemblies, not to those of its dependencies."""
+
 ADDITIONAL_COMPILER_OPTIONS_DOC = """Extra `csc` tokens appended after the rule's own flags, the same as MSBuild \
 `AdditionalOptions`. Each entry is one token such as `-checked+` or `-highentropyva-`. Prefer the dedicated attributes \
 (`defines`, `nowarn`, `langversion`, `warning_level`, `warn_as_error`) when they cover the flag. Empty entries and \
@@ -477,9 +479,19 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
         for ref in depset(transitive = transitive_compile_depsets, order = "preorder").to_list()
         if ref not in dropped
     ]
+    ref_aliases = {}
+    for target, names in getattr(ctx.attr, "reference_aliases", {}).items():
+        if target not in direct_deps_and_exports or CSharpInfo not in target:
+            fail("reference_aliases of {} names {}, which is not a C# target in deps.".format(ctx.label, target.label))
+        aliases = [n.strip() for n in names.split(",")]
+        if not all(aliases):
+            fail("reference_aliases of {} gives {} an empty alias.".format(ctx.label, target.label))
+        for ref in target[CSharpInfo].compile_refs:
+            ref_aliases[ref] = aliases
     all_compile_refs = [internal_refs.get(ref, ref) for ref in dep_compile_refs]
-    for ref in all_compile_refs:
-        args.append(("-reference:%s", ref))
+    for ref, compile_ref in zip(dep_compile_refs, all_compile_refs):
+        for alias in ref_aliases.get(ref, ["global"]):
+            args.append(("-reference:%s", compile_ref) if alias == "global" else ("-reference:" + alias + "=%s", compile_ref))
 
     # Analyzers. dotnet build adds the SDK's CA analyzers and the AnalysisLevel config of the target framework,
     # unless the Microsoft.CodeAnalysis.NetAnalyzers package already brings its own copy. A package that ships
@@ -847,6 +859,7 @@ implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
         target_framework = target_framework,
         compilation = compilation,
         compile_ref = refout_dll,
+        compile_refs = (public_ref,),
         runtime_dll = out_dll,
         pdb = pdb,
         xml_doc = xml_doc,
@@ -955,6 +968,7 @@ def _csharp_import_impl(ctx):
     csharp_info = CSharpInfo(
         target_framework = getattr(ctx.attr, "target_framework", ""),
         compile_ref = primary_compile_ref,
+        compile_refs = tuple(compile_refs),
         runtime_dll = primary_runtime_dll,
         pdb = None,
         xml_doc = None,
@@ -1031,6 +1045,10 @@ _COMMON_ATTRS = {
         allow_files = True,
         default = [],
         doc = ADDITIONAL_FILES_DOC,
+    ),
+    "reference_aliases": attr.label_keyed_string_dict(
+        default = {},
+        doc = REFERENCE_ALIASES_DOC,
     ),
     "allow_unsafe_blocks": attr.bool(
         default = False,

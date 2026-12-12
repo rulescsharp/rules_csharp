@@ -54,6 +54,7 @@ load(
     "usings_action_test",
     "web_sdk_action_test",
     "worker_sdk_action_test",
+    "reference_aliases_action_test",
 )
 load(":ide_tests.bzl", "ide_project_test", "ide_skipped_test", "minimal_csharp_info")
 
@@ -1379,4 +1380,31 @@ ide_project_test(
     output_type = "Library",
     sources = ["LibA.cs"],
     target_under_test = ":on_minimal_info",
+)
+
+# Extern aliases for a dependency, like MSBuild Aliases on a ProjectReference.
+csharp_library(
+    name = "aliased_lib",
+    srcs = ["LibB.cs"],
+    reference_aliases = {":lib_a": "global,LibA"},
+    deps = [":lib_a"],
+)
+
+reference_aliases_action_test(
+    name = "reference_aliases_action_test",
+    target_under_test = ":aliased_lib",
+)
+
+csharp_library(
+    name = "alias_not_in_deps_lib",
+    srcs = ["LibB.cs"],
+    reference_aliases = {":net8_lib": "Net8"},
+    tags = ["manual"],
+    deps = [":lib_a"],
+)
+
+expect_failure_test(
+    name = "alias_not_in_deps_test",
+    message = "which is not a C# target in deps",
+    target_under_test = ":alias_not_in_deps_lib",
 )
