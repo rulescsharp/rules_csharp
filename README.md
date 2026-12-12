@@ -10,7 +10,7 @@ cover C# only.
 Add this to `MODULE.bazel`:
 
 ```starlark
-bazel_dep(name = "rules_csharp", version = "0.5.0")
+bazel_dep(name = "rules_csharp", version = "0.9.0")
 
 csharp = use_extension("@rules_csharp//csharp:extensions.bzl", "csharp")
 use_repo(csharp, "dotnet_toolchains")
@@ -202,8 +202,9 @@ through Bazel's [test environment](https://bazel.build/reference/test-encycloped
 
 - Bazel 7.2 or newer, including 8 and 9, with Bzlmod only.
 - .NET SDK 8.0.428, 9.0.321 and 10.0.116 by default, which makes `net8.0`, `net9.0` and `net10.0` available.
-  Apps built with them ship runtimes 8.0.34, 9.0.23 and 10.0.16. Pinning the earlier defaults 8.0.403,
-  9.0.200, 10.0.100 or 10.0.115 still works without `sdk_checksums`.
+  Apps built with them ship runtimes 8.0.34, 9.0.23 and 10.0.16. .NET 8 and 9 reached end of support on
+  November 10, 2026, so 8.0.34 and 9.0.23 are their last patches and get no more security fixes.
+  Pinning the earlier defaults 8.0.403, 9.0.200, 10.0.100 or 10.0.115 still works without `sdk_checksums`.
   A target without `target_framework` gets the framework of the target that depends on it, or the newest
   configured one. A dependency can't target a newer framework than the target that uses it, the same
   rule `dotnet restore` enforces with NU1201.
