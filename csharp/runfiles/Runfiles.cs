@@ -94,7 +94,8 @@ public sealed class Runfiles
     /// <summary>
     /// Returns the absolute path for a runfiles-relative path such as
     /// <c>_main/web/greeting.txt</c> or <c>my_module/web/greeting.txt</c>, or null when
-    /// that path is not in the runfiles.
+    /// that path is not in the runfiles. A path inside a directory in the runfiles resolves
+    /// under that directory without checking that the file exists.
     /// </summary>
     /// <remarks>
     /// The first path segment may be a repository name as the main module sees it, such as
@@ -140,9 +141,20 @@ public sealed class Runfiles
 
     private string? Lookup(string key)
     {
-        if (_manifest != null && _manifest.TryGetValue(key, out var file))
+        if (_manifest != null)
         {
-            return file;
+            if (_manifest.TryGetValue(key, out var file))
+            {
+                return file;
+            }
+            // The manifest lists a tree artifact or source directory in data as one line, not its files.
+            for (var end = key.LastIndexOf('/'); end > 0; end = key.LastIndexOf('/', end - 1))
+            {
+                if (_manifest.TryGetValue(key[..end], out var dir))
+                {
+                    return dir + "/" + key[(end + 1)..];
+                }
+            }
         }
         if (_directory == null)
         {

@@ -314,8 +314,8 @@ the root build.
 Binaries and tests that need files from `data` use [`@rules_csharp//csharp/runfiles`](csharp/runfiles/).
 Call `Runfiles.Create()` then `Rlocation("_main/path/to/file")` (or the module name instead of
 `_main`). It reads `RUNFILES_MANIFEST_FILE` when Bazel sets it, which is the usual case on Windows,
-and falls back to the runfiles directory otherwise. File names with spaces resolve in both, and a
-data directory resolves whenever the runfiles tree exists. See [examples/web](examples/web/).
+and falls back to the runfiles directory otherwise. File names with spaces and files inside a data
+directory resolve in both, and the directory itself resolves whenever the runfiles tree exists. See [examples/web](examples/web/).
 
 A binary in `data` has no runfiles of its own, since its files are in the runfiles of the program
 that starts it. Copy `Runfiles.EnvVars()` into `ProcessStartInfo.Environment` before starting it so

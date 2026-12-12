@@ -78,6 +78,7 @@ File.WriteAllLines(manifest, new[]
     "main_data+/d.txt /data/main.txt",
     "data+/d.txt /data/lib.txt",
     "+ext+tool/t.txt /data/tool.txt",
+    "data+/tree /data/tree",
 });
 var mapped = Runfiles.Create();
 foreach (var (rlocation, source, expected) in new (string, string, string?)[]
@@ -86,6 +87,11 @@ foreach (var (rlocation, source, expected) in new (string, string, string?)[]
     ("mydata/d.txt", "lib+", "/data/lib.txt"),
     ("tool/t.txt", "+ext+gen", "/data/tool.txt"),
     ("tool/t.txt", "", null),
+    // Files inside a directory runfile resolve under it, but a partial segment doesn't match.
+    ("mydata/tree/x/f.txt", "lib+", "/data/tree/x/f.txt"),
+    ("data+/tree/f.txt", "", "/data/tree/f.txt"),
+    ("data+/tre/f.txt", "", null),
+    ("data+/treeX/f.txt", "", null),
 })
 {
     var path = mapped.Rlocation(rlocation, source);
@@ -102,5 +108,5 @@ if (mapped.Rlocation("mydata/d.txt", typeof(Runfiles).Assembly) != "/data/main.t
     return 1;
 }
 
-Console.WriteLine("PASSED: Rlocation found the data file by canonical and module name and read escaped manifest lines and directories.");
+Console.WriteLine("PASSED: Rlocation found the data file by canonical and module name and read escaped manifest lines, directories and files inside them.");
 return 0;
