@@ -364,6 +364,11 @@ def _resolve_netrc_auth(repository_ctx, urls):
     auth_patterns = repository_ctx.attr.auth_patterns if hasattr(repository_ctx.attr, "auth_patterns") else {}
     return use_netrc(netrc_data, urls, auth_patterns)
 
+# A checksummed archive extracts to the same files on any machine, so Bazel 8.3 and later can share the
+# repository between output bases through the repo contents cache instead of extracting it into each one.
+def _reproducible(repository_ctx):
+    return repository_ctx.repo_metadata(reproducible = True) if hasattr(repository_ctx, "repo_metadata") else None
+
 def _sdk_exec_impl(repository_ctx):
     version = repository_ctx.attr.dotnet_version
     rid = repository_ctx.attr.rid
@@ -508,6 +513,7 @@ filegroup(
     )
 
     repository_ctx.file("BUILD.bazel", build_content)
+    return _reproducible(repository_ctx)
 
 sdk_exec = repository_rule(
     doc = "Downloads and extracts a .NET SDK, the dotnet_exec_<version>_<platform> repository with the build tools that run on its platform.",
@@ -557,6 +563,7 @@ def _dotnet_archive_impl(repository_ctx):
         url = repository_ctx.attr.urls,
     )
     repository_ctx.file("BUILD.bazel", repository_ctx.attr.build_file_content)
+    return _reproducible(repository_ctx)
 
 # http_archive only takes netrc as a path, so the packs and coverlet get the SDK's netrc label and auth_patterns through this.
 dotnet_archive = repository_rule(

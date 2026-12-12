@@ -411,6 +411,9 @@ filegroup(
         runtime_versions = runtime_versions,
     )
 
+    # The repos follow from the tags and the checksums in this module alone, so they stay out of MODULE.bazel.lock.
+    return module_ctx.extension_metadata(reproducible = True)
+
 csharp = module_extension(
     doc = "Configures .NET toolchain SDK and runtime pack repositories.",
     implementation = _csharp_impl,
@@ -640,8 +643,10 @@ def _nuget_impl(module_ctx):
     facts = {}
     for hub_name, tags in hubs.items():
         _nuget_hub(module_ctx, hub_name, tags, known, facts)
+
+    # With facts the downloads they record never run again, so only the facts stay in MODULE.bazel.lock.
     if hasattr(module_ctx, "facts"):
-        return module_ctx.extension_metadata(facts = facts)
+        return module_ctx.extension_metadata(facts = facts, reproducible = True)
     return None
 
 def _nuget_hub(module_ctx, hub_name, tags, known, facts):
