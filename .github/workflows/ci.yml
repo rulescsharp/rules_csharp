@@ -286,7 +286,7 @@ jobs:
           bazel test //... --disk_cache="$RUNNER_TEMP/examples_disk_cache"
 
   bazel-versions:
-    name: Examples and proto (Bazel ${{ matrix.bazel }})
+    name: Root, examples and proto (Bazel ${{ matrix.bazel }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -305,6 +305,9 @@ jobs:
           bazelisk-cache: true
           disk-cache: ${{ github.workflow }}-${{ matrix.bazel }}
           repository-cache: true
+
+      - name: Execute all tests
+        run: bazel test //...
 
       - name: Execute examples tests
         working-directory: examples
