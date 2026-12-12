@@ -19,6 +19,7 @@ load(
     "csc_worker_action_test",
     "dependency_pdb_test",
     "editorconfig_action_test",
+    "env_location_collision_test",
     "newest_exec_sdk_only_test",
     "friend_ref_action_test",
     "expect_failure_test",
@@ -42,6 +43,7 @@ load(
     "razor_action_test",
     "razor_app_parts_test",
     "razor_config_test",
+    "reference_aliases_action_test",
     "resolved_path_mapping",
     "runfiles_no_shadow_test",
     "runtime_outside_package_test",
@@ -54,7 +56,6 @@ load(
     "usings_action_test",
     "web_sdk_action_test",
     "worker_sdk_action_test",
-    "reference_aliases_action_test",
 )
 load(":ide_tests.bzl", "ide_project_test", "ide_skipped_test", "minimal_csharp_info")
 
@@ -1407,4 +1408,42 @@ expect_failure_test(
     name = "alias_not_in_deps_test",
     message = "which is not a C# target in deps",
     target_under_test = ":alias_not_in_deps_lib",
+)
+
+csharp_library(
+    name = "repeated_alias_lib",
+    srcs = ["LibB.cs"],
+    reference_aliases = {":lib_a": "LibA, LibA"},
+    tags = ["manual"],
+    deps = [":lib_a"],
+)
+
+expect_failure_test(
+    name = "repeated_alias_test",
+    message = "which is empty, repeated or not a C# identifier",
+    target_under_test = ":repeated_alias_lib",
+)
+
+# A binary named like a target in another repository doesn't take over that target's location.
+csharp_binary(
+    name = "paths",
+    srcs = ["CrossApp.cs"],
+)
+
+csharp_binary(
+    name = "paths_user",
+    srcs = ["CrossApp.cs"],
+    data = [
+        ":paths",
+        "@bazel_skylib//lib:paths",
+    ],
+    env = {
+        "LOCAL": "$(rlocationpath :paths)",
+        "SKYLIB": "$(rlocationpath @bazel_skylib//lib:paths)",
+    },
+)
+
+env_location_collision_test(
+    name = "env_location_collision_test",
+    target_under_test = ":paths_user",
 )

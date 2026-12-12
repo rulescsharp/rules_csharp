@@ -35,6 +35,7 @@ def _expand_env(ctx, value):
     Bazel 7 fails analysis instead, so expand those references here first.
     """
     targets = ctx.attr.data + ctx.attr.deps
+    keys = [(t.label.repo_name, t.label.package, t.label.name) for t in targets]
     executables = {}
     for t in targets:
         info = t[DefaultInfo]
@@ -51,16 +52,17 @@ def _expand_env(ctx, value):
             break
         function, _, arg = rest[start + 2:end].partition(" ")
         key = _label_key(ctx, arg.strip()) if function in _SINGULAR_LOCATIONS else None
-        matches = [f for k, f in executables.items() if key and k[1:] == key[1:] and key[0] in (None, k[0])]
+        # An apparent repo name may match several targets, so leave anything but one executable to Bazel.
+        hits = [k for k in keys if key and k[1:] == key[1:] and key[0] in (None, k[0])]
         out += rest[:start]
-        if len(matches) != 1:
+        if len(hits) != 1 or hits[0] not in executables:
             out += rest[start:end + 1]
         elif function == "rootpath":
-            out += matches[0].short_path
+            out += executables[hits[0]].short_path
         elif function == "rlocationpath":
-            out += _rlocation_path(ctx, matches[0])
+            out += _rlocation_path(ctx, executables[hits[0]])
         else:
-            out += matches[0].path
+            out += executables[hits[0]].path
         rest = rest[end + 1:]
     return ctx.expand_location(out + rest, targets = targets)
 

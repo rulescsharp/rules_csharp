@@ -382,7 +382,7 @@ Propagates compilation references, runtime assemblies, and unmanaged libraries.
 | Name  | Description | Default Value |
 | :------------- | :------------- | :------------- |
 | <a id="CSharpInfo-compile_ref"></a>compile_ref | Metadata-only reference assembly File produced by -refout. | `None` |
-| <a id="CSharpInfo-compile_refs"></a>compile_refs | Tuple of this target's own reference assembly Files, without those of its dependencies. Defaults to `compile_ref`. | `None` |
+| <a id="CSharpInfo-compile_refs"></a>compile_refs | Tuple of this target's own reference assembly Files, without those of its dependencies. Defaults to `compile_ref`. A library with `internals_visible_to` lists its public reference assembly. `reference_aliases` of a dependent applies to these. | `None` |
 | <a id="CSharpInfo-runtime_dll"></a>runtime_dll | Implementation assembly File. | `None` |
 | <a id="CSharpInfo-transitive_compile_refs"></a>transitive_compile_refs | Depset of reference assembly Files for compilation. | `None` |
 | <a id="CSharpInfo-transitive_runtime_dlls"></a>transitive_runtime_dlls | Depset of runtime assembly Files for execution. | `None` |

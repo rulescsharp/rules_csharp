@@ -484,8 +484,11 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
         if target not in direct_deps_and_exports or CSharpInfo not in target:
             fail("reference_aliases of {} names {}, which is not a C# target in deps.".format(ctx.label, target.label))
         aliases = [n.strip() for n in names.split(",")]
-        if not all(aliases):
-            fail("reference_aliases of {} gives {} an empty alias.".format(ctx.label, target.label))
+        for alias in aliases:
+            if not alias or alias[0].isdigit() or not alias.replace("_", "a").isalnum() or len([a for a in aliases if a == alias]) > 1:
+                fail("reference_aliases of {} gives {} the alias '{}', which is empty, repeated or not a C# identifier.".format(ctx.label, target.label, alias))
+        if not target[CSharpInfo].compile_refs:
+            fail("reference_aliases of {} names {}, which has no reference assembly to alias.".format(ctx.label, target.label))
         for ref in target[CSharpInfo].compile_refs:
             ref_aliases[ref] = aliases
     all_compile_refs = [internal_refs.get(ref, ref) for ref in dep_compile_refs]

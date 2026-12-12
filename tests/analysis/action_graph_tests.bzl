@@ -727,6 +727,17 @@ def _reference_aliases_action_test_impl(ctx):
 
 reference_aliases_action_test = analysistest.make(_reference_aliases_action_test_impl)
 
+def _env_location_collision_test_impl(ctx):
+    env = analysistest.begin(ctx)
+
+    environment = analysistest.target_under_test(env)[RunEnvironmentInfo].environment
+    asserts.equals(env, "_main/tests/analysis/paths", environment["LOCAL"].removesuffix(".exe"))
+    asserts.true(env, environment["SKYLIB"].endswith("/lib/paths.bzl"), "Expected the skylib file, got: %s" % environment["SKYLIB"])
+
+    return analysistest.end(env)
+
+env_location_collision_test = analysistest.make(_env_location_collision_test_impl)
+
 
 def _default_outputs_test_impl(ctx):
     env = analysistest.begin(ctx)
