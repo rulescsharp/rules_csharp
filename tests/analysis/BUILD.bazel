@@ -620,13 +620,13 @@ platform(
 
 no_sdk_platform_failure_test(
     name = "no_sdk_platform_test",
-    message = "tests/analysis:lib_a has no .NET SDK for target_framework net10.0 on this platform. Add its .NET version to csharp.toolchain(dotnet_versions = [...]) in MODULE.bazel, or see why no SDK matches the platform with '--toolchain_resolution_debug=\\Q//csharp:toolchain_type\\E'.",
+    message = "tests/analysis:lib_a has no .NET SDK for target_framework net10.0 on this platform. If dotnet_versions of csharp.toolchain in MODULE.bazel has no net10.0 SDK, add \"10.0.116\" to it, or see why no SDK matches the platform with '--toolchain_resolution_debug=\\Q//csharp:toolchain_type\\E'.",
     target_under_test = ":lib_a",
 )
 
 no_sdk_framework_failure_test(
     name = "no_sdk_framework_test",
-    message = "tests/analysis:lib_a has no .NET SDK for target_framework net7.0 on this platform. Add its .NET version to csharp.toolchain(dotnet_versions = [...])",
+    message = "tests/analysis:lib_a has no .NET SDK for target_framework net7.0 on this platform. If dotnet_versions of csharp.toolchain in MODULE.bazel has no net7.0 SDK, add its version to it along with its sdk_checksums, or see why no SDK matches the platform with '--toolchain_resolution_debug=\\Q//csharp:toolchain_type\\E'.",
     target_under_test = ":lib_a",
 )
 

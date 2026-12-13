@@ -1,7 +1,7 @@
 """Unit tests for the SDK version merge, SDK download URLs and targeting pack table of the csharp extension."""
 
 load("@bazel_skylib//lib:unittest.bzl", "asserts", "unittest")
-load("//csharp:toolchains.bzl", "DEFAULT_SDK_BASE", "DOTNET_ARTIFACTS", "DOTNET_REF_PACKS", "DOTNET_RUNTIME_PACKS", "PLATFORMS", "bazel_supports_path_mapping", "merge_dotnet_versions", "ref_pack_artifact", "sdk_archive_urls")
+load("//csharp:toolchains.bzl", "DEFAULT_SDK_BASE", "DOTNET_ARTIFACTS", "DOTNET_REF_PACKS", "DOTNET_RUNTIME_PACKS", "PLATFORMS", "bazel_supports_path_mapping", "merge_dotnet_versions", "missing_sdk_hint", "ref_pack_artifact", "sdk_archive_urls")
 
 _DEFAULTS = ["8.0.403", "9.0.200", "10.0.100"]
 
@@ -146,6 +146,27 @@ def _path_mapping_from_bazel_8_impl(ctx):
 
 path_mapping_from_bazel_8_test = unittest.make(_path_mapping_from_bazel_8_impl)
 
+def _missing_sdk_hint_impl(ctx):
+    env = unittest.begin(ctx)
+    asserts.equals(
+        env,
+        "If dotnet_versions of csharp.toolchain in MODULE.bazel has no net11.0 SDK, add \"11.0.101\" to it",
+        missing_sdk_hint("net11.0"),
+    )
+    asserts.equals(
+        env,
+        "If dotnet_versions of csharp.toolchain in MODULE.bazel has no net7.0 SDK, add its version to it along with its sdk_checksums",
+        missing_sdk_hint("net7.0"),
+    )
+    asserts.equals(
+        env,
+        "Add its .NET version to dotnet_versions of csharp.toolchain in MODULE.bazel along with its sdk_checksums",
+        missing_sdk_hint(""),
+    )
+    return unittest.end(env)
+
+missing_sdk_hint_test = unittest.make(_missing_sdk_hint_impl)
+
 def toolchains_test_suite(name):
     unittest.suite(
         name,
@@ -158,4 +179,5 @@ def toolchains_test_suite(name):
         ref_packs_cover_builtin_sdks_test,
         runtime_packs_cover_builtin_sdks_test,
         path_mapping_from_bazel_8_test,
+        missing_sdk_hint_test,
     )
