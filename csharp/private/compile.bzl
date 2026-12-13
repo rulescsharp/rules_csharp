@@ -33,10 +33,13 @@ default, so that ResourceManager returns its strings for the `fr` culture. A nam
 culture, such as `Strings.dev.resx`, stays in the main assembly. Only string entries are supported in `.resx` \
 files, and an entry with a `type` or `mimetype` fails the build."""
 
-GENERATE_ASSEMBLY_INFO_DOC = """Generate `AssemblyTitle`, `AssemblyProduct`, `AssemblyVersion` and \
-`AssemblyFileVersion` attributes, like MSBuild `GenerateAssemblyInfo`. Title and product are the assembly name and \
-both versions are `1.0.0.0`. Set it to False to declare them in a source instead, for example one from a stamped \
-genrule. The `TargetFramework` and `InternalsVisibleTo` attributes are generated either way."""
+GENERATE_ASSEMBLY_INFO_DOC = """Generate `AssemblyCompany`, `AssemblyConfiguration`, `AssemblyTitle`, `AssemblyProduct`, \
+`AssemblyVersion`, `AssemblyFileVersion` and `AssemblyInformationalVersion` attributes, like MSBuild \
+`GenerateAssemblyInfo`. Company, title and product are the assembly name, the configuration is `Release` under \
+`-c opt` and `Debug` otherwise, the informational version is `1.0.0`, and `AssemblyVersion` and \
+`AssemblyFileVersion` are `1.0.0.0`. Set it to False to declare them in a source instead, for example one from a \
+stamped genrule. A target that declares one of these attributes itself needs `generate_assembly_info = False`. The \
+`TargetFramework` and `InternalsVisibleTo` attributes are generated either way."""
 
 OUTPUT_ASSEMBLY_DOC = """Name of the compiled assembly, the same as MSBuild `AssemblyName`. Defaults to the target \
 name, or its last part when the name has a slash. It names the dll, pdb and reference assembly, and for executables \
@@ -534,10 +537,13 @@ implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
     internals_visible_to = getattr(ctx.attr, "internals_visible_to", [])
     if generate_assembly_info:
         info_lines += [
+            "[assembly: global::System.Reflection.AssemblyCompany(\"%s\")]" % assembly,
+            "[assembly: global::System.Reflection.AssemblyConfiguration(\"%s\")]" % ("Release" if ctx.var["COMPILATION_MODE"] == "opt" else "Debug"),
             "[assembly: global::System.Reflection.AssemblyTitle(\"%s\")]" % assembly,
             "[assembly: global::System.Reflection.AssemblyProduct(\"%s\")]" % assembly,
             "[assembly: global::System.Reflection.AssemblyVersion(\"1.0.0.0\")]",
             "[assembly: global::System.Reflection.AssemblyFileVersion(\"1.0.0.0\")]",
+            "[assembly: global::System.Reflection.AssemblyInformationalVersion(\"1.0.0\")]",
         ]
     public_info_lines = list(info_lines)
     for friend in internals_visible_to:

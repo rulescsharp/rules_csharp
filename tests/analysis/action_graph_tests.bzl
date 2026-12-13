@@ -667,17 +667,22 @@ additional_files_action_test = analysistest.make(_additional_files_action_test_i
 def _compilation_mode_action_test_impl(ctx):
     env = analysistest.begin(ctx)
 
-    compile_actions = [a for a in analysistest.target_actions(env) if a.mnemonic == "CSharpCompile"]
+    actions = analysistest.target_actions(env)
+    compile_actions = [a for a in actions if a.mnemonic == "CSharpCompile"]
     asserts.equals(env, 1, len(compile_actions))
     argv = compile_actions[0].argv
     for flag in ctx.attr.expected_flags:
         asserts.true(env, flag in argv, "Expected %s, got: %s" % (flag, argv))
     for flag in ctx.attr.unexpected_flags:
         asserts.false(env, flag in argv, "Expected no %s, got: %s" % (flag, argv))
+    assembly_info = _written_content(actions, ".AssemblyInfo.g.cs") or ""
+    for line in ctx.attr.expected_assembly_info:
+        asserts.true(env, line in assembly_info, "Expected %s in the assembly info, got: %s" % (line, assembly_info))
 
     return analysistest.end(env)
 
 _COMPILATION_MODE_TEST_ATTRS = {
+    "expected_assembly_info": attr.string_list(),
     "expected_flags": attr.string_list(),
     "unexpected_flags": attr.string_list(),
 }
