@@ -460,6 +460,30 @@ Add `--check` to fail when a project or the solution is out of date.
 `csharp_proto_library` and `csharp_grpc_library` live in the separate `rules_csharp_proto` module,
 so `rules_csharp` itself has no protobuf dependency. See [proto/README.md](proto/README.md) for setup.
 
+## Remote execution
+
+The rules build and test on a Remote Execution API server. Locally the compiles use the
+persistent worker. Under remote execution each compile runs as a plain process on the remote
+worker instead. The .NET SDK comes from the toolchain, so the remote worker needs no .NET install.
+
+CI checks this on Linux with [NativeLink](https://github.com/TraceMachina/nativelink) 1.9.3,
+one process with a scheduler, a CAS and a local worker, configured in
+`.github/remote/nativelink.json5`. The Bazel flags are under `--config=remote_ci` in
+[`.github/remote/remote.bazelrc`](.github/remote/remote.bazelrc). They send every spawn to the
+remote worker, including `CSharpCompile`, `CSharpPublicRef` and `CSharpSatellite`, and turn off
+`--remote_local_fallback`.
+
+The job first deletes the runner's own .NET and checks that `dotnet` is gone. It then runs
+`bazel test //...` in the root module, `examples/` and `proto/` and fails if Bazel reports any
+local, sandboxed or worker spawn. Last it runs `bazel clean` and `bazel build //...` in the root
+module and fails unless every spawn is a remote cache hit, which shows a clean build is served
+entirely from the remote cache. Other servers will likely need their own
+`--remote_default_exec_properties`, such as a `container-image`, which this setup leaves empty.
+
+For local build times of a generated solution with Bazel and with `dotnet build`, see
+[docs/dotnet_build_comparison.md](docs/dotnet_build_comparison.md), which `tools/bench/compare_dotnet_build.sh`
+reproduces.
+
 ## Reference
 
 - [Rules and providers](docs/defs.md): `csharp_library`, `csharp_binary`, `csharp_test`,
