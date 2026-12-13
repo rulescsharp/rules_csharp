@@ -15,6 +15,8 @@ _PLATFORMS = [
     ("macos", "aarch64", "macosx_universal"),
     ("windows", "x86_64", "windows_x64"),
     ("windows", "x86_32", "windows_x86"),
+    # Grpc.Tools has no Arm64 Windows build and runs its x86 one there under emulation, like its MSBuild targets.
+    ("windows", "aarch64", "windows_x86"),
 ]
 
 def _plugin(os, folder):

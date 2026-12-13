@@ -203,7 +203,7 @@ _GRPC_ATTRS.update({
         doc = "A protoc plugin that writes the gRPC client and service code, instead of the one from " +
               "the `@rules_csharp_proto//csharp/toolchains:grpc_toolchain_type` toolchain. That " +
               "toolchain's default is `grpc_csharp_plugin` from the `Grpc.Tools` 2.85.0 NuGet package, " +
-              "picked for the exec platform (Linux x64, arm64 and x86, macOS, Windows x64 and x86). " +
+              "picked for the exec platform (Linux x64, arm64 and x86, macOS, Windows x64, x86 and Arm64). " +
               "Register another `proto_lang_toolchain` for that type, or set this, to use another build " +
               "of the plugin, for example one built from source with the `grpc` module.",
     ),

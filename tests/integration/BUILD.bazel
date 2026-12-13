@@ -262,6 +262,7 @@ csharp_test(
         "//csharp/constraints:linux_arm64": ["@dotnet_sdk_10_0_116_linux_arm64//:sdk_files"],
         "//csharp/constraints:osx_x64": ["@dotnet_sdk_10_0_116_darwin_x86_64//:sdk_files"],
         "//csharp/constraints:osx_arm64": ["@dotnet_sdk_10_0_116_darwin_arm64//:sdk_files"],
+        "//csharp/constraints:win_arm64": ["@dotnet_sdk_10_0_116_windows_arm64//:sdk_files"],
         "//csharp/constraints:win_x64": ["@dotnet_sdk_10_0_116_windows_x86_64//:sdk_files"],
     }),
     deps = ["//tests/support:runfiles"],

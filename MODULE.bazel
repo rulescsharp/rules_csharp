@@ -23,6 +23,7 @@ use_repo(
     "dotnet_sdk_10_0_116_darwin_x86_64",
     "dotnet_sdk_10_0_116_linux_arm64",
     "dotnet_sdk_10_0_116_linux_x86_64",
+    "dotnet_sdk_10_0_116_windows_arm64",
     "dotnet_sdk_10_0_116_windows_x86_64",
 )
 

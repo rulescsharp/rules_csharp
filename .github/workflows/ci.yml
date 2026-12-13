@@ -17,7 +17,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # Every supported host OS and CPU, native.
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-15-intel, windows-latest, windows-11-arm]
     env:
       # Keep Git Bash on Windows from rewriting //labels as paths
       MSYS_NO_PATHCONV: "1"
@@ -90,9 +91,10 @@ jobs:
         # compile still runs CscWorker, built there by that platform's csc, with that platform's dotnet runtime.
         if: runner.os == 'Linux'
         run: |
-          bazel aquery --extra_execution_platforms=//csharp/constraints:linux_arm64_platform --platforms=//csharp/constraints:linux_arm64_platform 'mnemonic("CSharpCompile", //tests/integration:ivt_consumer_test)' > arm64.log
-          grep -q '_linux_arm64/host/fxr/' arm64.log
-          grep -q '_linux_arm64/csc_worker/CscWorker.dll' arm64.log
+          if [ "$RUNNER_ARCH" = X64 ]; then p=linux_arm64 repo=linux_arm64; else p=linux_x64 repo=linux_x86_64; fi
+          bazel aquery --extra_execution_platforms=//csharp/constraints:${p}_platform --platforms=//csharp/constraints:${p}_platform 'mnemonic("CSharpCompile", //tests/integration:ivt_consumer_test)' > foreign.log
+          grep -q "_$repo/host/fxr/" foreign.log
+          grep -q "_$repo/csc_worker/CscWorker.dll" foreign.log
 
       - name: Check compiles map their output paths
         # Under --experimental_output_paths=strip every path csc sees is mapped, so builds that differ only in their
@@ -103,15 +105,18 @@ jobs:
           bazel aquery --experimental_output_paths=strip 'mnemonic("CSharp(Compile|PublicRef)", deps(//tests/integration:ivt_consumer_test))' > mapped.log
           grep -q 'supports-path-mapping: 1' mapped.log
           grep -q -- '-out:bazel-out/cfg/bin/tests/integration/ivt_consumer_test_/ivt_consumer_test.dll' mapped.log
-          if grep -v -E '^  (Inputs|Outputs):' mapped.log | grep -E 'bazel-out/k8-'; then exit 1; fi
+          # The host CPU's config prefix, k8 on x64 and aarch64 on arm64.
+          cpu="$(bazel info --experimental_output_paths=strip bazel-bin | sed -E 's|.*/bazel-out/([^-/]+)-.*|\1|')"
+          if grep -v -E '^  (Inputs|Outputs):' mapped.log | grep -E "bazel-out/$cpu-"; then exit 1; fi
           for suffix in a b; do bazel build --experimental_output_paths=strip --remote_download_outputs=all --platform_suffix=$suffix //tests/integration:ivt_consumer_test; done
-          out="$(bazel info output_path)"
-          for f in ivt_consumer_test_/ivt_consumer_test.dll abi_var1/ivt_lib_public_ref/ivt_lib.dll; do cmp "$out/k8-fastbuild-a/bin/tests/integration/$f" "$out/k8-fastbuild-b/bin/tests/integration/$f"; done
+          bin_a="$(bazel info --experimental_output_paths=strip --remote_download_outputs=all --platform_suffix=a bazel-bin)"
+          bin_b="$(bazel info --experimental_output_paths=strip --remote_download_outputs=all --platform_suffix=b bazel-bin)"
+          for f in ivt_consumer_test_/ivt_consumer_test.dll abi_var1/ivt_lib_public_ref/ivt_lib.dll; do cmp "$bin_a/tests/integration/$f" "$bin_b/tests/integration/$f"; done
 
       - name: Cross build apps for Arm64 without their SDKs
-        # No hosted runner runs Windows on Arm, so this checks the win-arm64 runtime, apphost and patched exe. A fresh
-        # output base keeps repos fetched by other steps out, so it shows only the host's SDK gets fetched.
-        if: runner.os == 'Linux'
+        # Building for Arm64 on an x64 host has to fetch only the host's SDK and still produce Arm64 apps. A fresh
+        # output base keeps repos fetched by other steps out.
+        if: runner.os == 'Linux' && runner.arch == 'X64'
         run: |
           ob="$RUNNER_TEMP/cross_output_base"
           bazel --output_base="$ob" build //tests/analysis:cross_app --platforms=//csharp/constraints:linux_arm64_platform
@@ -172,7 +177,7 @@ jobs:
         run: |
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
           flags="--spawn_strategy=linux-sandbox --experimental_use_hermetic_linux_sandbox --nouse_action_cache --disk_cache= --noremote_accept_cached --nocache_test_results"
-          for d in /usr /lib /lib64 /bin /etc; do flags="$flags --sandbox_add_mount_pair=$d"; done
+          for d in /usr /lib /lib64 /bin /etc; do test -e $d && flags="$flags --sandbox_add_mount_pair=$d"; done
           bazel test //tests/integration:mstest_sharded //tests/integration/runtime_names:all $flags
           cd examples && bazel test //... $flags
 
