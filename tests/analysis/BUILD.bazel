@@ -941,6 +941,23 @@ opt_compilation_mode_action_test(
     ],
 )
 
+csharp_library(
+    name = "versioned_lib",
+    srcs = ["LibA.cs"],
+    version = "2.3.4-beta.1",
+)
+
+# Like dotnet build with Version, the numeric part padded to four numbers is the assembly and file version.
+compilation_mode_action_test(
+    name = "version_action_test",
+    expected_assembly_info = [
+        'AssemblyVersion("2.3.4.0")',
+        'AssemblyFileVersion("2.3.4.0")',
+        'AssemblyInformationalVersion("2.3.4-beta.1")',
+    ],
+    target_under_test = ":versioned_lib",
+)
+
 compilation_mode_action_test(
     name = "net8_framework_symbols_action_test",
     expected_flags = ["-define:NET;NET8_0;NETCOREAPP;NET5_0_OR_GREATER;NET6_0_OR_GREATER;NET7_0_OR_GREATER;NET8_0_OR_GREATER;NETCOREAPP1_0_OR_GREATER;NETCOREAPP1_1_OR_GREATER;NETCOREAPP2_0_OR_GREATER;NETCOREAPP2_1_OR_GREATER;NETCOREAPP2_2_OR_GREATER;NETCOREAPP3_0_OR_GREATER;NETCOREAPP3_1_OR_GREATER"],

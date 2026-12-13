@@ -42,10 +42,19 @@ files, and an entry with a `type` or `mimetype` fails the build."""
 GENERATE_ASSEMBLY_INFO_DOC = """Generate `AssemblyCompany`, `AssemblyConfiguration`, `AssemblyTitle`, `AssemblyProduct`, \
 `AssemblyVersion`, `AssemblyFileVersion` and `AssemblyInformationalVersion` attributes, like MSBuild \
 `GenerateAssemblyInfo`. Company, title and product are the assembly name, the configuration is `Release` under \
-`-c opt` and `Debug` otherwise, the informational version is `1.0.0`, and `AssemblyVersion` and \
-`AssemblyFileVersion` are `1.0.0.0`. Set it to False to declare them in a source instead, for example one from a \
-stamped genrule. A target that declares one of these attributes itself needs `generate_assembly_info = False`. The \
-`TargetFramework` and `InternalsVisibleTo` attributes are generated either way."""
+`-c opt` and `Debug` otherwise, and the three versions come from `version`. Set it to False to declare them in a \
+source instead, for example one from a stamped genrule. A target that declares one of these attributes itself needs \
+`generate_assembly_info = False`. The `TargetFramework` and `InternalsVisibleTo` attributes are generated either way."""
+
+VERSION_DOC = """Version of the assembly, the same as MSBuild `Version`, for example `2.3.4` or `2.3.4-beta.1`. Like \
+dotnet build, `AssemblyInformationalVersion` is this value, and `AssemblyVersion` and `AssemblyFileVersion` are its \
+numeric part before `-` or `+` padded to four numbers, `2.3.4.0`. Used when `generate_assembly_info` is True."""
+
+def _assembly_version(label, version):
+    parts = version.split("-")[0].split("+")[0].split(".")
+    if len(parts) > 4 or not all([p.isdigit() and int(p) <= 65534 for p in parts]):
+        fail("%s: version \"%s\" must start with one to four numbers from 0 to 65534, such as 2.3.4 or 2.3.4-beta.1." % (label, version))
+    return ".".join(parts + ["0"] * (4 - len(parts)))
 
 OUTPUT_ASSEMBLY_DOC = """Name of the compiled assembly, the same as MSBuild `AssemblyName`. Defaults to the target \
 name, or its last part when the name has a slash. It names the dll, pdb and reference assembly, and for executables \
@@ -260,7 +269,7 @@ def compile(ctx, srcs, deps = [], exports = [], target_framework = "", is_analyz
     `allow_unsafe_blocks`, `content`, `copy_to_output`, `data`, `defines`, `editorconfig_files`,
     `framework_references`, `generate_assembly_info`, `generate_documentation_file`, `implicit_usings`,
     `internals_visible_to`, `langversion`, `native_libs`, `nowarn`, `nullable`, `output_assembly`, `plugins`, `resources`,
-    `sdk`, `target_type`, `usings`, `warn_as_error` and `warning_level`. They take the values and meaning of
+    `sdk`, `target_type`, `usings`, `version`, `warn_as_error` and `warning_level`. They take the values and meaning of
     the csharp_library attributes of the same name. Coverage instruments the files of the rule's own
     `srcs` attribute, so sources made in the rule are not instrumented.
 
@@ -354,6 +363,7 @@ def compile_assembly(ctx, srcs, deps, exports, target_framework, is_analyzer = F
         usings = list(getattr(ctx.attr, "usings", [])),
         allow_unsafe_blocks = getattr(ctx.attr, "allow_unsafe_blocks", False),
         generate_assembly_info = getattr(ctx.attr, "generate_assembly_info", True),
+        version = getattr(ctx.attr, "version", "1.0.0"),
         warning_level = getattr(ctx.attr, "warning_level", -1),
         warn_as_error = getattr(ctx.attr, "warn_as_error", False),
         nowarn = list(getattr(ctx.attr, "nowarn", [])),
@@ -650,14 +660,15 @@ implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
     ]
     internals_visible_to = getattr(ctx.attr, "internals_visible_to", [])
     if compilation.generate_assembly_info:
+        numeric_version = _assembly_version(ctx.label, compilation.version)
         info_lines += [
             "[assembly: global::System.Reflection.AssemblyCompany(\"%s\")]" % assembly,
             "[assembly: global::System.Reflection.AssemblyConfiguration(\"%s\")]" % ("Release" if ctx.var["COMPILATION_MODE"] == "opt" else "Debug"),
             "[assembly: global::System.Reflection.AssemblyTitle(\"%s\")]" % assembly,
             "[assembly: global::System.Reflection.AssemblyProduct(\"%s\")]" % assembly,
-            "[assembly: global::System.Reflection.AssemblyVersion(\"1.0.0.0\")]",
-            "[assembly: global::System.Reflection.AssemblyFileVersion(\"1.0.0.0\")]",
-            "[assembly: global::System.Reflection.AssemblyInformationalVersion(\"1.0.0\")]",
+            "[assembly: global::System.Reflection.AssemblyVersion(\"%s\")]" % numeric_version,
+            "[assembly: global::System.Reflection.AssemblyFileVersion(\"%s\")]" % numeric_version,
+            "[assembly: global::System.Reflection.AssemblyInformationalVersion(\"%s\")]" % compilation.version.replace("\\", "\\\\").replace("\"", "\\\""),
         ]
     public_info_lines = list(info_lines)
     for friend in internals_visible_to:
@@ -1201,6 +1212,10 @@ _COMMON_ATTRS = {
     "usings": attr.string_list(
         default = [],
         doc = USINGS_DOC,
+    ),
+    "version": attr.string(
+        default = "1.0.0",
+        doc = VERSION_DOC,
     ),
     "warn_as_error": attr.bool(
         default = False,
