@@ -752,8 +752,14 @@ csharp_library(
     allow_unsafe_blocks = True,
 )
 
+# Like dotnet build, the generated assembly info names the configuration and an informational version.
 compilation_mode_action_test(
     name = "debug_compilation_mode_action_test",
+    expected_assembly_info = [
+        'AssemblyCompany("unsafe_lib")',
+        'AssemblyConfiguration("Debug")',
+        'AssemblyInformationalVersion("1.0.0")',
+    ],
     expected_flags = [
         "-define:DEBUG;TRACE",
         "-nowarn:1701,1702",
@@ -765,6 +771,7 @@ compilation_mode_action_test(
 
 opt_compilation_mode_action_test(
     name = "opt_compilation_mode_action_test",
+    expected_assembly_info = ['AssemblyConfiguration("Release")'],
     expected_flags = [
         "-define:TRACE;RELEASE",
         "-optimize+",
