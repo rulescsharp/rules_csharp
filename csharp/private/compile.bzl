@@ -313,6 +313,7 @@ def compile_assembly(ctx, srcs, deps, exports, target_framework, is_analyzer = F
         implicit_usings = getattr(ctx.attr, "implicit_usings", True),
         usings = list(getattr(ctx.attr, "usings", [])),
         allow_unsafe_blocks = getattr(ctx.attr, "allow_unsafe_blocks", False),
+        generate_assembly_info = getattr(ctx.attr, "generate_assembly_info", True),
         warning_level = getattr(ctx.attr, "warning_level", -1),
         warn_as_error = getattr(ctx.attr, "warn_as_error", False),
         nowarn = list(getattr(ctx.attr, "nowarn", [])),
@@ -559,9 +560,8 @@ implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
         # The canonical repository of this target, so Runfiles can map apparent repo names the way this repo sees them.
         "[assembly: global::System.Reflection.AssemblyMetadata(\"Bazel.Repository\", \"%s\")]" % ctx.label.repo_name,
     ]
-    generate_assembly_info = getattr(ctx.attr, "generate_assembly_info", True)
     internals_visible_to = getattr(ctx.attr, "internals_visible_to", [])
-    if generate_assembly_info:
+    if compilation.generate_assembly_info:
         info_lines += [
             "[assembly: global::System.Reflection.AssemblyCompany(\"%s\")]" % assembly,
             "[assembly: global::System.Reflection.AssemblyConfiguration(\"%s\")]" % ("Release" if ctx.var["COMPILATION_MODE"] == "opt" else "Debug"),

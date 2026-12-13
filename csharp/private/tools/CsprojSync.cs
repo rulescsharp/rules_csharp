@@ -306,6 +306,8 @@ namespace RulesCsharp.Tools
                 sb.AppendLine($"    <LangVersion>{X(langversion)}</LangVersion>");
             if (project.GetProperty("allow_unsafe_blocks").GetBoolean())
                 sb.AppendLine("    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>");
+            if (!project.GetProperty("generate_assembly_info").GetBoolean())
+                sb.AppendLine("    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>");
             sb.AppendLine($"    <Nullable>{X(project.GetProperty("nullable").GetString()!)}</Nullable>");
             // -1 is the target framework default, which the SDK picks too.
             int warningLevel = project.GetProperty("warning_level").GetInt32();

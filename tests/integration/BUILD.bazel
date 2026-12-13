@@ -6,7 +6,11 @@ package(default_visibility = ["//visibility:public"])
 
 csharp_library(
     name = "lib",
-    srcs = ["Lib.cs"],
+    srcs = [
+        "Lib.cs",
+        "LibInfo.cs",
+    ],
+    generate_assembly_info = False,
     nowarn = ["CS0618"],
     nullable = "disable",
     warn_as_error = True,

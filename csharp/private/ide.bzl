@@ -54,6 +54,7 @@ def _csharp_ide_impl(target, ctx):
         defines = compilation.defines,
         langversion = compilation.langversion,
         allow_unsafe_blocks = compilation.allow_unsafe_blocks,
+        generate_assembly_info = compilation.generate_assembly_info,
         implicit_usings = compilation.implicit_usings,
         usings = compilation.usings,
         nullable = compilation.nullable,
