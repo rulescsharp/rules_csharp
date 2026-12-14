@@ -609,7 +609,6 @@ namespace RulesCsharp.Tools
         // Codes the SDK puts in NoWarn itself. compile always passes CS1701 and CS1702, and NU codes are for restore.
         private static bool ImplicitNoWarn(string code) =>
             code is "1701" or "1702" or "CS1701" or "CS1702" || code.StartsWith("NU", StringComparison.OrdinalIgnoreCase);
-        // Symbols the SDK defines for the configuration. The TFM symbols are added later in the build, so evaluation never shows them.
         // The namespaces implicit_usings adds for each sdk and framework, as compile.bzl writes them. Other SDK usings,
         // such as the Windows Forms ones, stay in usings.
         private static HashSet<string> RuleImplicitUsings(string sdk, string framework)
@@ -625,6 +624,7 @@ namespace RulesCsharp.Tools
             return namespaces;
         }
         private static readonly HashSet<string> TestPackages = new(StringComparer.OrdinalIgnoreCase) { "Microsoft.NET.Test.Sdk", "MSTest" };
+        // Symbols the SDK defines for the configuration. The TFM symbols are added later in the build, so evaluation never shows them.
         private static readonly HashSet<string> ImplicitDefines = new(StringComparer.Ordinal) { "TRACE", "DEBUG", "RELEASE" };
         private const string DefaultGlob = "glob([\"**/*.cs\"], exclude = [\"bin/**\", \"obj/**\"])";
 
@@ -807,6 +807,8 @@ namespace RulesCsharp.Tools
                     Console.WriteLine("nuget = use_extension(\"@rules_csharp//csharp:extensions.bzl\", \"nuget\")");
                     Console.WriteLine("nuget.from_lock(packages_lock_json = \"//:packages.lock.json\")");
                     Console.WriteLine("use_repo(nuget, \"nuget\")");
+                    if (!File.Exists(Path.Combine(workspace, "BUILD")) && !File.Exists(Path.Combine(workspace, "BUILD.bazel")))
+                        Console.WriteLine("//:packages.lock.json also needs a BUILD.bazel at the workspace root, which can be empty.");
                 }
             }
             return status;

@@ -287,6 +287,7 @@ string[] moduleLines =
     "use_repo(nuget, \"nuget\")",
 };
 Expect(output.Replace("\r\n", "\n").Contains(string.Join("\n", moduleLines) + "\n", StringComparison.Ordinal), "sync --from-csproj did not print the nuget lines for MODULE.bazel:\n" + output);
+Expect(output.Contains("//:packages.lock.json also needs a BUILD.bazel at the workspace root", StringComparison.Ordinal), "sync --from-csproj did not say the lock file needs a root BUILD file:\n" + output);
 
 // A second run changes nothing, and once MODULE.bazel has the lines they're not printed again.
 Write("MODULE.bazel", string.Join("\n", moduleLines) + "\n");

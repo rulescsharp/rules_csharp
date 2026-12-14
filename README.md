@@ -478,23 +478,26 @@ matching attribute carry over, including what `Directory.Build.props` sets. Libr
 project can reference them as `ProjectReference` allows. Directories that already have a BUILD file are left
 alone, so it's safe to run again after adding projects. `nowarn` keeps only the codes the project adds, not
 the SDK's own, and `usings` leaves out the namespaces `implicit_usings` already adds for the target's `sdk`
-but keeps the SDK's others, such as the Windows Forms ones. Anything it can't carry over, such as a source file outside the project's directory, a second
-target framework, a framework before `net5.0` such as `netstandard2.0`, `EmbeddedResource` and `Content`
-items, `Static` and `Alias` usings, a `Nullable` other than `enable`, `disable`, `warnings` or
-`annotations`, a `Version`, `Company` or other assembly info that differs from what `generate_assembly_info`
-writes, is printed to add by hand. A project with `GenerateAssemblyInfo` or one of the
-`GenerateAssembly*Attribute` properties set to false gets `generate_assembly_info = False`, and one without
-`Nullable` gets `nullable = "disable"` since that's how dotnet build compiles it. Package references,
-including those from `Directory.Build.props`, become `@nuget//:<id>` deps. The ones the SDK adds itself
-don't. When there are any and the workspace root has no `packages.lock.json`, sync writes one with the
-toolchain's `dotnet restore`. It never edits `MODULE.bazel`, so when that has no `nuget.from_lock` it prints
-the lines to add:
+but keeps the SDK's others, such as the Windows Forms ones. Anything it can't carry over, such as a source
+file outside the project's directory, a second target framework, a framework before `net5.0` such as
+`netstandard2.0`, `EmbeddedResource` and `Content` items, `Static` and `Alias` usings, a `Nullable` other than
+`enable`, `disable`, `warnings` or `annotations`, a `Version`, `Company` or other assembly info that differs
+from what `generate_assembly_info` writes, is printed to add by hand. A project with `GenerateAssemblyInfo` or
+one of the `GenerateAssembly*Attribute` properties set to false gets `generate_assembly_info = False`, and one
+without `Nullable` gets `nullable = "disable"` since that's how dotnet build compiles it. Package references,
+including those from `Directory.Build.props`, become `@nuget//:<id>` deps. The ones the SDK adds itself don't.
+When there are any and the workspace root has no `packages.lock.json`, sync writes one with the toolchain's
+`dotnet restore`. It never edits `MODULE.bazel`, so when that has no `nuget.from_lock` it prints the lines to
+add:
 
 ```starlark
 nuget = use_extension("@rules_csharp//csharp:extensions.bzl", "nuget")
 nuget.from_lock(packages_lock_json = "//:packages.lock.json")
 use_repo(nuget, "nuget")
 ```
+
+`//:packages.lock.json` also needs a BUILD file at the workspace root, which can be empty. sync says so
+when there is none.
 
 [`examples/from_csproj`](examples/from_csproj) has a library and an app whose BUILD files sync wrote.
 

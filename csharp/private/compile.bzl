@@ -563,6 +563,7 @@ build_property._SupportedPlatformList = Linux,macOS,Windows
     synthesized_srcs = []
     namespaces = []
     if compilation.implicit_usings:
+        # RuleImplicitUsings in tools/CsprojSync.cs keeps a copy of these for sync --from-csproj.
         namespaces = [
             "System",
             "System.Collections.Generic",

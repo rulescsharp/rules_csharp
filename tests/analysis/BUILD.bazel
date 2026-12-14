@@ -128,6 +128,13 @@ csharp_library(
 )
 
 csharp_library(
+    name = "net8_web_lib",
+    srcs = ["LibA.cs"],
+    sdk = "Microsoft.NET.Sdk.Web",
+    target_framework = "net8.0",
+)
+
+csharp_library(
     name = "aspnetcore_lib",
     srcs = ["LibA.cs"],
     framework_references = ["Microsoft.AspNetCore.App"],
@@ -508,6 +515,12 @@ http_json_using_action_test(
     name = "web_http_json_using_action_test",
     count = 1,
     target_under_test = ":web_lib",
+)
+
+http_json_using_action_test(
+    name = "net8_web_http_json_using_action_test",
+    count = 1,
+    target_under_test = ":net8_web_lib",
 )
 
 expect_failure_test(
