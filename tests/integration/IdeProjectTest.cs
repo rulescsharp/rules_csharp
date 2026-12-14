@@ -75,7 +75,9 @@ Has(app, "<BaseOutputPath Condition=\"'$(BaseOutputPath)' == ''\">bin/app/</Base
 Has(lib, "<BaseOutputPath Condition=\"'$(BaseOutputPath)' == ''\">bin/lib/</BaseOutputPath>");
 Has(File.ReadAllText(Path.Combine(package, "obj", "app", "bazel.props")), "<BaseIntermediateOutputPath>" + outputBase.Replace('\\', '/') + "/csharp_ide/tests/integration/app/obj/</BaseIntermediateOutputPath>");
 Has(app, "<Nullable>enable</Nullable>");
-Expect(!app.Contains("GenerateAssemblyInfo", StringComparison.Ordinal), "app turns off generated assembly info.");
+// Every project compiles the assembly info Bazel generated.
+Has(app, "<GenerateAssemblyInfo>false</GenerateAssemblyInfo>");
+Has(app, "<GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>");
 Expect(!app.Contains("<WarningLevel>", StringComparison.Ordinal), "app sets a WarningLevel instead of the target framework default.");
 Expect(!app.Contains("TreatWarningsAsErrors", StringComparison.Ordinal), "app treats warnings as errors.");
 Expect(!app.Contains("<NoWarn>", StringComparison.Ordinal), "app has a NoWarn.");
@@ -90,6 +92,7 @@ Has(File.ReadAllText(Path.Combine(package, "obj", "app", "bazel.props")), "<Baze
 // Paths under bazel-out and the output base differ by machine, so they are in obj/<name>/bazel.props too.
 var appBuilt = File.ReadAllText(Path.Combine(package, "obj", "app", "bazel.props"));
 var libBuilt = File.ReadAllText(Path.Combine(package, "obj", "lib", "bazel.props"));
+Has(appBuilt, "/app.AssemblyInfo.g.cs\" />");
 Expect(!app.Contains("bazel-out", StringComparison.Ordinal) && !app.Contains("HintPath", StringComparison.Ordinal) && !lib.Contains("TargetRefPath", StringComparison.Ordinal), "A project holds a path under bazel-out or the output base.");
 // NuGet assemblies resolve under the output base, and a source generator package becomes an analyzer.
 var hints = appBuilt.Split('\n').Where(l => l.Contains("<Reference ", StringComparison.Ordinal)).ToList();
@@ -200,6 +203,23 @@ var home = Path.Combine(tmp, "home");
     return (process.ExitCode, output);
 }
 
+// Bazel builds the reference assemblies, generated sources and resources of the main repository under bazel-out,
+// which is in the execution root of the output base.
+void StageBuilt(JsonElement description)
+{
+    var built = new[] { "references", "generated_sources" }
+        .SelectMany(field => description.GetProperty(field).EnumerateArray().Select(e => e.GetString()!))
+        .Concat(description.GetProperty("resources").EnumerateArray().Select(e => e.GetProperty("path").GetString()!))
+        .Where(p => p.StartsWith("bazel-out/", StringComparison.Ordinal) && !p.EndsWith("/**/*.cs", StringComparison.Ordinal));
+    foreach (var path in built)
+    {
+        var staged = Path.Combine(outputBase, "execroot", "_main", path);
+        Directory.CreateDirectory(Path.GetDirectoryName(staged)!);
+        var shortPath = "_main/" + string.Join('/', path.Split('/')[3..]);
+        File.Copy(Runfiles.Find(path, key => key == shortPath), staged, overwrite: true);
+    }
+}
+
 // Everything in the source tree before the IDE restores and builds, which writes only under the output base.
 var sourceTree = Directory.EnumerateFiles(workspace, "*", SearchOption.AllDirectories).Select(Path.GetFullPath).ToHashSet();
 var copiedSources = new HashSet<string>();
@@ -228,16 +248,7 @@ foreach (var description in new[] { "app.csharp_ide.json", "lib.csharp_ide.json"
         Directory.CreateDirectory(Path.GetDirectoryName(staged)!);
         File.Copy(Runfiles.Find(path, key => key == path["external/".Length..]), staged, overwrite: true);
     }
-    // Main repository reference assemblies are under bazel-out in the execution root of the output base.
-    var built = json.RootElement.GetProperty("references").EnumerateArray().Select(e => e.GetString()!)
-        .Where(p => p.StartsWith("bazel-out/", StringComparison.Ordinal));
-    foreach (var path in built)
-    {
-        var staged = Path.Combine(outputBase, "execroot", "_main", path);
-        Directory.CreateDirectory(Path.GetDirectoryName(staged)!);
-        var shortPath = "_main/" + string.Join('/', path.Split('/')[3..]);
-        File.Copy(Runfiles.Find(path, key => key == shortPath), staged, overwrite: true);
-    }
+    StageBuilt(json.RootElement);
 }
 // No build servers, so nothing outlives the test or holds its output open. The solution builds both projects.
 var build = Dotnet("build", solutionFile, "--no-restore", "-tl:off", "-nodeReuse:false", "-p:UseSharedCompilation=false");
@@ -287,18 +298,18 @@ var razor = File.ReadAllText(razorProject);
 Console.WriteLine(razor);
 Has(razor, "<Import Project=\"Sdk.targets\" Sdk=\"Microsoft.NET.Sdk.Web\" />");
 Has(razor, "<Compile Include=\"Use.cs\" />");
-Has(razor, "<Content Include=\"Hello.razor\" />");
-Has(razor, "<Content Include=\"_Imports.razor\" />");
+Has(razor, "<Content Include=\"Hello.razor\" Link=\"Hello.razor\" />");
+Has(razor, "<Content Include=\"_Imports.razor\" Link=\"_Imports.razor\" />");
 Expect(!razor.Contains("<Compile Include=\"Hello.razor\"", StringComparison.Ordinal), "razor_lib compiles Hello.razor as C#.");
 using (var json = JsonDocument.Parse(File.ReadAllText(descriptions)))
 {
-    foreach (var field in new[] { "sources", "razor_sources" })
+    var sources = json.RootElement.GetProperty("sources").EnumerateArray().Select(e => e.GetString()!)
+        .Concat(json.RootElement.GetProperty("razor_sources").EnumerateArray().Select(e => e.GetProperty("path").GetString()!));
+    foreach (var path in sources)
     {
-        foreach (var path in json.RootElement.GetProperty(field).EnumerateArray().Select(e => e.GetString()!))
-        {
-            File.Copy(Runfiles.Find(path, key => key == "_main/" + path), Path.Combine(workspace, path), overwrite: true);
-        }
+        File.Copy(Runfiles.Find(path, key => key == "_main/" + path), Path.Combine(workspace, path), overwrite: true);
     }
+    StageBuilt(json.RootElement);
 }
 // The Web SDK also restores the Microsoft.AspNetCore.App.Internal.Assets package for a project with components, which
 // holds only the framework scripts that a browser loads, and this restore has no NuGet source.
@@ -324,9 +335,14 @@ Has(solution, "<Project Path=\"tests/integration/lib.bazel.csproj\" />");
 Has(solution, "<Project Path=\"tests/integration/generated/lib.bazel.csproj\" />");
 foreach (var path in new[] { "tests/integration/Lib.cs", "tests/integration/LibInfo.cs" })
     File.Copy(Runfiles.Find(path, key => key == "_main/" + path), Path.Combine(workspace, path), overwrite: true);
+foreach (var name in new[] { "lib.csharp_ide.json", "generated/lib.csharp_ide.json" })
+{
+    using var json = JsonDocument.Parse(File.ReadAllText(Description(name)));
+    StageBuilt(json.RootElement);
+}
 using (var json = JsonDocument.Parse(File.ReadAllText(Description("generated/lib.csharp_ide.json"))))
 {
-    var generated = json.RootElement.GetProperty("generated_sources").EnumerateArray().Select(e => e.GetString()!).Single();
+    var generated = json.RootElement.GetProperty("generated_sources").EnumerateArray().Select(e => e.GetString()!).Single(p => p.EndsWith("/**/*.cs", StringComparison.Ordinal));
     Expect(generated.EndsWith("/lib_srcs/**/*.cs", StringComparison.Ordinal), $"The generated directory is described as {generated}.");
     var directory = generated[..^"/**/*.cs".Length];
     var staged = Path.Combine(outputBase, "execroot", "_main", directory, "Generated.cs");
@@ -341,6 +357,50 @@ Expect(!Regex.IsMatch(sameNameBuild.Output, @"\b(error|warning) [A-Z]+[0-9]+\b")
 ideOut = Path.Combine(outputBase, "csharp_ide", "tests", "integration");
 Expect(File.Exists(Path.Combine(ideOut, "lib", "bin", "Debug", "net10.0", "lib.dll")), "dotnet build wrote no lib.dll for //tests/integration:lib.");
 Expect(File.Exists(Path.Combine(ideOut, "generated", "lib", "bin", "Debug", "net10.0", "lib.dll")), "dotnet build wrote no lib.dll for //tests/integration/generated:lib.");
+
+// A friend builds against the internals of the library project, which it references by the reference assembly that
+// project reports, so the IDE maps it to that project. The app reads its resources under the names Bazel gives them.
+workspace = Path.Combine(tmp, "friend_ws");
+outputBase = Path.Combine(tmp, "friend_output_base");
+package = Path.Combine(workspace, "tests", "integration");
+Directory.CreateDirectory(package);
+File.WriteAllText(Path.Combine(workspace, "NuGet.Config"), "<configuration>\n  <packageSources>\n    <clear />\n  </packageSources>\n</configuration>\n");
+descriptions = Description("ide_friend.csharp_ide.json") + Path.PathSeparator + Description("ide_secret.csharp_ide.json");
+Expect(Sync("//tests/integration:ide_friend") == 0, "sync of ide_friend exited nonzero.");
+string secretRef = "";
+foreach (var name in new[] { "ide_secret", "ide_friend" })
+{
+    using var json = JsonDocument.Parse(File.ReadAllText(Description(name + ".csharp_ide.json")));
+    var references = json.RootElement.GetProperty("references").EnumerateArray().Select(e => e.GetString()!).ToList();
+    Expect(!references.Any(p => Path.GetFileName(p).StartsWith(name + ".", StringComparison.Ordinal)), $"{name} references itself:\n{string.Join("\n", references)}");
+    if (name == "ide_secret")
+        secretRef = json.RootElement.GetProperty("ref_assembly").GetString()!;
+    else
+        Expect(references.Contains(secretRef), $"ide_friend does not reference {secretRef}, the reference assembly of ide_secret:\n{string.Join("\n", references)}");
+    var sources = json.RootElement.GetProperty("sources").EnumerateArray().Select(e => e.GetString()!)
+        .Concat(json.RootElement.GetProperty("resources").EnumerateArray().Select(e => e.GetProperty("path").GetString()!))
+        .Where(p => !p.StartsWith("bazel-out/", StringComparison.Ordinal));
+    foreach (var path in sources)
+        File.Copy(Runfiles.Find(path, key => key == "_main/" + path), Path.Combine(workspace, path), overwrite: true);
+    StageBuilt(json.RootElement);
+}
+var friend = File.ReadAllText(Path.Combine(package, "ide_friend.bazel.csproj"));
+Console.WriteLine(friend);
+Has(friend, "<EmbeddedResource Include=\"IdeStrings.resx\" LogicalName=\"ide_friend.IdeStrings.resources\" />");
+Has(friend, "<EmbeddedResource Include=\"IdeStrings.fr.resx\" LogicalName=\"ide_friend.IdeStrings.fr.resources\" />");
+Has(friend, "<EmbeddedResource Include=\"IdeData.txt\" LogicalName=\"ide_friend.%24%28Data%29%40%27x%27%3B%281%29.txt\" />");
+solutionFile = Path.Combine(workspace, "bazel.slnx");
+Expect(Dotnet("restore", solutionFile).ExitCode == 0, "dotnet restore of ide_friend exited nonzero.");
+var friendBuild = Dotnet("build", solutionFile, "--no-restore", "-tl:off", "-nodeReuse:false", "-p:UseSharedCompilation=false");
+Expect(friendBuild.ExitCode == 0, "dotnet build of ide_friend exited nonzero.");
+Expect(!Regex.IsMatch(friendBuild.Output, @"\b(error|warning) [A-Z]+[0-9]+\b"), "dotnet build of ide_friend reported diagnostics.");
+// The projects reference Bazel's reference assemblies, which the deps.json names, so the library the IDE built goes
+// next to the app in their place.
+var friendBin = Path.Combine(outputBase, "csharp_ide", "tests", "integration", "ide_friend", "bin", "Debug", "net10.0");
+File.Delete(Path.Combine(friendBin, "ide_friend.deps.json"));
+File.Copy(Path.Combine(outputBase, "csharp_ide", "tests", "integration", "ide_secret", "bin", "Debug", "net10.0", "ide_secret.dll"), Path.Combine(friendBin, "ide_secret.dll"), overwrite: true);
+var friendRun = Dotnet(Path.Combine(friendBin, "ide_friend.dll"));
+Expect(friendRun.ExitCode == 0 && friendRun.Output.Trim() == "friend Hello Bonjour data", $"The IDE build of ide_friend printed {friendRun.Output}");
 
 Console.WriteLine("Projects generated from the build graph verified.");
 return 0;

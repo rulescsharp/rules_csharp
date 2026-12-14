@@ -197,6 +197,30 @@ ide_descriptions(
     deps = [":razor_lib"],
 )
 
+# A friend that uses the internals of ide_secret and reads resources by the names Bazel embeds them under, which
+# the generated projects keep, MSBuild special characters included.
+csharp_library(
+    name = "ide_secret",
+    srcs = ["IdeSecret.cs"],
+    internals_visible_to = ["ide_friend"],
+)
+
+csharp_binary(
+    name = "ide_friend",
+    srcs = ["IdeFriend.cs"],
+    resources = {
+        "IdeData.txt": "ide_friend.$(Data)@'x';(1).txt",
+        "IdeStrings.fr.resx": "",
+        "IdeStrings.resx": "",
+    },
+    deps = [":ide_secret"],
+)
+
+ide_descriptions(
+    name = "ide_friend_ide_descriptions",
+    deps = [":ide_friend"],
+)
+
 csharp_binary(
     name = "fake_bazel",
     srcs = ["FakeBazel.cs"],
@@ -215,9 +239,12 @@ csharp_binary(
 csharp_test(
     name = "ide_project_test",
     srcs = ["IdeProjectTest.cs"],
+    # The host's ICU culture data, so dotnet build puts IdeStrings.fr.resx into the fr satellite assembly.
+    env = {"DOTNET_SYSTEM_GLOBALIZATION_INVARIANT": "0"},
     data = [
         ":app_ide_descriptions",
         ":fake_bazel",
+        ":ide_friend_ide_descriptions",
         ":razor_lib_ide_descriptions",
         "//csharp:sync",
         "//tests/integration/generated:lib_ide_descriptions",

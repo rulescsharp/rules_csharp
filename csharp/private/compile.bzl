@@ -326,7 +326,7 @@ def compile_assembly(ctx, srcs, deps, exports, target_framework, is_analyzer = F
     # What this compile reads from the rule, which the csharp_ide aspect describes. The output type follows the
     # rule's target_type, since a target_type passed in only adds an entry point that an IDE build gets from the
     # package's MSBuild targets.
-    compilation = struct(
+    compilation_fields = dict(
         sources = [f for f in srcs if f.is_source],
         generated_sources = [f for f in srcs if not f.is_source],
         razor_sources = razor_srcs,
@@ -346,6 +346,7 @@ def compile_assembly(ctx, srcs, deps, exports, target_framework, is_analyzer = F
         framework_references = frameworks.to_list(),
         analyzers = depset(transitive = analyzer_depsets).to_list(),
     )
+    compilation = struct(**compilation_fields)
 
     # Flags shared by the compile and the public reference assembly actions
     args = []
@@ -536,6 +537,7 @@ build_property._SupportedPlatformList = Linux,macOS,Windows
         args.append(("-analyzerconfig:%s", f))
 
     additional_files = getattr(ctx.files, "additional_files", [])
+    razor_target_paths = []
     if razor_srcs:
         # The generator reads each file's TargetPath from a non-global editorconfig in the directory of links to the
         # files, so its relative sections match in any execroot, sandbox or remote worker.
@@ -545,6 +547,7 @@ build_property._SupportedPlatformList = Linux,macOS,Windows
             rel = f.path.removeprefix(f.root.path + "/") if f.root.path else f.path
             rel = rel.removeprefix(f.owner.workspace_root + "/") if f.owner.workspace_root else rel
             rel = rel.removeprefix(f.owner.package + "/") if f.owner.package else rel
+            razor_target_paths.append(rel)
             link = ctx.actions.declare_file(ctx.label.name + "_razor/" + rel)
             ctx.actions.symlink(output = link, target_file = f)
             additional_files = additional_files + [link]
@@ -653,6 +656,7 @@ implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
     # Resources. Like dotnet build, a culture specific .resx such as Strings.fr.resx goes into the satellite
     # assembly fr/<assembly>.resources.dll, where ResourceManager looks for it, not into the main assembly.
     resource_files = []
+    resource_names = []
     culture_resources = {}
     if hasattr(ctx.attr, "resources"):
         if type(ctx.attr.resources) == "dict":
@@ -662,6 +666,7 @@ implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
                     # A .resx compiles to .resources, which ResourceManager("<assembly>.<name>") looks up.
                     default_name = f.basename[:-len(".resx")] + ".resources" if f.extension == "resx" else f.basename
                     log_name = logical_name if logical_name else (assembly + "." + default_name)
+                    resource_names.append(log_name)
                     culture = _resx_culture(f)
                     if culture:
                         culture_resources.setdefault(culture, []).append(("-resource:%s," + log_name.replace("%", "%%"), f))
@@ -670,6 +675,7 @@ implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
         else:
             for f in ctx.files.resources:
                 resource_files.append(f)
+                resource_names.append(f.basename)
                 args.append(("-resource:%s", f))
 
     # Sources
@@ -863,7 +869,14 @@ implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
 
     csharp_info = CSharpInfo(
         target_framework = target_framework,
-        compilation = compilation,
+        # The IDE project compiles the same assembly info, references and resources, friends' internals included.
+        compilation = struct(**dict(
+            compilation_fields,
+            generated_sources = compilation.generated_sources + [assembly_info_file],
+            razor_target_paths = razor_target_paths,
+            references = all_compile_refs,
+            resources = [struct(file = f, logical_name = n) for f, n in zip(resource_files, resource_names)],
+        )),
         compile_ref = refout_dll,
         compile_refs = (public_ref,),
         runtime_dll = out_dll,
