@@ -42,6 +42,13 @@
 #    matches fails and names the package and the patterns.
 # 14. With the 8.0 and 10.0 SDKs configured, analyzing a net8.0 library
 #    fetches only the 10.0 SDK.
+# 15. A feed given as a plain folder path fetches, and so does a NuGet.Config
+#    <add> with a relative folder, which resolves against the config's folder
+#    and holds the package flat. A relative path in feeds fails and says so.
+# 16. A dependency module's tags in the root's hub only add packages. They
+#    don't replace the root's local_package_dirs or feeds, and don't turn
+#    nuget.org off for a root that sets no sources. A hub only the dependency
+#    uses still fetches from the dependency's sources.
 #
 # Output bases and feeds sit under a path with a space and a %.
 set -euo pipefail
@@ -675,6 +682,123 @@ if ! grep -q "index.json is not a v3 service index" "$WORK/not_index.log"; then
   echo "FAIL: the error does not name the index.json" >&2
   exit 1
 fi
+
+echo "--- plain folder feeds"
+PLAIN="$WORK/plain"
+mkdir -p "$PLAIN/feed/tiny/1.0.0" "$PLAIN/config/pkgs" "$PLAIN/root"
+python3 -c 'import sys, zipfile; z = zipfile.ZipFile(sys.argv[1], "w"); z.writestr(zipfile.ZipInfo("Tiny.nuspec", (2020, 1, 1, 0, 0, 0)), "<package/>"); z.close()' \
+  "$PLAIN/feed/tiny/1.0.0/tiny.1.0.0.nupkg"
+cp "$PLAIN/feed/tiny/1.0.0/tiny.1.0.0.nupkg" "$PLAIN/config/pkgs/Tiny.1.0.0.nupkg"
+PLAIN_HASH="$(openssl dgst -sha512 -binary "$PLAIN/config/pkgs/Tiny.1.0.0.nupkg" | base64 -w0)"
+cat >"$PLAIN/packages.lock.json" <<LOCK
+{
+  "version": 2,
+  "dependencies": {
+    "net8.0": {
+      "Tiny": {"type": "Direct", "requested": "[1.0.0, )", "resolved": "1.0.0", "contentHash": "$PLAIN_HASH"}
+    }
+  }
+}
+LOCK
+write_tiny_module() {
+  local dir="$1" from_lock="$2" extra="${3-}"
+  mkdir -p "$dir"
+  touch "$dir/BUILD.bazel"
+  cat >"$dir/MODULE.bazel" <<MODULE
+bazel_dep(name = "rules_csharp")
+local_path_override(
+    module_name = "rules_csharp",
+    path = "$RULES_CSHARP",
+)
+$extra
+nuget = use_extension("@rules_csharp//csharp:extensions.bzl", "nuget")
+nuget.from_lock(
+    packages_lock_json = "//:packages.lock.json",
+    $from_lock
+)
+MODULE
+  cp "$PLAIN/packages.lock.json" "$dir/"
+}
+fetch_plain() {
+  local dir="$1" ob="$2"
+  OUTPUT_BASES+=("$ob")
+  (cd "$dir" && bazel --output_base="$ob" query @nuget_tiny//:Tiny)
+}
+write_tiny_module "$PLAIN/root" "feeds = [\"$PLAIN/feed\"],
+    use_public_sources = False,"
+echo 'use_repo(nuget, "nuget_tiny")' >>"$PLAIN/root/MODULE.bazel"
+fetch_plain "$PLAIN/root" "$WORK/output base 19"
+write_tiny_module "$PLAIN/config" 'nuget_config = "//:NuGet.Config",'
+echo 'use_repo(nuget, "nuget_tiny")' >>"$PLAIN/config/MODULE.bazel"
+cat >"$PLAIN/config/NuGet.Config" <<'CONFIG'
+<configuration>
+  <packageSources>
+    <clear />
+    <add key="local" value="./pkgs" />
+  </packageSources>
+</configuration>
+CONFIG
+fetch_plain "$PLAIN/config" "$WORK/output base 19"
+sed -i "s#\"$PLAIN/feed\"#\"feed\"#" "$PLAIN/root/MODULE.bazel"
+if fetch_plain "$PLAIN/root" "$WORK/output base 19" >"$WORK/relative_feed.log" 2>&1; then
+  cat "$WORK/relative_feed.log"
+  echo "FAIL: a relative path in feeds fetched" >&2
+  exit 1
+fi
+if ! grep -q 'Feed "feed" is a relative path. Use an absolute path or a file:// URL.' "$WORK/relative_feed.log"; then
+  cat "$WORK/relative_feed.log"
+  echo "FAIL: the relative feed error does not say what to use" >&2
+  exit 1
+fi
+
+echo "--- a dependency's tags in the root's hub only add packages"
+SHARED="$WORK/shared hub"
+mkdir -p "$SHARED/dep" "$SHARED/empty"
+touch "$SHARED/dep/BUILD.bazel"
+# The dependency points the root's hub at an empty folder and a feed that
+# doesn't exist, with nuget.org off, and has a hub of its own.
+cat >"$SHARED/dep/MODULE.bazel" <<MODULE
+module(name = "dep_mod")
+
+bazel_dep(name = "rules_csharp")
+
+nuget = use_extension("@rules_csharp//csharp:extensions.bzl", "nuget")
+nuget.from_lock(
+    packages_lock_json = "//:packages.lock.json",
+    local_package_dirs = ["$SHARED/empty"],
+    feeds = ["https://nuget.dep-vendor.example/v3-flatcontainer"],
+    use_public_sources = False,
+)
+nuget.from_lock(
+    name = "dep_nuget",
+    packages_lock_json = "//:tiny.lock.json",
+    local_package_dirs = ["$PLAIN/config/pkgs"],
+    use_public_sources = False,
+)
+MODULE
+DEP_MODULE="bazel_dep(name = \"dep_mod\")
+local_path_override(
+    module_name = \"dep_mod\",
+    path = \"$SHARED/dep\",
+)"
+fetch_shared() {
+  local from_lock="$1" lock="$2" target="$3"
+  write_tiny_module "$SHARED/root" "$from_lock" "$DEP_MODULE"
+  cp "$lock" "$SHARED/root/packages.lock.json"
+  cp "$lock" "$SHARED/dep/packages.lock.json"
+  cp "$PLAIN/packages.lock.json" "$SHARED/dep/tiny.lock.json"
+  echo "use_repo(nuget, \"${target%%//*}\", \"dep_nuget_tiny\")" | tr -d @ >>"$SHARED/root/MODULE.bazel"
+  OUTPUT_BASES+=("$WORK/output base 20")
+  (cd "$SHARED/root" && bazel --output_base="$WORK/output base 20" query \
+    --repository_cache="$REPO_CACHE" "$target + @dep_nuget_tiny//:Tiny")
+}
+fetch_shared "local_package_dirs = [\"$PLAIN/config/pkgs\"],
+    use_public_sources = False," "$PLAIN/packages.lock.json" @nuget_tiny//:Tiny
+fetch_shared "feeds = [\"$PLAIN/feed\"],
+    use_public_sources = False," "$PLAIN/packages.lock.json" @nuget_tiny//:Tiny
+# A root that sets no sources keeps nuget.org.
+write_module "$SHARED/polysharp" 'packages_lock_json = "//:packages.lock.json",'
+fetch_shared "" "$SHARED/polysharp/packages.lock.json" @nuget_polysharp//:PolySharp
 
 echo "--- two SDKs, a net8.0 library analyzes with only the newest SDK fetched"
 mkdir -p "$WORK/two sdks"

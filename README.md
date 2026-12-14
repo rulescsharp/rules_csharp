@@ -277,6 +277,8 @@ use_repo(nuget, "nuget")
   by sha256 or SRI. The built-in versions are already pinned.
 - A mirror or feed can also be a local directory as a `file://` URL, so a machine with no network
   can build from a copy on disk.
+  Bazel 10 rejects a `file://` URL for another host, so reach a network share through a local
+  mount or mapped drive such as `Z:\pkgs`.
 - The mirror holds the SDK archives at `{mirror}/dotnet/Sdk/{version}/{archive}` (see `url_templates`),
   the targeting pack nupkgs (such as `microsoft.netcore.app.ref.10.0.16.nupkg` and
   `microsoft.aspnetcore.app.ref.10.0.16.nupkg`) at `{mirror}/`, `coverlet.console.10.1.0.nupkg` at `{mirror}/`
@@ -308,6 +310,8 @@ use_repo(nuget, "mylib_nuget")
 
 Its targets then depend on `@mylib_nuget//:Newtonsoft.Json`. Each hub has its own sources and
 versions, so two hubs can pin different versions of one package. Tags with the same name share a hub.
+When the root uses a hub, only the root's tags choose its sources, so a library that needs its own
+feeds uses its own hub name.
 A hub holds one version of each package, so two lock files of the root module that pin different
 versions of a package in one hub fail the build. The error names both versions. Align them or give
 the locks separate names. Locks in a dependency module only print the error, so they never break

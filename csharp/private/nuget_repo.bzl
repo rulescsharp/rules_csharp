@@ -330,6 +330,12 @@ def package_urls(pkg_id, version, feeds, local_package_dirs, use_public_sources)
             version,
         ))
 
+        # A local folder feed may also hold the packages flat, like a
+        # local_package_dirs entry.
+        if clean_feed.startswith("file://"):
+            candidate_urls.append("{}/{}.{}.nupkg".format(clean_feed, pkg_id, version))
+            candidate_urls.append("{}/{}.{}.nupkg".format(clean_feed, id_lower, version))
+
     official_flat = "https://api.nuget.org/v3-flatcontainer/{}/{}/{}.{}.nupkg".format(
         id_lower,
         ver_lower,
