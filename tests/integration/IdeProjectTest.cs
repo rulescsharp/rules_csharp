@@ -70,6 +70,7 @@ Has(app, "<NuGetLockFilePath>obj/app/packages.lock.json</NuGetLockFilePath>");
 Has(app, "<BaseOutputPath>bin/app/</BaseOutputPath>");
 Has(lib, "<BaseOutputPath>bin/lib/</BaseOutputPath>");
 Has(app, "<Nullable>enable</Nullable>");
+Expect(!app.Contains("GenerateAssemblyInfo", StringComparison.Ordinal), "app turns off generated assembly info.");
 Expect(!app.Contains("<WarningLevel>", StringComparison.Ordinal), "app sets a WarningLevel instead of the target framework default.");
 Expect(!app.Contains("TreatWarningsAsErrors", StringComparison.Ordinal), "app treats warnings as errors.");
 Expect(!app.Contains("<NoWarn>", StringComparison.Ordinal), "app has a NoWarn.");
@@ -94,7 +95,10 @@ Expect(app.Split('\n').Any(l => l.Contains("<Analyzer Include=\"$(BazelExternal)
 
 Has(lib, "<OutputType>Library</OutputType>");
 Has(lib, "<Compile Include=\"Lib.cs\" />");
+Has(lib, "<Compile Include=\"LibInfo.cs\" />");
 Has(lib, "<WarningLevel>4</WarningLevel>");
+Has(lib, "<Nullable>disable</Nullable>");
+Has(lib, "<GenerateAssemblyInfo>false</GenerateAssemblyInfo>");
 Has(lib, "<TreatWarningsAsErrors>true</TreatWarningsAsErrors>");
 Has(lib, "<NoWarn>$(NoWarn);CS0618</NoWarn>");
 Expect(!lib.Contains("<ProjectReference", StringComparison.Ordinal), "lib has a project reference.");

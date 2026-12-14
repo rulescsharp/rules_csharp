@@ -1,6 +1,7 @@
 """Analysis tests for the csharp_ide aspect."""
 
 load("@bazel_skylib//lib:unittest.bzl", "analysistest", "asserts")
+load("//csharp:defs.bzl", "CSharpAnalyzerInfo", "CSharpInfo")
 load("//csharp:ide.bzl", "CSharpIdeInfo", "csharp_ide")
 
 def _ide_project_test_impl(ctx):
@@ -8,6 +9,8 @@ def _ide_project_test_impl(ctx):
     target = analysistest.target_under_test(env)
     project = target[CSharpIdeInfo].project
     asserts.true(env, project != None, "Expected a project for %s" % target.label)
+    if project == None:
+        return analysistest.end(env)
 
     asserts.equals(env, ctx.attr.output_type, project.output_type)
     if ctx.attr.target_framework:
@@ -59,3 +62,24 @@ ide_project_test = analysistest.make(
         "target_framework": attr.string(),
     },
 )
+
+def _ide_skipped_test_impl(ctx):
+    env = analysistest.begin(ctx)
+    target = analysistest.target_under_test(env)
+    asserts.equals(env, None, target[CSharpIdeInfo].project)
+    return analysistest.end(env)
+
+ide_skipped_test = analysistest.make(
+    _ide_skipped_test_impl,
+    extra_target_under_test_aspects = [csharp_ide],
+)
+
+def _minimal_csharp_info_impl(ctx):
+    ref = ctx.actions.declare_file(ctx.label.name + ".ref.dll")
+    dll = ctx.actions.declare_file(ctx.label.name + ".dll")
+    ctx.actions.write(ref, "")
+    ctx.actions.write(dll, "")
+    return [CSharpInfo(compile_ref = ref, runtime_dll = dll), CSharpAnalyzerInfo()]
+
+# Providers built with only the fields a rule outside this module is sure to set.
+minimal_csharp_info = rule(implementation = _minimal_csharp_info_impl)

@@ -90,6 +90,7 @@ These attributes do the same job as the MSBuild items and properties of a `.cspr
 | `<DefineConstants>` | `defines` |
 | `<Using Include="Xunit" />` | `usings = ["Xunit"]` |
 | `<WarningLevel>4</WarningLevel>` | `warning_level = 4` |
+| `<Nullable>disable</Nullable>` | `nullable = "disable"` |
 | `dotnet build -c Release` | `bazel build -c opt` |
 
 Like dotnet build, every compile runs the SDK's CA analyzers with the `AnalysisLevel` defaults of its target
