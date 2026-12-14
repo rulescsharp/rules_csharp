@@ -309,6 +309,10 @@ namespace RulesCsharp.Tools
             if (!project.GetProperty("generate_assembly_info").GetBoolean())
                 sb.AppendLine("    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>");
             sb.AppendLine($"    <Nullable>{X(project.GetProperty("nullable").GetString()!)}</Nullable>");
+            var razorSources = Strings("razor_sources");
+            // Bazel compiles Razor files in the namespace of the output assembly, where MSBuild defaults to the project name.
+            if (razorSources.Count > 0)
+                sb.AppendLine($"    <RootNamespace>{X(project.GetProperty("output_assembly").GetString()!)}</RootNamespace>");
             // -1 is the target framework default, which the SDK picks too.
             int warningLevel = project.GetProperty("warning_level").GetInt32();
             if (warningLevel >= 0)
@@ -326,6 +330,11 @@ namespace RulesCsharp.Tools
             var items = new List<string>();
             items.AddRange(Strings("sources").Select(p => $"<Compile Include=\"{X(Source(p))}\" />"));
             items.AddRange(Strings("generated_sources").Select(p => $"<Compile Include=\"{X(ExecRoot(p))}\" />"));
+            // The Web SDK takes .razor and .cshtml Content items as the inputs of its Razor source generator, even without
+            // default items. A generated file keeps the path in its package that Bazel names it by.
+            items.AddRange(razorSources.Select(p => p.StartsWith("bazel-out/")
+                ? $"<Content Include=\"{X(ExecRoot(p))}\" Link=\"{X(string.Join('/', p.Split('/').Skip(3 + (package.Length > 0 ? package.Split('/').Length : 0))))}\" />"
+                : $"<Content Include=\"{X(Source(p))}\" />"));
             items.AddRange(Strings("usings").Select(u => $"<Using Include=\"{X(u)}\" />"));
             // The Web SDK already references ASP.NET Core.
             items.AddRange(Strings("framework_references")

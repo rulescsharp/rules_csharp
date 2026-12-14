@@ -180,6 +180,23 @@ ide_descriptions(
     deps = [":app"],
 )
 
+# A Razor library, whose generated project builds Hello.razor with the Razor source generator as Bazel does.
+csharp_library(
+    name = "razor_lib",
+    srcs = [
+        "Hello.razor",
+        "Use.cs",
+        "_Imports.razor",
+    ],
+    output_assembly = "RazorLib",
+    sdk = "Microsoft.NET.Sdk.Web",
+)
+
+ide_descriptions(
+    name = "razor_lib_ide_descriptions",
+    deps = [":razor_lib"],
+)
+
 csharp_binary(
     name = "fake_bazel",
     srcs = ["FakeBazel.cs"],
@@ -196,6 +213,7 @@ csharp_test(
     data = [
         ":app_ide_descriptions",
         ":fake_bazel",
+        ":razor_lib_ide_descriptions",
         "//csharp:sync",
     ] + select({
         "//csharp/constraints:linux_x64": ["@dotnet_sdk_10_0_116_linux_x86_64//:sdk_files"],

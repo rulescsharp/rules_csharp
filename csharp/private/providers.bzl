@@ -44,7 +44,7 @@ CSharpInfo, _new_csharp_info = provider(
     doc = "Propagates compilation references, runtime assemblies, and unmanaged libraries.",
     init = _csharp_info_init,
     fields = {
-        "compilation": "Struct of what csharp_common.compile compiled: `sources` and `generated_sources` Files, `output_type` (`Exe` or `Library`), `output_assembly`, `sdk`, `defines`, `langversion`, `nullable`, `implicit_usings`, `usings`, `allow_unsafe_blocks`, `generate_assembly_info`, `warning_level`, `warn_as_error`, `nowarn`, `framework_references` and the `analyzers` Files of plugins and deps, or None for a target not compiled from sources.",
+        "compilation": "Struct of what csharp_common.compile compiled: `sources` and `generated_sources` C# Files, the `.razor` and `.cshtml` `razor_sources` Files, `output_type` (`Exe` or `Library`), `output_assembly`, `sdk`, `defines`, `langversion`, `nullable`, `implicit_usings`, `usings`, `allow_unsafe_blocks`, `generate_assembly_info`, `warning_level`, `warn_as_error`, `nowarn`, `framework_references` and the `analyzers` Files of plugins and deps, or None for a target not compiled from sources.",
         "compile_ref": "Metadata-only reference assembly File produced by -refout.",
         "friend_refs": "Depset of structs with `public` and `internal` reference assembly Files and the `friends` assembly names of each library with `internals_visible_to`. A friend compiles against `internal`, every other dependent against `public`.",
         "framework_references": "Depset of shared framework names (for example Microsoft.AspNetCore.App) this target and its dependencies need at compile time and run time.",

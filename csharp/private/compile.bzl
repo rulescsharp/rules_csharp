@@ -327,6 +327,7 @@ def compile_assembly(ctx, srcs, deps, exports, target_framework, is_analyzer = F
     compilation = struct(
         sources = [f for f in srcs if f.is_source],
         generated_sources = [f for f in srcs if not f.is_source],
+        razor_sources = razor_srcs,
         output_type = "Exe" if getattr(ctx.attr, "target_type", "library") == "exe" else "Library",
         output_assembly = assembly,
         sdk = getattr(ctx.attr, "sdk", "Microsoft.NET.Sdk"),

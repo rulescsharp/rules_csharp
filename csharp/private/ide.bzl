@@ -51,6 +51,7 @@ def _csharp_ide_impl(target, ctx):
         target_framework = info.target_framework,
         sources = _paths(compilation.sources),
         generated_sources = _paths(compilation.generated_sources),
+        razor_sources = _paths(compilation.razor_sources),
         defines = compilation.defines,
         langversion = compilation.langversion,
         allow_unsafe_blocks = compilation.allow_unsafe_blocks,
@@ -72,7 +73,7 @@ def _csharp_ide_impl(target, ctx):
 
     # The generated project points at these files under the execution root, and Bazel creates them only
     # when the output group asks for them.
-    inputs = depset(compilation.generated_sources + reference_files + compilation.analyzers + [info.compile_ref], transitive = transitive_inputs)
+    inputs = depset(compilation.generated_sources + [f for f in compilation.razor_sources if not f.is_source] + reference_files + compilation.analyzers + [info.compile_ref], transitive = transitive_inputs)
     return [
         CSharpIdeInfo(project = project, files = files, inputs = inputs),
         OutputGroupInfo(csharp_ide = depset(transitive = [files, inputs])),
@@ -83,7 +84,7 @@ csharp_ide = aspect(
     attr_aspects = ["deps", "exports"],
     doc = """Writes `<name>.csharp_ide.json` for each C# target in the build graph.
 
-Each file names the sources, generated sources, target framework, defines, langversion,
+Each file names the sources, generated sources, Razor sources, target framework, defines, langversion,
 nullable context, warning settings, references and analyzers that the target compiles with, so a generator
 can write IDE project files that agree with the Bazel build. Request the files with
 `--aspects=@rules_csharp//csharp:ide.bzl%csharp_ide --output_groups=+csharp_ide`.
