@@ -610,14 +610,16 @@ namespace RulesCsharp.Tools
         private static bool ImplicitNoWarn(string code) =>
             code is "1701" or "1702" or "CS1701" or "CS1702" || code.StartsWith("NU", StringComparison.OrdinalIgnoreCase);
         // Symbols the SDK defines for the configuration. The TFM symbols are added later in the build, so evaluation never shows them.
-        // The namespaces implicit_usings adds for each sdk, as compile.bzl writes them. Other SDK usings, such as
-        // System.Net.Http.Json on net11.0 or the Windows Forms ones, stay in usings.
-        private static HashSet<string> RuleImplicitUsings(string sdk)
+        // The namespaces implicit_usings adds for each sdk and framework, as compile.bzl writes them. Other SDK usings,
+        // such as the Windows Forms ones, stay in usings.
+        private static HashSet<string> RuleImplicitUsings(string sdk, string framework)
         {
             var namespaces = new HashSet<string>(StringComparer.Ordinal)
                 { "System", "System.Collections.Generic", "System.IO", "System.Linq", "System.Net.Http", "System.Threading", "System.Threading.Tasks" };
+            if (sdk == "Microsoft.NET.Sdk.Web" || Regex.Match(framework, @"^net(\d+)\.") is { Success: true } m && int.Parse(m.Groups[1].Value) >= 11)
+                namespaces.Add("System.Net.Http.Json");
             if (sdk == "Microsoft.NET.Sdk.Web")
-                namespaces.UnionWith(new[] { "System.Net.Http.Json", "Microsoft.AspNetCore.Builder", "Microsoft.AspNetCore.Hosting", "Microsoft.AspNetCore.Http", "Microsoft.AspNetCore.Routing" });
+                namespaces.UnionWith(new[] { "Microsoft.AspNetCore.Builder", "Microsoft.AspNetCore.Hosting", "Microsoft.AspNetCore.Http", "Microsoft.AspNetCore.Routing" });
             if (sdk is "Microsoft.NET.Sdk.Web" or "Microsoft.NET.Sdk.Worker")
                 namespaces.UnionWith(new[] { "Microsoft.Extensions.Configuration", "Microsoft.Extensions.DependencyInjection", "Microsoft.Extensions.Hosting", "Microsoft.Extensions.Logging" });
             return namespaces;
@@ -748,7 +750,7 @@ namespace RulesCsharp.Tools
                 if (frameworks.Count > 0)
                     Line(sb, $"    framework_references = {List(frameworks)},");
                 // usings takes plain namespaces only, and leaves out the ones implicit_usings already adds.
-                var implicitUsings = PIs("ImplicitUsings", "enable", "true") ? RuleImplicitUsings(sdk) : new HashSet<string>();
+                var implicitUsings = PIs("ImplicitUsings", "enable", "true") ? RuleImplicitUsings(sdk, framework) : new HashSet<string>();
                 var usings = new List<string>();
                 foreach (var item in I("Using"))
                 {

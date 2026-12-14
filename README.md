@@ -478,7 +478,7 @@ matching attribute carry over, including what `Directory.Build.props` sets. Libr
 project can reference them as `ProjectReference` allows. Directories that already have a BUILD file are left
 alone, so it's safe to run again after adding projects. `nowarn` keeps only the codes the project adds, not
 the SDK's own, and `usings` leaves out the namespaces `implicit_usings` already adds for the target's `sdk`
-but keeps the SDK's others, such as `System.Net.Http.Json` on `net11.0`. Anything it can't carry over, such as a source file outside the project's directory, a second
+but keeps the SDK's others, such as the Windows Forms ones. Anything it can't carry over, such as a source file outside the project's directory, a second
 target framework, a framework before `net5.0` such as `netstandard2.0`, `EmbeddedResource` and `Content`
 items, `Static` and `Alias` usings, a `Nullable` other than `enable`, `disable`, `warnings` or
 `annotations`, a `Version`, `Company` or other assembly info that differs from what `generate_assembly_info`

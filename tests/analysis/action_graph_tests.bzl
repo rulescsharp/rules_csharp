@@ -541,6 +541,19 @@ def _worker_sdk_action_test_impl(ctx):
 
 worker_sdk_action_test = analysistest.make(_worker_sdk_action_test_impl)
 
+def _http_json_using_action_test_impl(ctx):
+    env = analysistest.begin(ctx)
+
+    usings = _written_content(analysistest.target_actions(env), ".GlobalUsings.g.cs")
+    asserts.equals(env, ctx.attr.count, usings.count("global using global::System.Net.Http.Json;\n"), usings)
+
+    return analysistest.end(env)
+
+http_json_using_action_test = analysistest.make(
+    _http_json_using_action_test_impl,
+    attrs = {"count": attr.int(mandatory = True)},
+)
+
 def _usings_action_test_impl(ctx):
     env = analysistest.begin(ctx)
 

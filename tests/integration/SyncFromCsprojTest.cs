@@ -113,7 +113,7 @@ Write("web/Web.csproj", """
 Write("web/Program.cs", "WebApplication.CreateBuilder(args).Build().Run();");
 Write("worker/Worker.csproj", """<Project Sdk="Microsoft.NET.Sdk.Worker" />""");
 Write("worker/Program.cs", "System.Console.WriteLine();");
-// SDK 11 adds System.Net.Http.Json for net11.0, which implicit_usings adds only for the Web SDK.
+// SDK 11 adds System.Net.Http.Json for net11.0, and so does implicit_usings.
 Write("json/Json.csproj", """
     <Project Sdk="Microsoft.NET.Sdk">
       <PropertyGroup>
@@ -267,7 +267,7 @@ Expect(web.Contains("sdk = \"Microsoft.NET.Sdk.Web\"", StringComparison.Ordinal)
 Expect(web.Contains("usings = [\"System.Text\"]", StringComparison.Ordinal), "usings should hold only System.Text, without the SDK's implicit usings and repeats:\n" + web);
 Expect(!web.Contains("nullable", StringComparison.Ordinal), "Nullable enable is the default but was written:\n" + web);
 var json = Build("json");
-Expect(json.Contains("usings = [\"System.Net.Http.Json\"]", StringComparison.Ordinal), "usings should keep the SDK's System.Net.Http.Json, which implicit_usings doesn't add:\n" + json);
+Expect(!json.Contains("usings", StringComparison.Ordinal), "System.Net.Http.Json on net11.0 comes from implicit_usings, so it doesn't belong in usings:\n" + json);
 var worker = Build("worker");
 Expect(worker.Contains("sdk = \"Microsoft.NET.Sdk.Worker\"", StringComparison.Ordinal), "the Worker SDK did not become sdk:\n" + worker);
 
