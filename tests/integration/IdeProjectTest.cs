@@ -113,9 +113,10 @@ Has(lib, "<TreatWarningsAsErrors>true</TreatWarningsAsErrors>");
 Has(lib, "<NoWarn>$(NoWarn);CS0618</NoWarn>");
 Expect(!lib.Contains("<ProjectReference", StringComparison.Ordinal), "lib has a project reference.");
 
-// One solution at the workspace root lists the projects, sorted and relative, as the .slnx format that SDK 10 writes.
+// One solution at the workspace root lists the projects, sorted and relative and in a folder per package, as the .slnx
+// format that SDK 10 writes.
 var solutionFile = Path.Combine(workspace, "bazel.slnx");
-var expectedSolution = "<Solution>\n  <Project Path=\"tests/integration/app.bazel.csproj\" />\n  <Project Path=\"tests/integration/lib.bazel.csproj\" />\n</Solution>";
+var expectedSolution = "<Solution>\n  <Folder Name=\"/tests/integration/\">\n    <Project Path=\"tests/integration/app.bazel.csproj\" />\n    <Project Path=\"tests/integration/lib.bazel.csproj\" />\n  </Folder>\n</Solution>";
 Expect(File.ReadAllText(solutionFile).Replace("\r\n", "\n").Trim() == expectedSolution, $"Unexpected bazel.slnx:\n{File.ReadAllText(solutionFile)}");
 
 // A second sync changes nothing, and --check notices a hand edit.
@@ -306,6 +307,40 @@ var razorBuild = Dotnet("build", razorProject, "--no-restore", "-p:RequiresAspNe
 Expect(razorBuild.ExitCode == 0, "dotnet build of razor_lib exited nonzero.");
 Expect(!Regex.IsMatch(razorBuild.Output, @"\b(error|warning) [A-Z]+[0-9]+\b"), "dotnet build of razor_lib reported diagnostics.");
 Expect(File.Exists(Path.Combine(outputBase, "csharp_ide", "tests", "integration", "razor_lib", "bin", "Debug", "net10.0", "RazorLib.dll")), "dotnet build wrote no RazorLib.dll under the output base.");
+
+// Two targets named lib in two packages build from one solution, and so does a target compiled from a directory of
+// generated sources.
+workspace = Path.Combine(tmp, "same_name_ws");
+outputBase = Path.Combine(tmp, "same_name_output_base");
+package = Path.Combine(workspace, "tests", "integration");
+Directory.CreateDirectory(Path.Combine(package, "generated"));
+File.WriteAllText(Path.Combine(workspace, "NuGet.Config"), "<configuration>\n  <packageSources>\n    <clear />\n  </packageSources>\n</configuration>\n");
+descriptions = Description("generated/lib.csharp_ide.json") + Path.PathSeparator + Description("lib.csharp_ide.json");
+Expect(Sync("//tests/integration:lib", "//tests/integration/generated:lib") == 0, "sync of two targets named lib exited nonzero.");
+solutionFile = Path.Combine(workspace, "bazel.slnx");
+var solution = File.ReadAllText(solutionFile);
+Console.WriteLine(solution);
+Has(solution, "<Project Path=\"tests/integration/lib.bazel.csproj\" />");
+Has(solution, "<Project Path=\"tests/integration/generated/lib.bazel.csproj\" />");
+foreach (var path in new[] { "tests/integration/Lib.cs", "tests/integration/LibInfo.cs" })
+    File.Copy(Runfiles.Find(path, key => key == "_main/" + path), Path.Combine(workspace, path), overwrite: true);
+using (var json = JsonDocument.Parse(File.ReadAllText(Description("generated/lib.csharp_ide.json"))))
+{
+    var generated = json.RootElement.GetProperty("generated_sources").EnumerateArray().Select(e => e.GetString()!).Single();
+    Expect(generated.EndsWith("/lib_srcs/**/*.cs", StringComparison.Ordinal), $"The generated directory is described as {generated}.");
+    var directory = generated[..^"/**/*.cs".Length];
+    var staged = Path.Combine(outputBase, "execroot", "_main", directory, "Generated.cs");
+    Directory.CreateDirectory(Path.GetDirectoryName(staged)!);
+    var shortPath = "_main/" + string.Join('/', directory.Split('/')[3..]) + "/Generated.cs";
+    File.Copy(Runfiles.Find(shortPath, key => key == shortPath), staged, overwrite: true);
+}
+Expect(Dotnet("restore", solutionFile).ExitCode == 0, "dotnet restore of two targets named lib exited nonzero.");
+var sameNameBuild = Dotnet("build", solutionFile, "--no-restore", "-tl:off", "-nodeReuse:false", "-p:UseSharedCompilation=false");
+Expect(sameNameBuild.ExitCode == 0, "dotnet build of two targets named lib exited nonzero.");
+Expect(!Regex.IsMatch(sameNameBuild.Output, @"\b(error|warning) [A-Z]+[0-9]+\b"), "dotnet build of two targets named lib reported diagnostics.");
+ideOut = Path.Combine(outputBase, "csharp_ide", "tests", "integration");
+Expect(File.Exists(Path.Combine(ideOut, "lib", "bin", "Debug", "net10.0", "lib.dll")), "dotnet build wrote no lib.dll for //tests/integration:lib.");
+Expect(File.Exists(Path.Combine(ideOut, "generated", "lib", "bin", "Debug", "net10.0", "lib.dll")), "dotnet build wrote no lib.dll for //tests/integration/generated:lib.");
 
 Console.WriteLine("Projects generated from the build graph verified.");
 return 0;

@@ -450,8 +450,8 @@ in every checkout and on every machine, and can be committed. Restore and IDE bu
 up their generated files, projects in one directory keep their outputs apart, restore never touches
 the workspace `packages.lock.json`, and `bazel clean --expunge` removes that output too. Without a
 `bazel.props` a project falls back to `bin/<name>/` and `obj/<name>/`, so run sync after cloning.
-sync also writes `bazel.slnx` at the workspace root, listing the projects of that run in sorted order
-with paths relative to the root. `.slnx` is the XML solution format that `dotnet new sln` writes since
+sync also writes `bazel.slnx` at the workspace root, listing the projects of that run in sorted order,
+in a folder per package so targets of the same name in two packages both fit, with paths relative to the root. `.slnx` is the XML solution format that `dotnet new sln` writes since
 .NET SDK 10. To open the solution:
 
 - VS Code with C# Dev Kit: open the workspace folder and choose `bazel.slnx` when Dev Kit asks which

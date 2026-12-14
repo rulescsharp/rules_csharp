@@ -202,6 +202,11 @@ csharp_binary(
     srcs = ["FakeBazel.cs"],
 )
 
+csharp_binary(
+    name = "write_directory",
+    srcs = ["WriteDirectory.cs"],
+)
+
 # sync builds the patterns with the csharp_ide aspect, and the projects it writes
 # from the descriptions of :app and :lib carry the lib reference, NuGet
 # references, source generator and warning settings of the Bazel build. A real
@@ -215,6 +220,7 @@ csharp_test(
         ":fake_bazel",
         ":razor_lib_ide_descriptions",
         "//csharp:sync",
+        "//tests/integration/generated:lib_ide_descriptions",
     ] + select({
         "//csharp/constraints:linux_x64": ["@dotnet_sdk_10_0_116_linux_x86_64//:sdk_files"],
         "//csharp/constraints:linux_arm64": ["@dotnet_sdk_10_0_116_linux_arm64//:sdk_files"],

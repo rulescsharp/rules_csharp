@@ -267,8 +267,18 @@ namespace RulesCsharp.Tools
         {
             var sb = new StringBuilder();
             sb.AppendLine("<Solution>");
-            foreach (var project in projects.Distinct().OrderBy(p => p, StringComparer.Ordinal))
-                sb.AppendLine($"  <Project Path=\"{SecurityElement.Escape(project)}\" />");
+            // A solution names each project by its file name within its folder, so each package gets a folder and
+            // targets with the same name in two packages both fit.
+            foreach (var package in projects.Distinct().GroupBy(p => p.Contains('/') ? p[..p.LastIndexOf('/')] : "").OrderBy(g => g.Key, StringComparer.Ordinal))
+            {
+                string indent = package.Key.Length > 0 ? "    " : "  ";
+                if (package.Key.Length > 0)
+                    sb.AppendLine($"  <Folder Name=\"/{SecurityElement.Escape(package.Key)}/\">");
+                foreach (var project in package.OrderBy(p => p, StringComparer.Ordinal))
+                    sb.AppendLine($"{indent}<Project Path=\"{SecurityElement.Escape(project)}\" />");
+                if (package.Key.Length > 0)
+                    sb.AppendLine("  </Folder>");
+            }
             sb.AppendLine("</Solution>");
             return sb.ToString();
         }

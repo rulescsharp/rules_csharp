@@ -50,7 +50,8 @@ def _csharp_ide_impl(target, ctx):
         sdk = compilation.sdk,
         target_framework = info.target_framework,
         sources = _paths(compilation.sources),
-        generated_sources = _paths(compilation.generated_sources),
+        # A directory, such as the output of a code generator, compiles the .cs files it holds.
+        generated_sources = [f.path + "/**/*.cs" if f.is_directory else f.path for f in compilation.generated_sources],
         razor_sources = _paths(compilation.razor_sources),
         defines = compilation.defines,
         langversion = compilation.langversion,
