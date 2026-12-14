@@ -6,6 +6,7 @@ load(
     "additional_compiler_options_action_test",
     "additional_files_action_test",
     "analyzes_test",
+    "base64_test",
     "compilation_mode_action_test",
     "compile_reads_exec_sdk_only_test",
     "cross_app_reads_target_runtime_test",
@@ -38,6 +39,9 @@ load(
     "proto_moved_test",
     "public_compile",
     "public_compile_test",
+    "razor_action_test",
+    "razor_app_parts_test",
+    "razor_config_test",
     "resolved_path_mapping",
     "runfiles_no_shadow_test",
     "runtime_outside_package_test",
@@ -322,6 +326,124 @@ toolchain_path_mapping_test(
 web_sdk_action_test(
     name = "web_sdk_action_test",
     target_under_test = ":web_lib",
+)
+
+# Razor files compile with the SDK's Razor generator, which a web target without them doesn't get.
+csharp_library(
+    name = "razor_lib",
+    srcs = [
+        "Hello.razor",
+        "Pages/Index.cshtml",
+    ],
+    sdk = "Microsoft.NET.Sdk.Web",
+    target_framework = "net8.0",
+)
+
+razor_action_test(
+    name = "razor_action_test",
+    razor = True,
+    target_under_test = ":razor_lib",
+)
+
+razor_action_test(
+    name = "no_razor_action_test",
+    target_under_test = ":web_lib",
+)
+
+# Like dotnet build, a web app names each library with pages or views as an MVC application part, so
+# MapRazorPages serves them. A library with only components is not one.
+csharp_binary(
+    name = "razor_app",
+    sdk = "Microsoft.NET.Sdk.Web",
+    tags = ["manual"],
+    deps = [
+        ":razor_lib",
+        ":razor_same_name_lib",
+    ],
+)
+
+razor_app_parts_test(
+    name = "razor_app_parts_test",
+    parts = ["razor_lib"],
+    target_under_test = ":razor_app",
+)
+
+csharp_binary(
+    name = "razor_components_app",
+    sdk = "Microsoft.NET.Sdk.Web",
+    tags = ["manual"],
+    deps = [":razor_same_name_lib"],
+)
+
+razor_app_parts_test(
+    name = "razor_components_app_parts_test",
+    target_under_test = ":razor_components_app",
+)
+
+base64_test(name = "base64_test")
+
+# Same-named components at two depths, each matched by its own anchored section, as dotnet build compiles both.
+csharp_library(
+    name = "razor_same_name_lib",
+    srcs = [
+        "Sub/Hello.razor",
+        "Hello.razor",
+    ],
+    output_assembly = "RazorSameName",
+    sdk = "Microsoft.NET.Sdk.Web",
+    target_framework = "net10.0",
+)
+
+razor_config_test(
+    name = "razor_same_name_test",
+    additional_files = [
+        "razor_same_name_lib_razor/Sub/Hello.razor",
+        "razor_same_name_lib_razor/Hello.razor",
+    ],
+    config = [
+        "[/Sub/Hello.razor]\nbuild_metadata.AdditionalFiles.TargetPath = U3ViL0hlbGxvLnJhem9y\n",
+        "[/Hello.razor]\nbuild_metadata.AdditionalFiles.TargetPath = SGVsbG8ucmF6b3I=\n",
+    ],
+    roslyn_tokenizer = True,
+    target_under_test = ":razor_same_name_lib",
+)
+
+# Builds only when both components compile, under RazorSameName and RazorSameName.Sub.
+csharp_library(
+    name = "razor_same_name_use",
+    srcs = ["RazorSameNameUse.cs"],
+    sdk = "Microsoft.NET.Sdk.Web",
+    target_framework = "net10.0",
+    deps = [":razor_same_name_lib"],
+)
+
+# A Razor library in another repository takes its path in its own package, so Parts/Badge.razor is Widgets.Parts.Badge.
+razor_config_test(
+    name = "razor_external_test",
+    additional_files = ["ui/widgets_razor/Parts/Badge.razor"],
+    config = ["[/Parts/Badge.razor]\nbuild_metadata.AdditionalFiles.TargetPath = UGFydHMvQmFkZ2UucmF6b3I=\n"],
+    roslyn_tokenizer = True,
+    target_under_test = "@external_tests//ui:widgets",
+)
+
+# Builds only when the external component compiles as Widgets.Parts.Badge.
+csharp_library(
+    name = "razor_external_use",
+    srcs = ["RazorExternalUse.cs"],
+    sdk = "Microsoft.NET.Sdk.Web",
+    deps = ["@external_tests//ui:widgets"],
+)
+
+csharp_library(
+    name = "razor_no_web_lib",
+    srcs = ["Hello.razor"],
+    tags = ["manual"],
+)
+
+expect_failure_test(
+    name = "razor_no_web_test",
+    message = 'need sdk = "Microsoft.NET.Sdk.Web"',
+    target_under_test = ":razor_no_web_lib",
 )
 
 csharp_binary(

@@ -229,5 +229,39 @@ using (var refs = JsonDocument.Parse(appRefs.Output))
     Expect(File.Exists(resolved[0]), $"{resolved[0]} does not exist.");
 }
 
+// The project of a Razor library compiles its components with the Razor source generator, in the root namespace
+// of the Bazel build, so a C# source that uses a component builds.
+workspace = Path.Combine(tmp, "razor_ws");
+var razorPackage = Path.Combine(workspace, "tests", "integration");
+Directory.CreateDirectory(razorPackage);
+File.WriteAllText(Path.Combine(workspace, "NuGet.Config"), "<configuration>\n  <packageSources>\n    <clear />\n  </packageSources>\n</configuration>\n");
+descriptions = Description("razor_lib.csharp_ide.json");
+Expect(Sync("//tests/integration:razor_lib") == 0, "sync of razor_lib exited nonzero.");
+var razorProject = Path.Combine(razorPackage, "razor_lib.bazel.csproj");
+var razor = File.ReadAllText(razorProject);
+Console.WriteLine(razor);
+Has(razor, "<Import Project=\"Sdk.targets\" Sdk=\"Microsoft.NET.Sdk.Web\" />");
+Has(razor, "<Compile Include=\"Use.cs\" />");
+Has(razor, "<Content Include=\"Hello.razor\" />");
+Has(razor, "<Content Include=\"_Imports.razor\" />");
+Expect(!razor.Contains("<Compile Include=\"Hello.razor\"", StringComparison.Ordinal), "razor_lib compiles Hello.razor as C#.");
+using (var json = JsonDocument.Parse(File.ReadAllText(descriptions)))
+{
+    foreach (var field in new[] { "sources", "razor_sources" })
+    {
+        foreach (var path in json.RootElement.GetProperty(field).EnumerateArray().Select(e => e.GetString()!))
+        {
+            File.Copy(Runfiles.Find(path, key => key == "_main/" + path), Path.Combine(workspace, path), overwrite: true);
+        }
+    }
+}
+// The Web SDK also restores the Microsoft.AspNetCore.App.Internal.Assets package for a project with components, which
+// holds only the framework scripts that a browser loads, and this restore has no NuGet source.
+Expect(Dotnet("restore", razorProject, "-p:RequiresAspNetWebAssets=false").ExitCode == 0, "dotnet restore of razor_lib exited nonzero.");
+var razorBuild = Dotnet("build", razorProject, "--no-restore", "-p:RequiresAspNetWebAssets=false", "-tl:off", "-nodeReuse:false", "-p:UseSharedCompilation=false");
+Expect(razorBuild.ExitCode == 0, "dotnet build of razor_lib exited nonzero.");
+Expect(!Regex.IsMatch(razorBuild.Output, @"\b(error|warning) [A-Z]+[0-9]+\b"), "dotnet build of razor_lib reported diagnostics.");
+Expect(File.Exists(Path.Combine(razorPackage, "bin", "razor_lib", "Debug", "net10.0", "RazorLib.dll")), "dotnet build wrote no bin/razor_lib/Debug/net10.0/RazorLib.dll.");
+
 Console.WriteLine("Projects generated from the build graph verified.");
 return 0;

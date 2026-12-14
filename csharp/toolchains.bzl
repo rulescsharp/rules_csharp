@@ -475,6 +475,12 @@ filegroup(
     ], allow_empty = True),
 )
 
+# The Razor source generator that the Web SDK passes when a project has .razor or .cshtml files.
+filegroup(
+    name = "razor_generator",
+    srcs = glob(["sdk/*/Sdks/Microsoft.NET.Sdk.Razor/source-generators/*.dll"], allow_empty = True),
+)
+
 # The packs below serve this SDK's platform as a target until they get repositories of their own.
 filegroup(
     name = "ref_pack",
@@ -685,6 +691,8 @@ def _csharp_toolchains_hub_impl(repository_ctx):
     target_rid = "{target_rid}",
     host_rid = "{host_rid}",
     net_analyzers = ["@dotnet_exec_{newest_slug}_{exec_p}//:net_analyzers"],
+    razor_generator = ["@dotnet_exec_{newest_slug}_{exec_p}//:razor_generator"],
+    sdk_version = "{newest}",
     supports_path_mapping = {supports_path_mapping},
 )
 """.format(
@@ -693,6 +701,7 @@ def _csharp_toolchains_hub_impl(repository_ctx):
                     exec_p = exec_p,
                     host_rid = exec_info["rid"],
                     impl_name = impl_name,
+                    newest = newest,
                     newest_slug = newest_slug,
                     supports_path_mapping = supports_path_mapping,
                     ref = "dotnet_ref_" + v_slug if has_ref else exec_repo,

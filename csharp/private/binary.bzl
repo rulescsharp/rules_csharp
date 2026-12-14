@@ -1,7 +1,7 @@
 """Binary and test rules for rules_csharp."""
 
 load(":common.bzl", "CSHARP_TOOLCHAIN", "TARGET_FRAMEWORKS", "TARGET_FRAMEWORK_DOC", "TARGET_FRAMEWORK_FLAG_ATTR", "assembly_copies", "csharp_toolchain", "target_framework_transition")
-load(":compile.bzl", "ADDITIONAL_COMPILER_OPTIONS_DOC", "ADDITIONAL_FILES_DOC", "ALLOW_UNSAFE_BLOCKS_DOC", "COPY_TO_OUTPUT_DOC", "DATA_DOC", "DEFINES_DOC", "EDITORCONFIG_FILES_DOC", "FRAMEWORK_REFERENCES_DOC", "GENERATE_ASSEMBLY_INFO_DOC", "GENERATE_DOCUMENTATION_FILE_DOC", "INTERNALS_VISIBLE_TO_DOC", "LANGVERSION_DOC", "NULLABLE_DOC", "NATIVE_LIBS_DOC", "OUTPUT_ASSEMBLY_DOC", "RESOURCES_DOC", "SDK_DOC", "USINGS_DOC", "WARNING_LEVEL_DOC", "compile_assembly", "library_runfiles", "output_assembly", "own_content")
+load(":compile.bzl", "ADDITIONAL_COMPILER_OPTIONS_DOC", "ADDITIONAL_FILES_DOC", "ALLOW_UNSAFE_BLOCKS_DOC", "COPY_TO_OUTPUT_DOC", "DATA_DOC", "DEFINES_DOC", "EDITORCONFIG_FILES_DOC", "FRAMEWORK_REFERENCES_DOC", "GENERATE_ASSEMBLY_INFO_DOC", "GENERATE_DOCUMENTATION_FILE_DOC", "INTERNALS_VISIBLE_TO_DOC", "LANGVERSION_DOC", "NULLABLE_DOC", "NATIVE_LIBS_DOC", "OUTPUT_ASSEMBLY_DOC", "RESOURCES_DOC", "SDK_DOC", "SRCS_DOC", "USINGS_DOC", "WARNING_LEVEL_DOC", "compile_assembly", "library_runfiles", "output_assembly", "own_content")
 load(":providers.bzl", "CSharpAnalyzerInfo", "CSharpInfo", "CSharpToolchainInfo")
 load(":toolchain_impl.bzl", "SEALED_DOTNET_ENV")
 
@@ -64,6 +64,26 @@ def _binary_common_impl(ctx, is_test = False):
         ctx.actions.write(entry_point, _XUNIT_V3_ENTRY_POINT)
         extra_srcs = [entry_point]
         compile_target_type = "exe"
+
+    # Like the Web SDK's MvcApplicationPartsDiscovery.targets, an app names each library with Razor pages or views as
+    # an MVC application part, so MapRazorPages and MVC find them.
+    if ctx.attr.sdk == "Microsoft.NET.Sdk.Web":
+        parts = {
+            a.runtime_dll.basename[:-len(".dll")]: None
+            for a in depset(order = "preorder", transitive = [
+                dep[CSharpInfo].transitive_assemblies
+                for dep in ctx.attr.deps + ctx.attr.exports
+                if CSharpInfo in dep
+            ]).to_list()
+            if getattr(a, "application_part", False)
+        }
+        if parts:
+            parts_info = ctx.actions.declare_file(ctx.label.name + ".MvcApplicationPartsAssemblyInfo.cs")
+            ctx.actions.write(parts_info, "".join([
+                '[assembly: global::Microsoft.AspNetCore.Mvc.ApplicationParts.ApplicationPartAttribute("%s")]\n' % name
+                for name in parts
+            ]))
+            extra_srcs = extra_srcs + [parts_info]
 
     # Compile the assembly
     compile_providers = compile_assembly(ctx, ctx.files.srcs, ctx.attr.deps, ctx.attr.exports, ctx.attr.target_framework, out_dir = app_dir, extra_srcs = extra_srcs, target_type = compile_target_type)
@@ -1058,9 +1078,9 @@ _BINARY_ATTRS = {
         ],
     ),
     "srcs": attr.label_list(
-        allow_files = [".cs"],
+        allow_files = [".cs", ".razor", ".cshtml"],
         default = [],
-        doc = "C# source files to compile.",
+        doc = SRCS_DOC,
     ),
     "target_framework": attr.string(
         default = "",

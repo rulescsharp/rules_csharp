@@ -1,6 +1,7 @@
-load("@bazel_skylib//lib:unittest.bzl", "analysistest", "asserts")
+load("@bazel_skylib//lib:unittest.bzl", "analysistest", "asserts", "unittest")
 load("@dotnet_toolchains//:defs.bzl", "SUPPORTS_PATH_MAPPING")
 load("//csharp:defs.bzl", "CSharpInfo", "csharp_common")
+load("//csharp/private:common.bzl", "base64")
 
 
 def _abi_refout_action_test_impl(ctx):
@@ -1102,3 +1103,105 @@ def _public_compile_test_impl(ctx):
     return analysistest.end(env)
 
 public_compile_test = analysistest.make(_public_compile_test_impl)
+
+def _base64_test_impl(ctx):
+    env = unittest.begin(ctx)
+
+    # Razor's TargetPath values from dotnet build, then the UTF-8 bytes of a non-ASCII path and each padding length.
+    asserts.equals(env, "SGVsbG8ucmF6b3I=", base64("Hello.razor"))
+    asserts.equals(env, "UGFnZXMvSW5kZXguY3NodG1s", base64("Pages/Index.cshtml"))
+    asserts.equals(env, "R3LDvMOfZS5yYXpvcg==", base64("Grüße.razor"))
+    asserts.equals(env, "5pel5pys6KqeLnJhem9y", base64("日本語.razor"))
+    asserts.equals(env, "", base64(""))
+    asserts.equals(env, "YQ==", base64("a"))
+    asserts.equals(env, "YWI=", base64("ab"))
+    asserts.equals(env, "fg==", base64("~"))
+
+    return unittest.end(env)
+
+base64_test = unittest.make(_base64_test_impl)
+
+def _razor_action_test_impl(ctx):
+    env = analysistest.begin(ctx)
+
+    compile_actions = [a for a in analysistest.target_actions(env) if a.mnemonic == "CSharpCompile"]
+    asserts.equals(env, 1, len(compile_actions))
+    argv = compile_actions[0].argv
+    inputs = [f.path for f in compile_actions[0].inputs.to_list()]
+    razor_inputs = [p for p in inputs if "Microsoft.NET.Sdk.Razor" in p or "_razor/" in p]
+    if not ctx.attr.razor:
+        asserts.equals(env, [], razor_inputs)
+        asserts.false(env, any(["Microsoft.NET.Sdk.Razor" in a or "_razor/" in a for a in argv]), "Expected no Razor generator, got: %s" % argv)
+        return analysistest.end(env)
+
+    asserts.true(env, any([a.startswith("-analyzer:") and a.endswith("/Microsoft.CodeAnalysis.Razor.Compiler.dll") for a in argv]), "Expected the Razor generator, got: %s" % argv)
+
+    # A sandbox or remote executor sees only the declared inputs, so each generator dll must be one.
+    generator = [a.removeprefix("-analyzer:") for a in argv if a.startswith("-analyzer:") and "/Microsoft.NET.Sdk.Razor/source-generators/" in a]
+    asserts.true(env, len(generator) >= 1, "Expected Razor generator dlls, got: %s" % argv)
+    for dll in generator:
+        asserts.true(env, dll in inputs, "Expected the generator %s in inputs, got: %s" % (dll, inputs))
+    asserts.true(env, any([a.endswith("razor_lib.RazorAssemblyInfo.cs") for a in argv]), "Expected RazorAssemblyInfo.cs, got: %s" % argv)
+    asserts.false(env, "-features:use-roslyn-tokenizer=true" in argv, "net8.0 takes no Roslyn tokenizer: %s" % argv)
+    for path in ["Hello.razor", "Pages/Index.cshtml", ".editorconfig"]:
+        link = "tests/analysis/razor_lib_razor/" + path
+        asserts.true(env, any([p.endswith(link) for p in inputs]), "Expected %s in inputs, got: %s" % (link, inputs))
+    for path in ["Hello.razor", "Pages/Index.cshtml"]:
+        asserts.true(env, any([a.startswith("-additionalfile:") and a.endswith("razor_lib_razor/" + path) for a in argv]), "Expected -additionalfile for %s, got: %s" % (path, argv))
+    asserts.true(env, any([a.startswith("-analyzerconfig:") and a.endswith("razor_lib_razor/.editorconfig") for a in argv]))
+    asserts.false(env, any([a.endswith(".razor") or a.endswith(".cshtml") for a in argv if not a.startswith("-")]), "Expected no Razor file as a C# source, got: %s" % argv)
+
+    config = [a for a in analysistest.target_actions(env) if a.mnemonic == "FileWrite" and a.outputs.to_list()[0].path.endswith("razor_lib_razor/.editorconfig")]
+    asserts.equals(env, 1, len(config))
+    asserts.true(env, "[/Pages/Index.cshtml]\nbuild_metadata.AdditionalFiles.TargetPath = UGFnZXMvSW5kZXguY3NodG1s\n" in config[0].content)
+    properties = _written_content(analysistest.target_actions(env), ".GeneratedMSBuildEditorConfig.editorconfig")
+    asserts.true(env, "build_property.RootNamespace = razor_lib\n" in properties, properties)
+    asserts.true(env, "build_property.RazorLangVersion = 8.0\n" in properties, properties)
+    info = _written_content(analysistest.target_actions(env), "razor_lib.RazorAssemblyInfo.cs")
+    asserts.true(env, '[assembly: global::Microsoft.AspNetCore.Mvc.ApplicationParts.ProvideApplicationPartFactoryAttribute("Microsoft.AspNetCore.Mvc.ApplicationParts.ConsolidatedAssemblyApplicationPartFactory, Microsoft.AspNetCore.Mvc.Razor")]' in info, info)
+
+    return analysistest.end(env)
+
+razor_action_test = analysistest.make(_razor_action_test_impl, attrs = {"razor": attr.bool()})
+
+def _razor_config_test_impl(ctx):
+    env = analysistest.begin(ctx)
+
+    actions = analysistest.target_actions(env)
+    compile_actions = [a for a in actions if a.mnemonic == "CSharpCompile"]
+    asserts.equals(env, 1, len(compile_actions))
+    argv = compile_actions[0].argv
+    config = [a for a in actions if a.mnemonic == "FileWrite" and a.outputs.to_list()[0].path.endswith("_razor/.editorconfig")]
+    asserts.equals(env, 1, len(config))
+    for text in ctx.attr.config:
+        asserts.true(env, text in config[0].content, "Expected %r in %s" % (text, config[0].content))
+    for link in ctx.attr.additional_files:
+        asserts.true(env, any([a.startswith("-additionalfile:") and a.endswith(link) for a in argv]), "Expected -additionalfile for %s, got: %s" % (link, argv))
+    asserts.equals(env, ctx.attr.roslyn_tokenizer, "-features:use-roslyn-tokenizer=true" in argv)
+    asserts.equals(env, ctx.attr.razor_assembly_info, any([a.endswith(".RazorAssemblyInfo.cs") for a in argv]))
+
+    return analysistest.end(env)
+
+razor_config_test = analysistest.make(_razor_config_test_impl, attrs = {
+    "additional_files": attr.string_list(),
+    "config": attr.string_list(),
+    "razor_assembly_info": attr.bool(),
+    "roslyn_tokenizer": attr.bool(),
+})
+
+def _razor_app_parts_test_impl(ctx):
+    env = analysistest.begin(ctx)
+
+    actions = analysistest.target_actions(env)
+    compile_actions = [a for a in actions if a.mnemonic == "CSharpCompile"]
+    asserts.equals(env, 1, len(compile_actions))
+    argv = compile_actions[0].argv
+    name = ctx.attr.target_under_test.label.name + ".MvcApplicationPartsAssemblyInfo.cs"
+    asserts.equals(env, bool(ctx.attr.parts), any([a.endswith("/" + name) for a in argv]), "Expected %s in the compile only with parts, got: %s" % (name, argv))
+    if ctx.attr.parts:
+        expected = "".join(['[assembly: global::Microsoft.AspNetCore.Mvc.ApplicationParts.ApplicationPartAttribute("%s")]\n' % p for p in ctx.attr.parts])
+        asserts.equals(env, expected, _written_content(actions, name))
+
+    return analysistest.end(env)
+
+razor_app_parts_test = analysistest.make(_razor_app_parts_test_impl, attrs = {"parts": attr.string_list()})

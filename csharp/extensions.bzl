@@ -174,6 +174,7 @@ _SDK_TARGETS = [
     "host_model",
     "host_pack",
     "net_analyzers",
+    "razor_generator",
     "ref_pack",
     "ref_pack_analyzers",
     "runtime_pack",
