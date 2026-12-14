@@ -443,8 +443,8 @@ namespace RulesCsharp.Tools
         // A property or item metadata value, or "" when it's not set.
         private static string Meta(JsonElement element, string name) =>
             element.TryGetProperty(name, out var v) ? v.GetString() ?? "" : "";
-        // The rules build .NET 5 and later, not netstandard or .NET Framework.
-        private static bool Supported(string framework) => Regex.IsMatch(framework, @"^net\d+\.\d+", RegexOptions.IgnoreCase);
+        // The rules build .NET 5 and later, not netstandard, .NET Framework or an OS-specific framework like net10.0-windows.
+        private static bool Supported(string framework) => Regex.IsMatch(framework, @"^net\d+\.\d+$", RegexOptions.IgnoreCase);
         // MSBuild compares values without case, and Visual Studio writes True.
         private static bool Is(string value, params string[] values) =>
             values.Any(v => string.Equals(value, v, StringComparison.OrdinalIgnoreCase));

@@ -163,6 +163,15 @@ Write("std/Std.csproj", """
     </Project>
     """);
 Write("std/Std.cs", "public static class Std { }");
+// An OS-specific framework is reported too, since target_framework takes none.
+Write("win/Win.csproj", """
+    <Project Sdk="Microsoft.NET.Sdk">
+      <PropertyGroup>
+        <TargetFramework>net10.0-windows</TargetFramework>
+      </PropertyGroup>
+    </Project>
+    """);
+Write("win/Win.cs", "public static class Win { }");
 // A project with only TargetFrameworks is evaluated for its first framework, which has the Compile items.
 Write("multi/Directory.Build.props", "<Project />");
 Write("multi/Multi.csproj", """
@@ -212,7 +221,7 @@ string Build(string dir)
 
 var written = Directory.EnumerateFiles(root, "BUILD.bazel", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint })
     .Select(f => Path.GetRelativePath(root, f).Replace('\\', '/')).OrderBy(f => f, StringComparer.Ordinal);
-Expect(written.SequenceEqual(new[] { "app.tests/BUILD.bazel", "app/BUILD.bazel", "flags/BUILD.bazel", "info/BUILD.bazel", "json/BUILD.bazel", "lib/BUILD.bazel", "mstest/BUILD.bazel", "multi/BUILD.bazel", "partial/BUILD.bazel", "props/BUILD.bazel", "std/BUILD.bazel", "web/BUILD.bazel", "worker/BUILD.bazel" }), "sync wrote other BUILD files: " + string.Join(", ", written));
+Expect(written.SequenceEqual(new[] { "app.tests/BUILD.bazel", "app/BUILD.bazel", "flags/BUILD.bazel", "info/BUILD.bazel", "json/BUILD.bazel", "lib/BUILD.bazel", "mstest/BUILD.bazel", "multi/BUILD.bazel", "partial/BUILD.bazel", "props/BUILD.bazel", "std/BUILD.bazel", "web/BUILD.bazel", "win/BUILD.bazel", "worker/BUILD.bazel" }), "sync wrote other BUILD files: " + string.Join(", ", written));
 
 var lib = Build("lib");
 Expect(lib.Contains("csharp_library(\n    name = \"Lib\",", StringComparison.Ordinal), "lib/BUILD.bazel has no csharp_library Lib:\n" + lib);
@@ -259,6 +268,7 @@ Expect(!partial.Contains("nullable", StringComparison.Ordinal) && output.Contain
 Expect(partial.Contains("generate_assembly_info = False", StringComparison.Ordinal) && output.Contains("partial/Partial.csproj: GenerateAssemblyInformationalVersionAttribute false turns off", StringComparison.Ordinal), "GenerateAssemblyInformationalVersionAttribute false was not turned into generate_assembly_info = False and reported:\n" + partial + output);
 var std = Build("std");
 Expect(!std.Contains("NETStandard.Library", StringComparison.Ordinal) && output.Contains("std/Std.csproj: target framework netstandard2.0 is not supported", StringComparison.Ordinal), "netstandard2.0 got the SDK's implicit package or was not reported:\n" + std + output);
+Expect(output.Contains("win/Win.csproj: target framework net10.0-windows is not supported", StringComparison.Ordinal), "net10.0-windows was not reported:\n" + output);
 var multi = Build("multi");
 Expect(multi.Contains("glob([\"**/*.cs\"], exclude = [\"bin/**\", \"obj/**\"])", StringComparison.Ordinal) && multi.Contains("target_framework = \"net8.0\"", StringComparison.Ordinal), "the multi-targeted project did not get the default glob and its first framework:\n" + multi);
 Expect(output.Contains("multi/Multi.csproj targets net8.0;net10.0, wrote net8.0 only.", StringComparison.Ordinal), "the other target frameworks were not reported:\n" + output);
