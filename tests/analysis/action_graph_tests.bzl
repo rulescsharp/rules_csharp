@@ -712,6 +712,32 @@ def _additional_compiler_options_action_test_impl(ctx):
 
 additional_compiler_options_action_test = analysistest.make(_additional_compiler_options_action_test_impl)
 
+def _reference_aliases_action_test_impl(ctx):
+    env = analysistest.begin(ctx)
+
+    # "global,LibA" passes the reference once in the global namespace and once under the alias.
+    compile_actions = [a for a in analysistest.target_actions(env) if a.mnemonic == "CSharpCompile"]
+    asserts.equals(env, 1, len(compile_actions))
+    refs = [arg for arg in compile_actions[0].argv if arg.startswith("-reference:") and arg.endswith("/lib_a.ref.dll")]
+    asserts.equals(env, 2, len(refs), "Expected two references to lib_a, got: %s" % refs)
+    asserts.true(env, refs[0].startswith("-reference:bazel-out/"), "Expected a global reference first, got: %s" % refs)
+    asserts.true(env, refs[1].startswith("-reference:LibA=bazel-out/"), "Expected -reference:LibA=, got: %s" % refs)
+
+    return analysistest.end(env)
+
+reference_aliases_action_test = analysistest.make(_reference_aliases_action_test_impl)
+
+def _env_location_collision_test_impl(ctx):
+    env = analysistest.begin(ctx)
+
+    environment = analysistest.target_under_test(env)[RunEnvironmentInfo].environment
+    asserts.equals(env, "_main/tests/analysis/paths", environment["LOCAL"].removesuffix(".exe"))
+    asserts.true(env, environment["SKYLIB"].endswith("/lib/paths.bzl"), "Expected the skylib file, got: %s" % environment["SKYLIB"])
+
+    return analysistest.end(env)
+
+env_location_collision_test = analysistest.make(_env_location_collision_test_impl)
+
 
 def _default_outputs_test_impl(ctx):
     env = analysistest.begin(ctx)

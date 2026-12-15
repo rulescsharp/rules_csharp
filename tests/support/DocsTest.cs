@@ -25,11 +25,22 @@ string[] Lines(string path) => File.ReadAllText(path).Replace("\r\n", "\n").Spli
 
 var referenceLines = Lines(reference);
 var generatedLines = Lines(generated);
+var unit = "line";
+// The checked-in docs come from Bazel 8 or newer. Bazel 7's doc extractor leaves the keyword-only
+// marker out of provider init signatures, which also moves Stardoc's line wrapping, so compare
+// without the marker and with whitespace collapsed there.
+if (referenceLines.Any(l => l.Contains("(*, ")) && !generatedLines.Any(l => l.Contains("(*, ")))
+{
+    string Flat(string[] lines) => Regex.Replace(string.Join("\n", lines).Replace("(*, ", "("), @"\s+", " ");
+    referenceLines = Flat(referenceLines).Split(". ");
+    generatedLines = Flat(generatedLines).Split(". ");
+    unit = "sentence";
+}
 var firstDiff = Enumerable.Range(0, Math.Max(referenceLines.Length, generatedLines.Length))
     .FirstOrDefault(i => i >= referenceLines.Length || i >= generatedLines.Length || referenceLines[i] != generatedLines[i], -1);
 if (firstDiff >= 0)
 {
-    Console.WriteLine($"FAILED: {Environment.GetEnvironmentVariable("DOCS_REFERENCE")} differs from the Stardoc output at line {firstDiff + 1}:");
+    Console.WriteLine($"FAILED: {Environment.GetEnvironmentVariable("DOCS_REFERENCE")} differs from the Stardoc output at {unit} {firstDiff + 1}:");
     Console.WriteLine($"- {(firstDiff < referenceLines.Length ? referenceLines[firstDiff] : "<end of file>")}");
     Console.WriteLine($"+ {(firstDiff < generatedLines.Length ? generatedLines[firstDiff] : "<end of file>")}");
     return 1;

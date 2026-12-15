@@ -51,7 +51,8 @@ Console.WriteLine($"dotnet --version printed {version.Output}");
 
 // Started from another tool's runfiles, the inherited manifest and runfiles dir don't have the muxer,
 // so a launcher with no runfiles tree next to it finds it in its own manifest.
-var muxerKey = Runfiles.All.Keys.Single(key => key.EndsWith($"/sdk/{sdkVersion}/dotnet.dll", StringComparison.Ordinal))
+// Bazel 7 also lists external repos under _main/external/, so match the repo's own entry.
+var muxerKey = Runfiles.All.Keys.Single(key => key.EndsWith($"/sdk/{sdkVersion}/dotnet.dll", StringComparison.Ordinal) && !key.StartsWith("_main/external/", StringComparison.Ordinal))
     .Split('/')[0] + (OperatingSystem.IsWindows() ? "/dotnet.exe" : "/dotnet");
 var copyDir = Path.Combine(workDir, "copy");
 var emptyDir = Path.Combine(workDir, "empty");

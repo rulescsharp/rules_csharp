@@ -19,7 +19,13 @@ foreach (var (key, value) in env)
     }
 }
 
-var child = runfiles.Rlocation(Environment.GetEnvironmentVariable("CHILD") ?? "");
+var childPath = Environment.GetEnvironmentVariable("CHILD") ?? "";
+if (childPath != Environment.GetEnvironmentVariable("CHILD_FROM_ABSOLUTE_LABEL"))
+{
+    Console.WriteLine($"FAILED: CHILD_FROM_ABSOLUTE_LABEL differs from CHILD {childPath}");
+    return 1;
+}
+var child = runfiles.Rlocation(childPath);
 if (child == null)
 {
     Console.WriteLine("FAILED: Rlocation returned nothing for the child binary");

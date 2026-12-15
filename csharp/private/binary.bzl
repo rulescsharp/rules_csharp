@@ -1,7 +1,7 @@
 """Binary and test rules for rules_csharp."""
 
 load(":common.bzl", "CSHARP_TOOLCHAIN", "TARGET_FRAMEWORKS", "TARGET_FRAMEWORK_DOC", "TARGET_FRAMEWORK_FLAG_ATTR", "assembly_copies", "csharp_toolchain", "target_framework_transition")
-load(":compile.bzl", "ADDITIONAL_COMPILER_OPTIONS_DOC", "ADDITIONAL_FILES_DOC", "ALLOW_UNSAFE_BLOCKS_DOC", "COPY_TO_OUTPUT_DOC", "DATA_DOC", "DEFINES_DOC", "EDITORCONFIG_FILES_DOC", "FRAMEWORK_REFERENCES_DOC", "GENERATE_ASSEMBLY_INFO_DOC", "GENERATE_DOCUMENTATION_FILE_DOC", "INTERNALS_VISIBLE_TO_DOC", "LANGVERSION_DOC", "NULLABLE_DOC", "NATIVE_LIBS_DOC", "OUTPUT_ASSEMBLY_DOC", "RESOURCES_DOC", "SDK_DOC", "SRCS_DOC", "USINGS_DOC", "WARNING_LEVEL_DOC", "compile_assembly", "library_runfiles", "output_assembly", "own_content")
+load(":compile.bzl", "ADDITIONAL_COMPILER_OPTIONS_DOC", "ADDITIONAL_FILES_DOC", "ALLOW_UNSAFE_BLOCKS_DOC", "COPY_TO_OUTPUT_DOC", "DATA_DOC", "DEFINES_DOC", "EDITORCONFIG_FILES_DOC", "FRAMEWORK_REFERENCES_DOC", "GENERATE_ASSEMBLY_INFO_DOC", "GENERATE_DOCUMENTATION_FILE_DOC", "INTERNALS_VISIBLE_TO_DOC", "LANGVERSION_DOC", "NULLABLE_DOC", "NATIVE_LIBS_DOC", "OUTPUT_ASSEMBLY_DOC", "REFERENCE_ALIASES_DOC", "RESOURCES_DOC", "SDK_DOC", "SRCS_DOC", "USINGS_DOC", "WARNING_LEVEL_DOC", "compile_assembly", "library_runfiles", "output_assembly", "own_content")
 load(":providers.bzl", "CSharpAnalyzerInfo", "CSharpInfo", "CSharpToolchainInfo")
 load(":toolchain_impl.bzl", "SEALED_DOTNET_ENV")
 
@@ -10,6 +10,61 @@ def _rlocation_path(ctx, f):
     if f.short_path.startswith("../"):
         return f.short_path[3:]
     return ctx.workspace_name + "/" + f.short_path
+
+_SINGULAR_LOCATIONS = ["location", "execpath", "rootpath", "rlocationpath"]
+
+def _label_key(ctx, arg):
+    """Splits a label string from env into (repo, package, name). The repo is None for an apparent name."""
+    repo = ctx.label.repo_name
+    if arg.startswith("@@"):
+        repo, _, arg = arg[2:].partition("//")
+        arg = "//" + arg
+    elif arg.startswith("@"):
+        apparent, _, arg = arg[1:].partition("//")
+        repo = None if apparent else ""
+        arg = "//" + arg
+    if not arg.startswith("//"):
+        return (repo, ctx.label.package, arg.removeprefix(":"))
+    package, _, name = arg[2:].partition(":")
+    return (repo, package, name or package.rpartition("/")[2])
+
+def _expand_env(ctx, value):
+    """Runs ctx.expand_location over data and deps, with a singular function on a binary giving its executable.
+
+    Bazel 8.0.1 and newer already do that for a target with several default outputs, like csharp_binary.
+    Bazel 7 fails analysis instead, so expand those references here first.
+    """
+    targets = ctx.attr.data + ctx.attr.deps
+    keys = [(t.label.repo_name, t.label.package, t.label.name) for t in targets]
+    executables = {}
+    for t in targets:
+        info = t[DefaultInfo]
+        if info.files_to_run.executable and len(info.files.to_list()) != 1:
+            executables[(t.label.repo_name, t.label.package, t.label.name)] = info.files_to_run.executable
+    if not executables:
+        return ctx.expand_location(value, targets = targets)
+    out = ""
+    rest = value
+    for _ in range(len(value)):
+        start = rest.find("$(")
+        end = rest.find(")", start + 2)
+        if start < 0 or end < 0:
+            break
+        function, _, arg = rest[start + 2:end].partition(" ")
+        key = _label_key(ctx, arg.strip()) if function in _SINGULAR_LOCATIONS else None
+        # An apparent repo name may match several targets, so leave anything but one executable to Bazel.
+        hits = [k for k in keys if key and k[1:] == key[1:] and key[0] in (None, k[0])]
+        out += rest[:start]
+        if len(hits) != 1 or hits[0] not in executables:
+            out += rest[start:end + 1]
+        elif function == "rootpath":
+            out += executables[hits[0]].short_path
+        elif function == "rlocationpath":
+            out += _rlocation_path(ctx, executables[hits[0]])
+        else:
+            out += executables[hits[0]].path
+        rest = rest[end + 1:]
+    return ctx.expand_location(out + rest, targets = targets)
 
 def _runtime_layout(files, frameworks):
     """Maps each hostfxr file and each file of the given shared frameworks to its path in a .NET root."""
@@ -830,7 +885,7 @@ exit $EXIT_CODE
     if is_test:
         test_env = dict(toolchain.dotnet_env) if toolchain.dotnet_env else dict(SEALED_DOTNET_ENV)
         for k, v in ctx.attr.env.items():
-            test_env[k] = ctx.expand_location(v, targets = ctx.attr.data + ctx.attr.deps)
+            test_env[k] = _expand_env(ctx, v)
         test_env["DOTNET_ROOT"] = dotnet_root_rel
         providers.append(
             testing.TestEnvironment(
@@ -850,7 +905,7 @@ exit $EXIT_CODE
         # sets to the runfiles root. "." resolves against the app's own directory, where content lands.
         run_env = {"DOTNET_CONTENTROOT": "."} if ctx.attr.sdk != "Microsoft.NET.Sdk" else {}
         for k, v in ctx.attr.env.items():
-            run_env[k] = ctx.expand_location(v, targets = ctx.attr.data + ctx.attr.deps)
+            run_env[k] = _expand_env(ctx, v)
         run_env["DOTNET_ROOT"] = run_dotnet_root
         providers.append(RunEnvironmentInfo(environment = run_env))
 
@@ -958,6 +1013,10 @@ _BINARY_ATTRS = {
         allow_files = True,
         default = [],
         doc = ADDITIONAL_FILES_DOC,
+    ),
+    "reference_aliases": attr.label_keyed_string_dict(
+        default = {},
+        doc = REFERENCE_ALIASES_DOC,
     ),
     "allow_unsafe_blocks": attr.bool(
         default = False,

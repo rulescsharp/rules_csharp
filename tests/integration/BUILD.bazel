@@ -374,7 +374,7 @@ csharp_test(
 csharp_test(
     name = "package_newer_than_framework_test",
     srcs = ["PackageNewerThanFrameworkTest.cs"],
-    additional_compiler_options = ["-reference:SCI=external/+nuget+nuget_system_collections_immutable/lib/net10.0/System.Collections.Immutable.dll"],
+    reference_aliases = {"@nuget//:System.Collections.Immutable": "global,SCI"},
     target_framework = "net10.0",
     deps = [
         "@nuget//:System.Collections.Immutable",
@@ -510,7 +510,10 @@ csharp_test(
     name = "runfiles_env_vars_test",
     srcs = ["RunfilesEnvVarsTest.cs"],
     data = [":runfiles_child"],
-    env = {"CHILD": "$(rlocationpath :runfiles_child)"},
+    env = {
+        "CHILD": "$(rlocationpath :runfiles_child)",
+        "CHILD_FROM_ABSOLUTE_LABEL": "$(rlocationpath //tests/integration:runfiles_child)",
+    },
     deps = ["//csharp/runfiles"],
 )
 
