@@ -626,7 +626,7 @@ namespace RulesCsharp.Tools
         private static readonly HashSet<string> TestPackages = new(StringComparer.OrdinalIgnoreCase) { "Microsoft.NET.Test.Sdk", "MSTest" };
         // Symbols the SDK defines for the configuration. The TFM symbols are added later in the build, so evaluation never shows them.
         private static readonly HashSet<string> ImplicitDefines = new(StringComparer.Ordinal) { "TRACE", "DEBUG", "RELEASE" };
-        private const string DefaultGlob = "glob([\"**/*.cs\"], exclude = [\"bin/**\", \"obj/**\"])";
+        private static bool IsRazor(string path) => path.EndsWith(".razor", StringComparison.Ordinal) || path.EndsWith(".cshtml", StringComparison.Ordinal);
 
         // Writes a BUILD.bazel for each project as dotnet msbuild evaluates it, without restoring or building, into
         // packages that have no BUILD file yet. What has no attribute is reported for hand work.
@@ -673,19 +673,26 @@ namespace RulesCsharp.Tools
                 // Test packages set IsTestProject in props that only a restore imports, so the packages mark tests too.
                 bool test = PIs("IsTestProject", "true") || packageRefs.Any(p => TestPackages.Contains(p));
                 string rule = test ? "csharp_test" : PIs("OutputType", "Exe", "WinExe") ? "csharp_binary" : "csharp_library";
+                string sdk = PIs("UsingMicrosoftNETSdkWeb", "true") ? "Microsoft.NET.Sdk.Web" : PIs("UsingMicrosoftNETSdkWorker", "true") ? "Microsoft.NET.Sdk.Worker" : "";
 
                 var sb = new StringBuilder();
                 Line(sb, $"{rule}(");
                 Line(sb, $"    name = {Q(name)},");
-                var compile = I("Compile").Select(i => Path.GetRelativePath(dir, i.GetProperty("FullPath").GetString()!).Replace('\\', '/')).OrderBy(f => f, StringComparer.Ordinal).ToList();
+                string Rel(JsonElement i) => Path.GetRelativePath(dir, i.GetProperty("FullPath").GetString()!).Replace('\\', '/');
+                // The Web SDK compiles its .razor and .cshtml Content items with the Razor source generator, and so does srcs.
+                var razor = sdk == "Microsoft.NET.Sdk.Web" ? I("Content").Select(Rel).Where(IsRazor).ToList() : new List<string>();
+                var compile = I("Compile").Select(Rel).Concat(razor).OrderBy(f => f, StringComparer.Ordinal).ToList();
                 foreach (var outside in compile.Where(f => f.StartsWith("../")))
                     Console.WriteLine($"{Path.GetRelativePath(workspace, project)}: {outside} is outside the package, add it by hand.");
                 compile.RemoveAll(f => f.StartsWith("../"));
-                var globbed = Walk(dir, "*.cs", skipHidden: false)
+                // Bazel fails on a glob pattern that matches nothing, so the glob names only the extensions the project has.
+                var extensions = compile.Select(f => Path.GetExtension(f)).Distinct().OrderBy(e => e, StringComparer.Ordinal).ToArray();
+                var globbed = Walk(dir, "*", skipHidden: false)
+                    .Where(f => extensions.Contains(Path.GetExtension(f), StringComparer.Ordinal))
                     .Select(f => Path.GetRelativePath(dir, f).Replace('\\', '/'))
                     .OrderBy(f => f, StringComparer.Ordinal);
-                Line(sb, !PIs("EnableDefaultCompileItems", "false") && compile.SequenceEqual(globbed)
-                    ? $"    srcs = {DefaultGlob},"
+                Line(sb, !PIs("EnableDefaultCompileItems", "false") && compile.Count > 0 && compile.SequenceEqual(globbed)
+                    ? $"    srcs = glob([{string.Join(", ", extensions.Select(e => Q("**/*" + e)))}], exclude = [\"bin/**\", \"obj/**\"]),"
                     : $"    srcs = {List(compile)},");
                 if (test)
                     Line(sb, "    target_type = \"library\",");
@@ -724,7 +731,6 @@ namespace RulesCsharp.Tools
                 var nowarn = P("NoWarn").Split(new[] { ';', ',' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(c => !ImplicitNoWarn(c)).Distinct().ToList();
                 if (nowarn.Count > 0)
                     Line(sb, $"    nowarn = {List(nowarn)},");
-                string sdk = PIs("UsingMicrosoftNETSdkWeb", "true") ? "Microsoft.NET.Sdk.Web" : PIs("UsingMicrosoftNETSdkWorker", "true") ? "Microsoft.NET.Sdk.Worker" : "";
                 if (sdk != "")
                     Line(sb, $"    sdk = {Q(sdk)},");
                 // MSBuild adds implicit usings only when ImplicitUsings is enable or true, the rules by default.
@@ -744,8 +750,10 @@ namespace RulesCsharp.Tools
                 if (framework != "" && !Supported(framework))
                     Console.WriteLine($"{where}: target framework {framework} is not supported, only net5.0 and later build. Change target_framework by hand.");
                 foreach (var kind in new[] { "EmbeddedResource", "Content" })
-                    foreach (var item in I(kind))
-                        Console.WriteLine($"{where}: {kind} {Id(item).Replace('\\', '/')} has no attribute here, add it to resources or content by hand.");
+                    foreach (var item in I(kind).Where(i => !razor.Contains(Rel(i))))
+                        Console.WriteLine(kind == "Content" && IsRazor(Id(item))
+                            ? $"{where}: Content {Id(item).Replace('\\', '/')} is a Razor file, which builds only with sdk = \"Microsoft.NET.Sdk.Web\", so it was left out."
+                            : $"{where}: {kind} {Id(item).Replace('\\', '/')} has no attribute here, add it to resources or content by hand.");
                 var frameworks = I("FrameworkReference").Where(i => !Is(Meta(i, "IsImplicitlyDefined"), "true")).Select(Id).ToList();
                 if (frameworks.Count > 0)
                     Line(sb, $"    framework_references = {List(frameworks)},");

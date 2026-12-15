@@ -474,7 +474,8 @@ bazel run @rules_csharp//csharp:sync -- --from-csproj
 It evaluates each project with the toolchain's `dotnet msbuild`, without restoring or building, and writes a
 `csharp_library`, `csharp_binary` or `csharp_test` into each directory that has no BUILD file yet. Sources,
 `AssemblyName`, target framework, defines, project and package references and the other settings that have a
-matching attribute carry over, including what `Directory.Build.props` sets. Libraries are public, so any
+matching attribute carry over, including what `Directory.Build.props` sets. A Web SDK project's `.razor` and
+`.cshtml` files go into `srcs` with its `.cs` files. Libraries are public, so any
 project can reference them as `ProjectReference` allows. Directories that already have a BUILD file are left
 alone, so it's safe to run again after adding projects. `nowarn` keeps only the codes the project adds, not
 the SDK's own, and `usings` leaves out the namespaces `implicit_usings` already adds for the target's `sdk`

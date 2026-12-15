@@ -111,6 +111,12 @@ Write("web/Web.csproj", """
     </Project>
     """);
 Write("web/Program.cs", "WebApplication.CreateBuilder(args).Build().Run();");
+Write("web/Hello.razor", "<p>Hello</p>");
+Write("web/Pages/Index.cshtml", "@page\n<p>Index</p>");
+// A Blazor app has .razor files and no .cshtml ones, and the glob must match each pattern it names.
+Write("blazor/Blazor.csproj", """<Project Sdk="Microsoft.NET.Sdk.Web" />""");
+Write("blazor/Program.cs", "WebApplication.CreateBuilder(args).Build().Run();");
+Write("blazor/App.razor", "<p>App</p>");
 Write("worker/Worker.csproj", """<Project Sdk="Microsoft.NET.Sdk.Worker" />""");
 Write("worker/Program.cs", "System.Console.WriteLine();");
 // SDK 11 adds System.Net.Http.Json for net11.0, and so does implicit_usings.
@@ -221,7 +227,7 @@ string Build(string dir)
 
 var written = Directory.EnumerateFiles(root, "BUILD.bazel", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint })
     .Select(f => Path.GetRelativePath(root, f).Replace('\\', '/')).OrderBy(f => f, StringComparer.Ordinal);
-Expect(written.SequenceEqual(new[] { "app.tests/BUILD.bazel", "app/BUILD.bazel", "flags/BUILD.bazel", "info/BUILD.bazel", "json/BUILD.bazel", "lib/BUILD.bazel", "mstest/BUILD.bazel", "multi/BUILD.bazel", "partial/BUILD.bazel", "props/BUILD.bazel", "std/BUILD.bazel", "web/BUILD.bazel", "win/BUILD.bazel", "worker/BUILD.bazel" }), "sync wrote other BUILD files: " + string.Join(", ", written));
+Expect(written.SequenceEqual(new[] { "app.tests/BUILD.bazel", "app/BUILD.bazel", "blazor/BUILD.bazel", "flags/BUILD.bazel", "info/BUILD.bazel", "json/BUILD.bazel", "lib/BUILD.bazel", "mstest/BUILD.bazel", "multi/BUILD.bazel", "partial/BUILD.bazel", "props/BUILD.bazel", "std/BUILD.bazel", "web/BUILD.bazel", "win/BUILD.bazel", "worker/BUILD.bazel" }), "sync wrote other BUILD files: " + string.Join(", ", written));
 
 var lib = Build("lib");
 Expect(lib.Contains("csharp_library(\n    name = \"Lib\",", StringComparison.Ordinal), "lib/BUILD.bazel has no csharp_library Lib:\n" + lib);
@@ -276,6 +282,9 @@ var web = Build("web");
 Expect(web.Contains("sdk = \"Microsoft.NET.Sdk.Web\"", StringComparison.Ordinal) && !web.Contains("implicit_usings", StringComparison.Ordinal), "the Web SDK did not become sdk:\n" + web);
 Expect(web.Contains("usings = [\"System.Text\"]", StringComparison.Ordinal), "usings should hold only System.Text, without the SDK's implicit usings and repeats:\n" + web);
 Expect(!web.Contains("nullable", StringComparison.Ordinal), "Nullable enable is the default but was written:\n" + web);
+Expect(web.Contains("srcs = glob([\"**/*.cs\", \"**/*.cshtml\", \"**/*.razor\"], exclude = [\"bin/**\", \"obj/**\"])", StringComparison.Ordinal) && !output.Contains("web/Web.csproj: Content", StringComparison.Ordinal), "the Web SDK's Razor files did not go into srcs:\n" + web + output);
+var blazor = Build("blazor");
+Expect(blazor.Contains("srcs = glob([\"**/*.cs\", \"**/*.razor\"], exclude = [\"bin/**\", \"obj/**\"])", StringComparison.Ordinal), "a Blazor app's glob should name only .cs and .razor:\n" + blazor);
 var json = Build("json");
 Expect(!json.Contains("usings", StringComparison.Ordinal), "System.Net.Http.Json on net11.0 comes from implicit_usings, so it doesn't belong in usings:\n" + json);
 var worker = Build("worker");
@@ -307,7 +316,7 @@ var rerun = RunSync();
 Expect(rerun.Code == 0, "the second sync --from-csproj exited nonzero.");
 Expect(File.GetLastWriteTimeUtc(lockFile) == lockBefore, "a second sync --from-csproj rewrote packages.lock.json.");
 Expect(!rerun.Output.Contains("use_extension", StringComparison.Ordinal), "sync --from-csproj printed the nuget lines though MODULE.bazel has nuget.from_lock:\n" + rerun.Output);
-Expect(Build("lib") == lib && Build("app") == app && Build("app.tests") == tests && Build("flags") == flags && Build("info") == info && Build("json") == json && Build("partial") == partial && Build("mstest") == mstest && Build("multi") == multi && Build("web") == web && Build("worker") == worker, "a second sync --from-csproj changed a BUILD file.");
+Expect(Build("lib") == lib && Build("app") == app && Build("app.tests") == tests && Build("flags") == flags && Build("info") == info && Build("json") == json && Build("partial") == partial && Build("mstest") == mstest && Build("multi") == multi && Build("web") == web && Build("blazor") == blazor && Build("worker") == worker, "a second sync --from-csproj changed a BUILD file.");
 Expect(File.GetLastWriteTimeUtc(Path.Combine(root, "lib", "BUILD.bazel")) == before, "a second sync --from-csproj rewrote lib/BUILD.bazel.");
 
 Console.WriteLine("sync --from-csproj wrote BUILD files that match the projects.");
