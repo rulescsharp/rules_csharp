@@ -69,6 +69,7 @@ def _csharp_ide_impl(target, ctx):
         framework_references = compilation.framework_references,
         ref_assembly = info.compile_ref.path,
         references = _paths(reference_files),
+        reference_aliases = {f.path: aliases for f, aliases in compilation.reference_aliases.items()},
         analyzers = _paths(compilation.analyzers),
     )
     out = ctx.actions.declare_file(target.label.name + ".csharp_ide.json")

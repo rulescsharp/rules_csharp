@@ -197,8 +197,8 @@ ide_descriptions(
     deps = [":razor_lib"],
 )
 
-# A friend that uses the internals of ide_secret and reads resources by the names Bazel embeds them under, which
-# the generated projects keep, MSBuild special characters included.
+# A friend that uses the internals of ide_secret through an extern alias and reads resources by the names Bazel
+# embeds them under, which the generated projects keep, MSBuild special characters included.
 csharp_library(
     name = "ide_secret",
     srcs = ["IdeSecret.cs"],
@@ -213,6 +213,7 @@ csharp_binary(
         "IdeStrings.fr.resx": "",
         "IdeStrings.resx": "",
     },
+    reference_aliases = {":ide_secret": "Secret"},
     deps = [":ide_secret"],
 )
 

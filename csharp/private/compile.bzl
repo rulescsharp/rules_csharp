@@ -496,6 +496,7 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
     for ref, compile_ref in zip(dep_compile_refs, all_compile_refs):
         for alias in ref_aliases.get(ref, ["global"]):
             args.append(("-reference:%s", compile_ref) if alias == "global" else ("-reference:" + alias + "=%s", compile_ref))
+    reference_aliases = {compile_ref: ",".join(ref_aliases[ref]) for ref, compile_ref in zip(dep_compile_refs, all_compile_refs) if ref in ref_aliases}
 
     # Analyzers. dotnet build adds the SDK's CA analyzers and the AnalysisLevel config of the target framework,
     # unless the Microsoft.CodeAnalysis.NetAnalyzers package already brings its own copy. A package that ships
@@ -875,6 +876,7 @@ implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
             generated_sources = compilation.generated_sources + [assembly_info_file],
             razor_target_paths = razor_target_paths,
             references = all_compile_refs,
+            reference_aliases = reference_aliases,
             resources = [struct(file = f, logical_name = n) for f, n in zip(resource_files, resource_names)],
         )),
         compile_ref = refout_dll,

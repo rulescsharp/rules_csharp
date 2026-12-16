@@ -384,11 +384,14 @@ namespace RulesCsharp.Tools
             // Paths under bazel-out name the configuration, which holds the host CPU (k8, darwin_arm64, x64_windows),
             // so they go to obj/<name>/bazel.props with the output base and the project stays the same on every machine.
             var outputs = new List<string>();
+            var aliases = project.GetProperty("reference_aliases").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
             foreach (var path in Strings("references"))
             {
                 string file = Path.GetFileName(path);
                 string assembly = file.EndsWith(".ref.dll") ? file[..^".ref.dll".Length] : Path.GetFileNameWithoutExtension(file);
-                outputs.Add($"<Reference Include=\"{M(assembly)}\" HintPath=\"{ExecRoot(path)}\" />");
+                // The extern aliases reference_aliases gives it, as Aliases on a PackageReference or ProjectReference would.
+                string alias = aliases.TryGetValue(path, out var a) ? $" Aliases=\"{M(a)}\"" : "";
+                outputs.Add($"<Reference Include=\"{M(assembly)}\" HintPath=\"{ExecRoot(path)}\"{alias} />");
             }
             outputs.AddRange(Strings("generated_sources").Select(p => $"<Compile Include=\"{ExecRoot(p)}\" />"));
             outputs.AddRange(razorSources.Where(r => r.Path.StartsWith("bazel-out/")).Select(Razor));
