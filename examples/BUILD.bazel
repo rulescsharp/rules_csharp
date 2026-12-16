@@ -11,9 +11,11 @@ csharp_library(
     target_framework = "net8.0",
 )
 
+# Invariant globalization lets hello run in an image without ICU, like hello_tar's.
 csharp_binary(
     name = "hello",
     srcs = ["Hello.cs"],
+    runtime_config_options = {"System.Globalization.Invariant": "true"},
     deps = [":greeter"],
 )
 

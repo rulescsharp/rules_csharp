@@ -408,6 +408,19 @@ namespace RulesCsharp.Tools
                 sb.AppendLine("  </ItemGroup>");
             }
             sb.AppendLine($"  <Import Project=\"Sdk.targets\" Sdk=\"{X(sdk)}\" />");
+            // MSBuild writes these to configProperties of the runtimeconfig.json, as Bazel does. They come after
+            // Sdk.targets and replace the items it adds for the same names, so the values of the target win.
+            var options = project.GetProperty("runtime_config_options").EnumerateObject().ToList();
+            if (options.Count > 0)
+            {
+                sb.AppendLine("  <ItemGroup>");
+                foreach (var o in options)
+                {
+                    sb.AppendLine($"    <RuntimeHostConfigurationOption Remove=\"{X(o.Name)}\" />");
+                    sb.AppendLine($"    <RuntimeHostConfigurationOption Include=\"{X(o.Name)}\" Value=\"{X(o.Value.GetString()!)}\" />");
+                }
+                sb.AppendLine("  </ItemGroup>");
+            }
             sb.AppendLine("</Project>");
             return sb.ToString();
         }

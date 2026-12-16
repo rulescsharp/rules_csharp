@@ -20,6 +20,11 @@ csharp_library(
 csharp_binary(
     name = "app",
     srcs = ["App.cs"],
+    # The SDK sets the second option to false, so the IDE build checks that this value wins.
+    runtime_config_options = {
+        "System.Globalization.Invariant": "true",
+        "System.Runtime.Serialization.EnableUnsafeBinaryFormatterSerialization": "true",
+    },
     deps = [
         ":lib",
         "@nuget//:CommandLineParser",
@@ -235,9 +240,11 @@ csharp_binary(
 
 # sync builds the patterns with the csharp_ide aspect, and the projects it writes
 # from the descriptions of :app and :lib carry the lib reference, NuGet
-# references, source generator and warning settings of the Bazel build. A real
-# dotnet restore of them leaves the lock file beside them alone, and a real
-# dotnet build of them, as an IDE runs it, has no errors or warnings.
+# references, source generator, warning settings and runtime config options of
+# the Bazel build. A real dotnet restore of them leaves the lock file beside
+# them alone, and a real dotnet build of them, as an IDE runs it, has no errors
+# or warnings and writes the runtime config options of :app, even one the SDK
+# also sets, to its runtimeconfig.json.
 csharp_test(
     name = "ide_project_test",
     srcs = ["IdeProjectTest.cs"],

@@ -422,9 +422,10 @@ generated_library = rule(
 
 The `csharp_ide` aspect writes `<name>.csharp_ide.json` for each C# target it reaches, with the
 sources, target framework, defines, nullable context, warning settings, references and analyzers
-that Bazel compiles it with. `@rules_csharp//csharp:sync` builds the given patterns (default
-`//...`) with that aspect and writes `<name>.bazel.csproj` next to each BUILD file, so C# Dev Kit,
-Rider and Visual Studio see the same build as Bazel:
+that Bazel compiles it with, and for a binary or test its runtime config options.
+`@rules_csharp//csharp:sync` builds the given patterns (default `//...`) with that aspect and writes
+`<name>.bazel.csproj` next to each BUILD file, so C# Dev Kit, Rider and Visual Studio see the same
+build as Bazel:
 
 ```sh
 bazel run @rules_csharp//csharp:sync -- //src/...

@@ -78,6 +78,7 @@ Has(app, "<Nullable>enable</Nullable>");
 // Every project compiles the assembly info Bazel generated.
 Has(app, "<GenerateAssemblyInfo>false</GenerateAssemblyInfo>");
 Has(app, "<GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>");
+Has(app, "<RuntimeHostConfigurationOption Include=\"System.Globalization.Invariant\" Value=\"true\" />");
 Expect(!app.Contains("<WarningLevel>", StringComparison.Ordinal), "app sets a WarningLevel instead of the target framework default.");
 Expect(!app.Contains("TreatWarningsAsErrors", StringComparison.Ordinal), "app treats warnings as errors.");
 Expect(!app.Contains("<NoWarn>", StringComparison.Ordinal), "app has a NoWarn.");
@@ -267,6 +268,10 @@ var added = Directory.EnumerateFiles(workspace, "*", SearchOption.AllDirectories
 Expect(added.Count == 0, $"dotnet restore and build wrote into the source tree:\n{string.Join("\n", added)}");
 var globbed = Directory.EnumerateFiles(package, "*.cs", SearchOption.AllDirectories).Select(Path.GetFullPath).Order(StringComparer.Ordinal).ToList();
 Expect(globbed.SequenceEqual(copiedSources.Where(f => f.StartsWith(Path.GetFullPath(package), StringComparison.Ordinal)).Order(StringComparer.Ordinal)), $"glob([\"**/*.cs\"]) in the package matches\n{string.Join("\n", globbed)}");
+// The IDE build runs with the runtime config options of the Bazel build.
+var appConfig = File.ReadAllText(Path.Combine(ideOut, "app", "bin", "Debug", "net10.0", "app.runtimeconfig.json"));
+Expect(appConfig.Contains("\"System.Globalization.Invariant\": true", StringComparison.Ordinal), $"The IDE build of app is not invariant:\n{appConfig}");
+Expect(appConfig.Contains("\"System.Runtime.Serialization.EnableUnsafeBinaryFormatterSerialization\": true", StringComparison.Ordinal), $"The SDK default overrides an option of app in the IDE build:\n{appConfig}");
 
 // What a design-time build of app resolves for lib is the path lib reports as TargetRefPath, which is what
 // Roslyn matches to convert the metadata reference into a project reference.

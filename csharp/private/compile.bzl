@@ -19,7 +19,7 @@ framework in its runtimeconfig.json and the runtime loads it. `sdk = "Microsoft.
 
 SDK_DOC = """Project SDK the target follows, the same as the `Sdk` of an MSBuild project. `Microsoft.NET.Sdk.Web` adds the \
 ASP.NET Core implicit usings, references `Microsoft.AspNetCore.App` and, for an executable, turns on server garbage \
-collection (MSBuild `ServerGarbageCollection`) in its runtimeconfig.json. Other executables use workstation garbage \
+collection (MSBuild `ServerGarbageCollection`) in its runtimeconfig.json, which `runtime_config_options` can override. Other executables use workstation garbage \
 collection and the default roll forward, which stays on their own .NET major version, like dotnet build. `Microsoft.NET.Sdk.Worker` adds the \
 Microsoft.Extensions hosting usings and, as in MSBuild, no reference, so the target also needs \
 `framework_references = ["Microsoft.AspNetCore.App"]` or the Microsoft.Extensions.Hosting NuGet package."""
@@ -369,6 +369,7 @@ def compile_assembly(ctx, srcs, deps, exports, target_framework, is_analyzer = F
         nowarn = list(getattr(ctx.attr, "nowarn", [])),
         framework_references = frameworks.to_list(),
         analyzers = depset(transitive = analyzer_depsets).to_list(),
+        runtime_config_options = dict(getattr(ctx.attr, "runtime_config_options", {})),
     )
     compilation = struct(**compilation_fields)
 

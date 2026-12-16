@@ -48,12 +48,14 @@ load(
     "reference_aliases_action_test",
     "resolved_path_mapping",
     "runfiles_no_shadow_test",
+    "runtime_config_options_action_test",
     "runtime_outside_package_test",
     "runtimeconfig_action_test",
     "sdk_ca_analyzers_action_test",
     "sdk_ca_analyzers_package_action_test",
     "sdk_ca_analyzers_package_cs_only_action_test",
     "target_framework_action_test",
+    "test_invariant_default_action_test",
     "toolchain_path_mapping_test",
     "usings_action_test",
     "web_sdk_action_test",
@@ -477,6 +479,42 @@ runtimeconfig_action_test(
 additional_files_action_test(
     name = "additional_files_action_test",
     target_under_test = "//tests/integration/additional_files:greeting_lib",
+)
+
+csharp_binary(
+    name = "web_app_runtime_config_options",
+    srcs = ["CrossApp.cs"],
+    runtime_config_options = {
+        "System.GC.Server": "False",
+        "System.Globalization.Invariant": "true",
+        "System.Threading.ThreadPool.MinThreads": "4",
+    },
+    sdk = "Microsoft.NET.Sdk.Web",
+)
+
+runtime_config_options_action_test(
+    name = "runtime_config_options_action_test",
+    target_under_test = ":web_app_runtime_config_options",
+)
+
+csharp_test(
+    name = "icu_library_test",
+    srcs = ["CrossApp.cs"],
+    runtime_config_options = {"System.Globalization.Invariant": "false"},
+    tags = ["manual"],
+    target_type = "library",
+    deps = ["@nuget//:Microsoft.NET.Test.Sdk"],
+)
+
+test_invariant_default_action_test(
+    name = "test_invariant_default_action_test",
+    invariant_default = True,
+    target_under_test = ":pdb_library_test",
+)
+
+test_invariant_default_action_test(
+    name = "runtime_config_invariant_action_test",
+    target_under_test = ":icu_library_test",
 )
 
 editorconfig_action_test(
