@@ -639,9 +639,11 @@ namespace RulesCsharp.Tools
             foreach (var project in projects)
             {
                 string dir = Path.GetDirectoryName(project)!;
+                // Reports use / on every OS, like Bazel labels.
+                string where = Path.GetRelativePath(workspace, project).Replace('\\', '/');
                 if (File.Exists(Path.Combine(dir, "BUILD")) || File.Exists(Path.Combine(dir, "BUILD.bazel")))
                 {
-                    Console.WriteLine($"Skipped {Path.GetRelativePath(workspace, project)}: its package already has a BUILD file.");
+                    Console.WriteLine($"Skipped {where}: its package already has a BUILD file.");
                     continue;
                 }
                 var eval = Evaluate(dotnet, project);
@@ -683,7 +685,7 @@ namespace RulesCsharp.Tools
                 var razor = sdk == "Microsoft.NET.Sdk.Web" ? I("Content").Select(Rel).Where(IsRazor).ToList() : new List<string>();
                 var compile = I("Compile").Select(Rel).Concat(razor).OrderBy(f => f, StringComparer.Ordinal).ToList();
                 foreach (var outside in compile.Where(f => f.StartsWith("../")))
-                    Console.WriteLine($"{Path.GetRelativePath(workspace, project)}: {outside} is outside the package, add it by hand.");
+                    Console.WriteLine($"{where}: {outside} is outside the package, add it by hand.");
                 compile.RemoveAll(f => f.StartsWith("../"));
                 // Bazel fails on a glob pattern that matches nothing, so the glob names only the extensions the project has.
                 var extensions = compile.Select(f => Path.GetExtension(f)).Distinct().OrderBy(e => e, StringComparer.Ordinal).ToArray();
@@ -703,7 +705,7 @@ namespace RulesCsharp.Tools
                 if (framework != "")
                     Line(sb, $"    target_framework = {Q(framework)},");
                 if (multi != "")
-                    Console.WriteLine($"{Path.GetRelativePath(workspace, project)} targets {multi}, wrote {framework} only.");
+                    Console.WriteLine($"{where} targets {multi}, wrote {framework} only.");
                 var defines = P("DefineConstants").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(d => !ImplicitDefines.Contains(d)).Distinct().ToList();
                 if (defines.Count > 0)
                     Line(sb, $"    defines = {List(defines)},");
@@ -711,7 +713,6 @@ namespace RulesCsharp.Tools
                     Line(sb, "    allow_unsafe_blocks = True,");
                 if (P("LangVersion") != "")
                     Line(sb, $"    langversion = {Q(P("LangVersion"))},");
-                string where = Path.GetRelativePath(workspace, project).Replace('\\', '/');
                 // MSBuild leaves nullable off when Nullable is unset, the rules default to enable.
                 string nullable = P("Nullable") == "" ? "disable" : P("Nullable").ToLowerInvariant();
                 if (nullable is not ("enable" or "disable" or "warnings" or "annotations"))
@@ -779,7 +780,7 @@ namespace RulesCsharp.Tools
                     if (labels.TryGetValue(path, out var label))
                         deps.Add(label);
                     else
-                        Console.WriteLine($"{Path.GetRelativePath(workspace, project)}: no target for ProjectReference {Id(reference)}, add it by hand.");
+                        Console.WriteLine($"{where}: no target for ProjectReference {Id(reference)}, add it by hand.");
                 }
                 deps.AddRange(packageRefs.Select(id => $"@nuget//:{id}"));
                 if (deps.Count > 0)
@@ -796,7 +797,7 @@ namespace RulesCsharp.Tools
                 string text = $"load(\"@rules_csharp//csharp:defs.bzl\", {string.Join(", ", rules.Select(Q))})\n\n{string.Join("\n", list)}";
                 string build = Path.Combine(dir, "BUILD.bazel");
                 File.WriteAllText(build, text);
-                Console.WriteLine($"Wrote {Path.GetRelativePath(workspace, build)}");
+                Console.WriteLine($"Wrote {Path.GetRelativePath(workspace, build).Replace('\\', '/')}");
             }
             // Package deps need a lock file and the nuget hub. The lock comes from the --bootstrap-lock restore, but
             // MODULE.bazel is the user's, so its lines are only printed.
