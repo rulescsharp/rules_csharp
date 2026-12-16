@@ -383,8 +383,15 @@ jobs:
       - name: Fetch Grpc.Tools from mirrors only
         run: proto/tests/grpc_fetch/fetch_test.sh
 
+      - name: Cache the 9.0 SDK
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/default-framework-cache
+          key: default-framework-${{ hashFiles('csharp/toolchains.bzl', 'tests/integration/packages.lock.json') }}
+          restore-keys: default-framework-
+
       - name: Build without target_framework when the newest SDK is 9.0
-        run: tests/default_framework/default_framework_test.sh
+        run: tests/default_framework/default_framework_test.sh --repository_cache="$RUNNER_TEMP/default-framework-cache"
 
   remote-exec:
     name: Remote execution (NativeLink)
