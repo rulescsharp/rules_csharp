@@ -25,6 +25,7 @@ load(
     "expect_failure_test",
     "framework_reference_action_test",
     "hermetic_sandbox_action_test",
+    "http_json_using_action_test",
     "interceptors_namespaces_action_test",
     "msbuild_parity_action_test",
     "net_analyzers_real_package_action_test",
@@ -124,6 +125,13 @@ csharp_library(
     name = "web_lib",
     srcs = ["LibA.cs"],
     sdk = "Microsoft.NET.Sdk.Web",
+)
+
+csharp_library(
+    name = "net8_web_lib",
+    srcs = ["LibA.cs"],
+    sdk = "Microsoft.NET.Sdk.Web",
+    target_framework = "net8.0",
 )
 
 csharp_library(
@@ -488,6 +496,31 @@ worker_sdk_action_test(
 usings_action_test(
     name = "usings_action_test",
     target_under_test = ":usings_lib",
+)
+
+# dotnet build imports System.Net.Http.Json from net11.0 on, and with the Web SDK on every framework, once.
+http_json_using_action_test(
+    name = "net11_http_json_using_action_test",
+    count = 1,
+    target_under_test = ":net11_lib",
+)
+
+http_json_using_action_test(
+    name = "net8_http_json_using_action_test",
+    count = 0,
+    target_under_test = ":net8_lib",
+)
+
+http_json_using_action_test(
+    name = "web_http_json_using_action_test",
+    count = 1,
+    target_under_test = ":web_lib",
+)
+
+http_json_using_action_test(
+    name = "net8_web_http_json_using_action_test",
+    count = 1,
+    target_under_test = ":net8_web_lib",
 )
 
 expect_failure_test(

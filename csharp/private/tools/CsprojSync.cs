@@ -17,6 +17,7 @@ namespace RulesCsharp.Tools
             string? workspace = null;
             bool checkMode = false;
             bool bootstrapLock = false;
+            bool fromCsproj = false;
             var descriptions = new List<string>();
             var patterns = new List<string>();
             string? outputBase = null;
@@ -30,6 +31,8 @@ namespace RulesCsharp.Tools
                     checkMode = true;
                 else if (arg == "--bootstrap-lock")
                     bootstrapLock = true;
+                else if (arg == "--from-csproj")
+                    fromCsproj = true;
                 else if (arg.StartsWith("--output_base="))
                     outputBase = arg.Substring("--output_base=".Length);
                 else if (arg.StartsWith("--project="))
@@ -59,7 +62,11 @@ namespace RulesCsharp.Tools
 
             if (bootstrapLock)
             {
-                return BootstrapLock(workspace);
+                return BootstrapLock(workspace, ToolchainDotnet());
+            }
+            if (fromCsproj)
+            {
+                return FromCsproj(workspace, ToolchainDotnet());
             }
 
             string? execRoot = null;
@@ -371,94 +378,16 @@ namespace RulesCsharp.Tools
             return sb.ToString();
         }
 
-        private static int BootstrapLock(string workspace)
+        private static int BootstrapLock(string workspace, string dotnet)
         {
-            var packages = new SortedDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            var frameworks = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+            var references = PackageReferences(workspace, dotnet);
+            if (references == null)
+                return 1;
+            var (packages, frameworks) = references.Value;
+            if (WriteLock(workspace, dotnet, packages, frameworks) != 0)
+                return 1;
+
             string propsFile = Path.Combine(workspace, "Directory.Packages.props");
-            if (File.Exists(propsFile))
-            {
-                // Central versions fill in PackageReferences that carry no Version.
-                foreach (Match m in Regex.Matches(File.ReadAllText(propsFile), @"<PackageVersion\s+Include=""([^""]+)""\s+Version=""([^""]+)""", RegexOptions.IgnoreCase))
-                    packages[m.Groups[1].Value] = m.Groups[2].Value;
-            }
-            var csprojFiles = Directory.GetFiles(workspace, "*.csproj", SearchOption.AllDirectories)
-                .Where(p => !p.EndsWith(".bazel.csproj") && !Path.GetRelativePath(workspace, p).Split('/', '\\').Any(d => d.StartsWith(".") || d.StartsWith("bazel-") || d is "bin" or "obj"));
-
-            foreach (var file in csprojFiles)
-            {
-                string content = File.ReadAllText(file);
-                foreach (Match m in Regex.Matches(content, @"<PackageReference\s+[^>]+>", RegexOptions.IgnoreCase))
-                {
-                    var idMatch = Regex.Match(m.Value, @"Include=""([^""]+)""", RegexOptions.IgnoreCase);
-                    var verMatch = Regex.Match(m.Value, @"Version=""([^""]+)""", RegexOptions.IgnoreCase);
-                    if (idMatch.Success && verMatch.Success)
-                        packages[idMatch.Groups[1].Value] = verMatch.Groups[1].Value;
-                }
-                foreach (Match m in Regex.Matches(content, @"<TargetFrameworks?>([^<]+)<", RegexOptions.IgnoreCase))
-                    frameworks.UnionWith(m.Groups[1].Value.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
-            }
-
-            string lockFile = Path.Combine(workspace, "packages.lock.json");
-            if (!File.Exists(lockFile))
-            {
-                // Restore one project that references every package, so the workspace gets a single lock
-                // file with real content hashes. It sits in the workspace so its NuGet.Config applies.
-                string scratch = Path.Combine(workspace, ".bootstrap-lock");
-                Directory.CreateDirectory(scratch);
-                try
-                {
-                    var sb = new StringBuilder();
-                    sb.AppendLine("<Project Sdk=\"Microsoft.NET.Sdk\">");
-                    if (frameworks.Count > 0)
-                    {
-                        sb.AppendLine("  <PropertyGroup>");
-                        sb.AppendLine($"    <TargetFrameworks>{string.Join(';', frameworks)}</TargetFrameworks>");
-                        sb.AppendLine("  </PropertyGroup>");
-                    }
-                    sb.AppendLine("  <ItemGroup>");
-                    foreach (var kvp in packages)
-                        sb.AppendLine($"    <PackageReference Include=\"{kvp.Key}\" Version=\"{kvp.Value}\" />");
-                    sb.AppendLine("  </ItemGroup>");
-                    sb.AppendLine("</Project>");
-                    string project = Path.Combine(scratch, "BootstrapLock.csproj");
-                    File.WriteAllText(project, sb.ToString(), Encoding.UTF8);
-
-                    string? root = Environment.GetEnvironmentVariable("DOTNET_ROOT");
-                    string dotnet = !string.IsNullOrEmpty(root) && File.Exists(Path.Combine(root, OperatingSystem.IsWindows() ? "dotnet.exe" : "dotnet"))
-                        ? Path.Combine(root, OperatingSystem.IsWindows() ? "dotnet.exe" : "dotnet")
-                        : "dotnet";
-                    var psi = new System.Diagnostics.ProcessStartInfo(dotnet) { WorkingDirectory = scratch, UseShellExecute = false };
-                    foreach (var arg in new[] { "restore", project, "--use-lock-file", "-p:NuGetLockFilePath=" + lockFile, "-p:ManagePackageVersionsCentrally=false" })
-                        psi.ArgumentList.Add(arg);
-                    System.Diagnostics.Process proc;
-                    try
-                    {
-                        proc = System.Diagnostics.Process.Start(psi)!;
-                    }
-                    catch (System.ComponentModel.Win32Exception e)
-                    {
-                        Console.Error.WriteLine($"--bootstrap-lock needs a .NET SDK to run dotnet restore. Set DOTNET_ROOT or put dotnet on PATH. ({e.Message})");
-                        return 1;
-                    }
-                    using (proc)
-                    {
-                        proc.WaitForExit();
-                        if (proc.ExitCode != 0 || !File.Exists(lockFile))
-                        {
-                            Console.Error.WriteLine($"dotnet restore failed, so no packages.lock.json was written. Fix the errors above and run --bootstrap-lock again.");
-                            if (File.Exists(lockFile)) File.Delete(lockFile);
-                            return 1;
-                        }
-                    }
-                    Console.WriteLine($"Restored lockfile via dotnet restore: {lockFile}");
-                }
-                finally
-                {
-                    Directory.Delete(scratch, true);
-                }
-            }
-
             if (!File.Exists(propsFile))
             {
                 var sb = new StringBuilder();
@@ -478,6 +407,496 @@ namespace RulesCsharp.Tools
             }
             return 0;
         }
+
+        // Explicit PackageReference versions of the workspace's projects as dotnet msbuild evaluates them, so
+        // Directory.Build.props and Directory.Packages.props count, and the target frameworks they name.
+        private static (SortedDictionary<string, string> Packages, SortedSet<string> Frameworks)? PackageReferences(string workspace, string dotnet)
+        {
+            var packages = new SortedDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            var frameworks = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var file in CsprojFiles(workspace))
+            {
+                var eval = Evaluate(dotnet, file);
+                if (eval == null)
+                    return null;
+                var (props, items) = eval.Value;
+                foreach (var item in PackageItems(items))
+                {
+                    string id = Meta(item, "Identity"), version = Meta(item, "Version");
+                    // Central versions fill in PackageReferences that carry no Version.
+                    if (version == "")
+                        version = Items(items, "PackageVersion").Where(i => Is(Meta(i, "Identity"), id)).Select(i => Meta(i, "Version")).LastOrDefault() ?? "";
+                    // The workspace gets one version of each package, so projects that differ take the highest.
+                    if (version != "")
+                        Raise(packages, id, version);
+                }
+                frameworks.UnionWith($"{Meta(props, "TargetFramework")};{Meta(props, "TargetFrameworks")}".Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(Supported));
+            }
+            return (packages, frameworks);
+        }
+
+        private static IEnumerable<JsonElement> Items(JsonElement items, string name) =>
+            items.TryGetProperty(name, out var v) ? v.EnumerateArray() : Enumerable.Empty<JsonElement>();
+        // The SDK adds implicit PackageReferences itself, such as NETStandard.Library for netstandard2.0.
+        private static IEnumerable<JsonElement> PackageItems(JsonElement items) =>
+            Items(items, "PackageReference").Where(i => !Is(Meta(i, "IsImplicitlyDefined"), "true"));
+        // A property or item metadata value, or "" when it's not set.
+        private static string Meta(JsonElement element, string name) =>
+            element.TryGetProperty(name, out var v) ? v.GetString() ?? "" : "";
+        // The rules build .NET 5 and later, not netstandard, .NET Framework or an OS-specific framework like net10.0-windows.
+        private static bool Supported(string framework) => Regex.IsMatch(framework, @"^net\d+\.\d+$", RegexOptions.IgnoreCase);
+        // MSBuild compares values without case, and Visual Studio writes True.
+        private static bool Is(string value, params string[] values) =>
+            values.Any(v => string.Equals(value, v, StringComparison.OrdinalIgnoreCase));
+
+        // Writes packages.lock.json at the workspace root when there is none.
+        private static int WriteLock(string workspace, string dotnet, SortedDictionary<string, string> packages, SortedSet<string> frameworks)
+        {
+            string lockFile = Path.Combine(workspace, "packages.lock.json");
+            if (!File.Exists(lockFile))
+            {
+                // Restore one project that references every package, so the workspace gets a single lock
+                // file with real content hashes. It sits in the workspace so its NuGet.Config applies.
+                string scratch = Path.Combine(workspace, ".bootstrap-lock");
+                Directory.CreateDirectory(scratch);
+                try
+                {
+                    string project = Path.Combine(scratch, "BootstrapLock.csproj");
+                    // One project restores the packages of all of them, so a version one project pins can sit below
+                    // what another's package needs (NU1605). Each project alone restores fine, so take the higher
+                    // version, as the project with that package does, and restore again.
+                    for (int attempt = 0; ; attempt++)
+                    {
+                        File.WriteAllText(project, BootstrapProject(packages, frameworks), Encoding.UTF8);
+                        var psi = new System.Diagnostics.ProcessStartInfo(dotnet) { WorkingDirectory = scratch, UseShellExecute = false, RedirectStandardOutput = true };
+                        foreach (var arg in new[] { "restore", project, "--use-lock-file", "-p:NuGetLockFilePath=" + lockFile, "-p:ManagePackageVersionsCentrally=false" })
+                            psi.ArgumentList.Add(arg);
+                        System.Diagnostics.Process proc;
+                        try
+                        {
+                            proc = System.Diagnostics.Process.Start(psi)!;
+                        }
+                        catch (System.ComponentModel.Win32Exception e)
+                        {
+                            Console.Error.WriteLine($"--bootstrap-lock needs a .NET SDK to run dotnet restore. Run it with bazel run @rules_csharp//csharp:sync or put dotnet on PATH. ({e.Message})");
+                            return 1;
+                        }
+                        string output;
+                        using (proc)
+                        {
+                            output = proc.StandardOutput.ReadToEnd();
+                            proc.WaitForExit();
+                            if (proc.ExitCode == 0 && File.Exists(lockFile))
+                            {
+                                Console.Write(output);
+                                break;
+                            }
+                        }
+                        if (File.Exists(lockFile)) File.Delete(lockFile);
+                        bool raised = false;
+                        if (attempt < 10)
+                        {
+                            // The dependency chains NuGet prints under NU1605, which read the same in every language:
+                            // BootstrapLock -> MSTest 4.0.1 -> Microsoft.NET.Test.Sdk (>= 18.0.0)
+                            foreach (Match m in Regex.Matches(output, @"NU1605:\s+BootstrapLock(?: -> \S+ \S+)* -> (\S+) \(>= ([^,)\s]+)\)"))
+                            {
+                                string id = m.Groups[1].Value, higher = m.Groups[2].Value;
+                                if (packages.TryGetValue(id, out var current) && CompareVersions(higher, current) > 0)
+                                {
+                                    Console.WriteLine($"Taking {id} {higher} instead of {current}, since another package needs it.");
+                                    packages[id] = higher;
+                                    raised = true;
+                                }
+                            }
+                        }
+                        if (!raised)
+                        {
+                            Console.Write(output);
+                            Console.Error.WriteLine($"dotnet restore failed, so no packages.lock.json was written. Fix the errors above and run sync again.");
+                            return 1;
+                        }
+                    }
+                    Console.WriteLine($"Restored lockfile via dotnet restore: {lockFile}");
+                }
+                finally
+                {
+                    Directory.Delete(scratch, true);
+                }
+            }
+            return 0;
+        }
+
+        private static string BootstrapProject(SortedDictionary<string, string> packages, SortedSet<string> frameworks)
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine("<Project Sdk=\"Microsoft.NET.Sdk\">");
+            if (frameworks.Count > 0)
+            {
+                sb.AppendLine("  <PropertyGroup>");
+                sb.AppendLine($"    <TargetFrameworks>{string.Join(';', frameworks)}</TargetFrameworks>");
+                sb.AppendLine("  </PropertyGroup>");
+            }
+            sb.AppendLine("  <ItemGroup>");
+            foreach (var kvp in packages)
+                sb.AppendLine($"    <PackageReference Include=\"{kvp.Key}\" Version=\"{kvp.Value}\" />");
+            sb.AppendLine("  </ItemGroup>");
+            sb.AppendLine("</Project>");
+            return sb.ToString();
+        }
+
+        private static void Raise(SortedDictionary<string, string> packages, string id, string version)
+        {
+            if (!packages.TryGetValue(id, out var current) || CompareVersions(version, current) > 0)
+                packages[id] = version;
+        }
+
+        // NuGet order for plain versions: numeric parts first, then a release above its prereleases. Anything that
+        // isn't a plain version, like a range, compares as text.
+        internal static int CompareVersions(string a, string b)
+        {
+            static (Version? Number, string Pre) Parse(string v)
+            {
+                int dash = v.IndexOf('-');
+                string number = (dash < 0 ? v : v.Substring(0, dash)).Split('+')[0];
+                return (Version.TryParse(number.Contains('.') ? number : number + ".0", out var parsed) ? parsed : null, dash < 0 ? "" : v.Substring(dash + 1));
+            }
+            var (na, pa) = Parse(a);
+            var (nb, pb) = Parse(b);
+            if (na == null || nb == null)
+                return string.CompareOrdinal(a, b);
+            int c = na.CompareTo(nb);
+            if (c != 0)
+                return c;
+            if (pa == "" || pb == "")
+                return (pa == "" ? 1 : 0) - (pb == "" ? 1 : 0);
+            return string.Compare(pa, pb, StringComparison.OrdinalIgnoreCase);
+        }
+
+        // Project files under the workspace, minus the ones sync writes and anything in output or hidden directories.
+        private static IEnumerable<string> CsprojFiles(string workspace) =>
+            Walk(workspace, "*.csproj", skipHidden: true).Where(p => !p.EndsWith(".bazel.csproj")).OrderBy(p => p, StringComparer.Ordinal);
+
+        // Files under root, never entering bin, obj or any symlinked directory, such as the bazel-* links into the output base.
+        private static IEnumerable<string> Walk(string root, string pattern, bool skipHidden)
+        {
+            var pending = new Stack<string>();
+            pending.Push(root);
+            while (pending.Count > 0)
+            {
+                string dir = pending.Pop();
+                foreach (var file in Directory.GetFiles(dir, pattern))
+                    yield return file;
+                foreach (var sub in Directory.GetDirectories(dir))
+                {
+                    string name = Path.GetFileName(sub);
+                    if (!(name is "bin" or "obj" || name.StartsWith("bazel-") || skipHidden && name.StartsWith(".")
+                          || File.GetAttributes(sub).HasFlag(FileAttributes.ReparsePoint)))
+                        pending.Push(sub);
+                }
+            }
+        }
+
+        private static readonly string[] EvaluatedProperties =
+            { "OutputType", "AssemblyName", "TargetFramework", "TargetFrameworks", "DefineConstants", "IsTestProject", "AllowUnsafeBlocks", "LangVersion", "GenerateDocumentationFile", "WarningLevel", "EnableDefaultCompileItems",
+              "TreatWarningsAsErrors", "NoWarn", "ImplicitUsings", "Nullable", "UsingMicrosoftNETSdkWeb", "UsingMicrosoftNETSdkWorker",
+              "GenerateAssemblyInfo", "Version", "AssemblyVersion", "FileVersion", "InformationalVersion", "Company", "Product", "Copyright" };
+        // Each turns off one generated attribute in dotnet build. generate_assembly_info turns them all off together.
+        private static readonly string[] AssemblyInfoSwitches =
+            { "GenerateAssemblyCompanyAttribute", "GenerateAssemblyConfigurationAttribute", "GenerateAssemblyTitleAttribute", "GenerateAssemblyProductAttribute",
+              "GenerateAssemblyVersionAttribute", "GenerateAssemblyFileVersionAttribute", "GenerateAssemblyInformationalVersionAttribute" };
+        private static readonly string[] EvaluatedItems =
+            { "Compile", "ProjectReference", "PackageReference", "PackageVersion", "FrameworkReference", "Using", "InternalsVisibleTo", "EmbeddedResource", "Content" };
+        // Codes the SDK puts in NoWarn itself. compile always passes CS1701 and CS1702, and NU codes are for restore.
+        private static bool ImplicitNoWarn(string code) =>
+            code is "1701" or "1702" or "CS1701" or "CS1702" || code.StartsWith("NU", StringComparison.OrdinalIgnoreCase);
+        // The namespaces implicit_usings adds for each sdk and framework, as compile.bzl writes them. Other SDK usings,
+        // such as the Windows Forms ones, stay in usings.
+        private static HashSet<string> RuleImplicitUsings(string sdk, string framework)
+        {
+            var namespaces = new HashSet<string>(StringComparer.Ordinal)
+                { "System", "System.Collections.Generic", "System.IO", "System.Linq", "System.Net.Http", "System.Threading", "System.Threading.Tasks" };
+            if (sdk == "Microsoft.NET.Sdk.Web" || Regex.Match(framework, @"^net(\d+)\.") is { Success: true } m && int.Parse(m.Groups[1].Value) >= 11)
+                namespaces.Add("System.Net.Http.Json");
+            if (sdk == "Microsoft.NET.Sdk.Web")
+                namespaces.UnionWith(new[] { "Microsoft.AspNetCore.Builder", "Microsoft.AspNetCore.Hosting", "Microsoft.AspNetCore.Http", "Microsoft.AspNetCore.Routing" });
+            if (sdk is "Microsoft.NET.Sdk.Web" or "Microsoft.NET.Sdk.Worker")
+                namespaces.UnionWith(new[] { "Microsoft.Extensions.Configuration", "Microsoft.Extensions.DependencyInjection", "Microsoft.Extensions.Hosting", "Microsoft.Extensions.Logging" });
+            return namespaces;
+        }
+        private static readonly HashSet<string> TestPackages = new(StringComparer.OrdinalIgnoreCase) { "Microsoft.NET.Test.Sdk", "MSTest" };
+        // Symbols the SDK defines for the configuration. The TFM symbols are added later in the build, so evaluation never shows them.
+        private static readonly HashSet<string> ImplicitDefines = new(StringComparer.Ordinal) { "TRACE", "DEBUG", "RELEASE" };
+        private static bool IsRazor(string path) => path.EndsWith(".razor", StringComparison.Ordinal) || path.EndsWith(".cshtml", StringComparison.Ordinal);
+
+        // Writes a BUILD.bazel for each project as dotnet msbuild evaluates it, without restoring or building, into
+        // packages that have no BUILD file yet. What has no attribute is reported for hand work.
+        private static int FromCsproj(string workspace, string dotnet)
+        {
+            var projects = CsprojFiles(workspace).ToList();
+            var labels = projects.ToDictionary(p => p, p => Label(workspace, p), StringComparer.Ordinal);
+            var targets = new SortedDictionary<string, List<string>>(StringComparer.Ordinal);
+            int status = 0;
+            foreach (var project in projects)
+            {
+                string dir = Path.GetDirectoryName(project)!;
+                // Reports use / on every OS, like Bazel labels.
+                string where = Path.GetRelativePath(workspace, project).Replace('\\', '/');
+                if (File.Exists(Path.Combine(dir, "BUILD")) || File.Exists(Path.Combine(dir, "BUILD.bazel")))
+                {
+                    Console.WriteLine($"Skipped {where}: its package already has a BUILD file.");
+                    continue;
+                }
+                var eval = Evaluate(dotnet, project);
+                if (eval == null)
+                {
+                    status = 1;
+                    continue;
+                }
+                var (props, items) = eval.Value;
+                // The outer build of a multi-targeted project has no Compile items, so evaluate the first framework.
+                string multi = Meta(props, "TargetFramework") == "" ? Meta(props, "TargetFrameworks") : "";
+                if (multi != "")
+                {
+                    var inner = Evaluate(dotnet, project, multi.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)[0]);
+                    if (inner == null)
+                    {
+                        status = 1;
+                        continue;
+                    }
+                    (props, items) = inner.Value;
+                }
+                string P(string name) => Meta(props, name);
+                bool PIs(string name, params string[] values) => Is(P(name), values);
+                IEnumerable<JsonElement> I(string name) => Items(items, name);
+                string Id(JsonElement item) => item.GetProperty("Identity").GetString()!;
+
+                string name = Path.GetFileNameWithoutExtension(project);
+                var packageRefs = PackageItems(items).Select(Id).ToList();
+                // Test packages set IsTestProject in props that only a restore imports, so the packages mark tests too.
+                bool test = PIs("IsTestProject", "true") || packageRefs.Any(p => TestPackages.Contains(p));
+                string rule = test ? "csharp_test" : PIs("OutputType", "Exe", "WinExe") ? "csharp_binary" : "csharp_library";
+                string sdk = PIs("UsingMicrosoftNETSdkWeb", "true") ? "Microsoft.NET.Sdk.Web" : PIs("UsingMicrosoftNETSdkWorker", "true") ? "Microsoft.NET.Sdk.Worker" : "";
+
+                var sb = new StringBuilder();
+                Line(sb, $"{rule}(");
+                Line(sb, $"    name = {Q(name)},");
+                string Rel(JsonElement i) => Path.GetRelativePath(dir, i.GetProperty("FullPath").GetString()!).Replace('\\', '/');
+                // The Web SDK compiles its .razor and .cshtml Content items with the Razor source generator, and so does srcs.
+                var razor = sdk == "Microsoft.NET.Sdk.Web" ? I("Content").Select(Rel).Where(IsRazor).ToList() : new List<string>();
+                var compile = I("Compile").Select(Rel).Concat(razor).OrderBy(f => f, StringComparer.Ordinal).ToList();
+                foreach (var outside in compile.Where(f => f.StartsWith("../")))
+                    Console.WriteLine($"{where}: {outside} is outside the package, add it by hand.");
+                compile.RemoveAll(f => f.StartsWith("../"));
+                // Bazel fails on a glob pattern that matches nothing, so the glob names only the extensions the project has.
+                var extensions = compile.Select(f => Path.GetExtension(f)).Distinct().OrderBy(e => e, StringComparer.Ordinal).ToArray();
+                var globbed = Walk(dir, "*", skipHidden: false)
+                    .Where(f => extensions.Contains(Path.GetExtension(f), StringComparer.Ordinal))
+                    .Select(f => Path.GetRelativePath(dir, f).Replace('\\', '/'))
+                    .OrderBy(f => f, StringComparer.Ordinal);
+                Line(sb, !PIs("EnableDefaultCompileItems", "false") && compile.Count > 0 && compile.SequenceEqual(globbed)
+                    ? $"    srcs = glob([{string.Join(", ", extensions.Select(e => Q("**/*" + e)))}], exclude = [\"bin/**\", \"obj/**\"]),"
+                    : $"    srcs = {List(compile)},");
+                if (test)
+                    Line(sb, "    target_type = \"library\",");
+                if (P("AssemblyName") != name && P("AssemblyName") != "")
+                    Line(sb, $"    output_assembly = {Q(P("AssemblyName"))},");
+                // MSBuild compares frameworks case-insensitively, the rules by their lowercase names.
+                string framework = P("TargetFramework").ToLowerInvariant();
+                if (framework != "")
+                    Line(sb, $"    target_framework = {Q(framework)},");
+                if (multi != "")
+                    Console.WriteLine($"{where} targets {multi}, wrote {framework} only.");
+                var defines = P("DefineConstants").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(d => !ImplicitDefines.Contains(d)).Distinct().ToList();
+                if (defines.Count > 0)
+                    Line(sb, $"    defines = {List(defines)},");
+                if (PIs("AllowUnsafeBlocks", "true"))
+                    Line(sb, "    allow_unsafe_blocks = True,");
+                if (P("LangVersion") != "")
+                    Line(sb, $"    langversion = {Q(P("LangVersion"))},");
+                // MSBuild leaves nullable off when Nullable is unset, the rules default to enable.
+                string nullable = P("Nullable") == "" ? "disable" : P("Nullable").ToLowerInvariant();
+                if (nullable is not ("enable" or "disable" or "warnings" or "annotations"))
+                    Console.WriteLine($"{where}: Nullable {P("Nullable")} is not enable, disable, warnings or annotations. Set nullable by hand.");
+                else if (nullable != "enable")
+                    Line(sb, $"    nullable = {Q(nullable)},");
+                var noGenerated = AssemblyInfoSwitches.Where(sw => PIs(sw, "false")).ToList();
+                bool assemblyInfo = !PIs("GenerateAssemblyInfo", "false") && noGenerated.Count == 0;
+                if (!assemblyInfo)
+                    Line(sb, "    generate_assembly_info = False,");
+                if (PIs("GenerateDocumentationFile", "true"))
+                    Line(sb, "    generate_documentation_file = True,");
+                if (P("WarningLevel") != "")
+                    Line(sb, $"    warning_level = {P("WarningLevel")},");
+                if (PIs("TreatWarningsAsErrors", "true"))
+                    Line(sb, "    warn_as_error = True,");
+                var nowarn = P("NoWarn").Split(new[] { ';', ',' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(c => !ImplicitNoWarn(c)).Distinct().ToList();
+                if (nowarn.Count > 0)
+                    Line(sb, $"    nowarn = {List(nowarn)},");
+                if (sdk != "")
+                    Line(sb, $"    sdk = {Q(sdk)},");
+                // MSBuild adds implicit usings only when ImplicitUsings is enable or true, the rules by default.
+                if (!PIs("ImplicitUsings", "enable", "true"))
+                    Line(sb, "    implicit_usings = False,");
+                var friends = I("InternalsVisibleTo").Select(Id).ToList();
+                if (friends.Count > 0)
+                    Line(sb, $"    internals_visible_to = {List(friends)},");
+                if (!PIs("GenerateAssemblyInfo", "false") && noGenerated.Count > 0)
+                    Console.WriteLine($"{where}: {string.Join(", ", noGenerated)} false turns off every generated assembly attribute here, not just that one. Declare the others in a source by hand.");
+                // generate_assembly_info writes the assembly name for company and product, 1.0.0 for the version and no copyright.
+                string assembly = P("AssemblyName") == "" ? name : P("AssemblyName");
+                if (assemblyInfo)
+                    foreach (var (property, generated) in new[] { ("Version", "1.0.0"), ("AssemblyVersion", ""), ("FileVersion", ""), ("InformationalVersion", ""), ("Company", assembly), ("Product", assembly), ("Copyright", "") })
+                        if (P(property) != "" && P(property) != generated)
+                            Console.WriteLine($"{where}: {property} {P(property)} differs from the generated assembly info. Declare the assembly attributes in a source and set generate_assembly_info = False by hand.");
+                if (framework != "" && !Supported(framework))
+                    Console.WriteLine($"{where}: target framework {framework} is not supported, only net5.0 and later build. Change target_framework by hand.");
+                foreach (var kind in new[] { "EmbeddedResource", "Content" })
+                    foreach (var item in I(kind).Where(i => !razor.Contains(Rel(i))))
+                        Console.WriteLine(kind == "Content" && IsRazor(Id(item))
+                            ? $"{where}: Content {Id(item).Replace('\\', '/')} is a Razor file, which builds only with sdk = \"Microsoft.NET.Sdk.Web\", so it was left out."
+                            : $"{where}: {kind} {Id(item).Replace('\\', '/')} has no attribute here, add it to resources or content by hand.");
+                var frameworks = I("FrameworkReference").Where(i => !Is(Meta(i, "IsImplicitlyDefined"), "true")).Select(Id).ToList();
+                if (frameworks.Count > 0)
+                    Line(sb, $"    framework_references = {List(frameworks)},");
+                // usings takes plain namespaces only, and leaves out the ones implicit_usings already adds.
+                var implicitUsings = PIs("ImplicitUsings", "enable", "true") ? RuleImplicitUsings(sdk, framework) : new HashSet<string>();
+                var usings = new List<string>();
+                foreach (var item in I("Using"))
+                {
+                    if (Is(Meta(item, "Static"), "true") || Meta(item, "Alias") != "")
+                        Console.WriteLine($"{where}: Using {Id(item)} is {(Meta(item, "Alias") != "" ? "an Alias" : "Static")}, which usings can't take. Add a global using to a source file by hand.");
+                    else if (!implicitUsings.Contains(Id(item)) && !usings.Contains(Id(item)))
+                        usings.Add(Id(item));
+                }
+                if (usings.Count > 0)
+                    Line(sb, $"    usings = {List(usings)},");
+                // Other projects reference a library from their own packages, as ProjectReference allows.
+                if (rule == "csharp_library")
+                    Line(sb, "    visibility = [\"//visibility:public\"],");
+                var deps = new List<string>();
+                foreach (var reference in I("ProjectReference"))
+                {
+                    string path = Path.GetFullPath(reference.GetProperty("FullPath").GetString()!);
+                    if (labels.TryGetValue(path, out var label))
+                        deps.Add(label);
+                    else
+                        Console.WriteLine($"{where}: no target for ProjectReference {Id(reference)}, add it by hand.");
+                }
+                deps.AddRange(packageRefs.Select(id => $"@nuget//:{id}"));
+                if (deps.Count > 0)
+                    Line(sb, $"    deps = {List(deps.OrderBy(d => d, StringComparer.Ordinal).ToList())},");
+                Line(sb, ")");
+                if (!targets.TryGetValue(dir, out var list))
+                    targets[dir] = list = new List<string>();
+                list.Add(sb.ToString());
+            }
+
+            foreach (var (dir, list) in targets)
+            {
+                var rules = new[] { "csharp_binary", "csharp_library", "csharp_test" }.Where(r => list.Any(t => t.StartsWith(r + "(")));
+                string text = $"load(\"@rules_csharp//csharp:defs.bzl\", {string.Join(", ", rules.Select(Q))})\n\n{string.Join("\n", list)}";
+                string build = Path.Combine(dir, "BUILD.bazel");
+                File.WriteAllText(build, text);
+                Console.WriteLine($"Wrote {Path.GetRelativePath(workspace, build).Replace('\\', '/')}");
+            }
+            // Package deps need a lock file and the nuget hub. The lock comes from the --bootstrap-lock restore, but
+            // MODULE.bazel is the user's, so its lines are only printed.
+            var references = PackageReferences(workspace, dotnet);
+            if (references == null)
+                return 1;
+            if (references.Value.Packages.Count > 0)
+            {
+                if (WriteLock(workspace, dotnet, references.Value.Packages, references.Value.Frameworks) != 0)
+                    status = 1;
+                string module = Path.Combine(workspace, "MODULE.bazel");
+                if (!File.Exists(module) || !Regex.IsMatch(File.ReadAllText(module), @"\.from_lock\s*\("))
+                {
+                    Console.WriteLine("Some projects use NuGet packages. Add these lines to MODULE.bazel:");
+                    Console.WriteLine();
+                    Console.WriteLine("nuget = use_extension(\"@rules_csharp//csharp:extensions.bzl\", \"nuget\")");
+                    Console.WriteLine("nuget.from_lock(packages_lock_json = \"//:packages.lock.json\")");
+                    Console.WriteLine("use_repo(nuget, \"nuget\")");
+                    if (!File.Exists(Path.Combine(workspace, "BUILD")) && !File.Exists(Path.Combine(workspace, "BUILD.bazel")))
+                        Console.WriteLine("//:packages.lock.json also needs a BUILD.bazel at the workspace root, which can be empty.");
+                }
+            }
+            return status;
+        }
+
+        private static string Label(string workspace, string project)
+        {
+            string package = Path.GetRelativePath(workspace, Path.GetDirectoryName(project)!).Replace('\\', '/');
+            return $"//{(package == "." ? "" : package)}:{Path.GetFileNameWithoutExtension(project)}";
+        }
+
+        // The //csharp:dotnet launcher in sync's runfiles runs the toolchain's SDK, so projects evaluate with the
+        // same SDK Bazel builds with. bazel run sets no runfiles variables, so they're set here for the launcher
+        // to find the SDK in sync's runfiles. Outside bazel run there are no runfiles and dotnet comes from PATH.
+        private static string ToolchainDotnet()
+        {
+            string? exe = Environment.ProcessPath;
+            if (exe != null && Environment.GetEnvironmentVariable("RUNFILES_DIR") == null && Directory.Exists(exe + ".runfiles"))
+                Environment.SetEnvironmentVariable("RUNFILES_DIR", exe + ".runfiles");
+            if (exe != null && Environment.GetEnvironmentVariable("RUNFILES_MANIFEST_FILE") == null && File.Exists(exe + ".runfiles_manifest"))
+                Environment.SetEnvironmentVariable("RUNFILES_MANIFEST_FILE", exe + ".runfiles_manifest");
+            string? dotnet = null;
+            try
+            {
+                string launcher = "rules_csharp/csharp/dotnet" + (OperatingSystem.IsWindows() ? ".bat" : "");
+                dotnet = RulesCsharp.Runfiles.Runfiles.Create().Rlocation(launcher, typeof(CsprojSync).Assembly);
+            }
+            catch (InvalidOperationException)
+            {
+            }
+            if (dotnet != null)
+                return dotnet;
+            Console.Error.WriteLine("No toolchain SDK in sync's runfiles, so projects evaluate with dotnet from PATH, which may differ from the SDK Bazel builds with. Run it with bazel run @rules_csharp//csharp:sync to match.");
+            return "dotnet";
+        }
+
+        // FromCsproj and PackageReferences both read each project, so it's evaluated once.
+        private static readonly Dictionary<string, (JsonElement, JsonElement)> Evaluated = new(StringComparer.Ordinal);
+
+        private static (JsonElement Properties, JsonElement Items)? Evaluate(string dotnet, string project, string framework = "")
+        {
+            string key = framework == "" ? project : project + "|" + framework;
+            if (Evaluated.TryGetValue(key, out var cached))
+                return cached;
+            var psi = new ProcessStartInfo(dotnet) { UseShellExecute = false, RedirectStandardOutput = true, WorkingDirectory = Path.GetDirectoryName(project)! };
+            psi.ArgumentList.Add("msbuild");
+            psi.ArgumentList.Add(project);
+            if (framework != "")
+                psi.ArgumentList.Add("-p:TargetFramework=" + framework);
+            foreach (var p in EvaluatedProperties.Concat(AssemblyInfoSwitches))
+                psi.ArgumentList.Add($"-getProperty:{p}");
+            foreach (var i in EvaluatedItems)
+                psi.ArgumentList.Add($"-getItem:{i}");
+            try
+            {
+                using var proc = Process.Start(psi)!;
+                string output = proc.StandardOutput.ReadToEnd();
+                proc.WaitForExit();
+                if (proc.ExitCode != 0)
+                {
+                    Console.Error.WriteLine($"dotnet msbuild could not evaluate {project}:\n{output}");
+                    return null;
+                }
+                var root = JsonDocument.Parse(output).RootElement;
+                return Evaluated[key] = (root.GetProperty("Properties"), root.GetProperty("Items"));
+            }
+            catch (System.ComponentModel.Win32Exception e)
+            {
+                Console.Error.WriteLine($"--from-csproj needs a .NET SDK to evaluate projects. Run it with bazel run @rules_csharp//csharp:sync or put dotnet on PATH. ({e.Message})");
+                return null;
+            }
+        }
+
+        // BUILD files end lines with \n on every OS, as Bazel and buildifier write them.
+        private static void Line(StringBuilder sb, string line) => sb.Append(line).Append('\n');
+
+        private static string Q(string s) => "\"" + s.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+        private static string List(IReadOnlyCollection<string> values) =>
+            values.Count == 1 ? $"[{Q(values.First())}]" : "[\n" + string.Concat(values.Select(v => $"        {Q(v)},\n")) + "    ]";
 
         private static string Normalize(string s) => s.Replace("\r\n", "\n").Trim();
     }

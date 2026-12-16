@@ -155,15 +155,15 @@ csharp_test(
 csharp_test(
     name = "sync_roundtrip_test",
     srcs = ["SyncRoundtripTest.cs"],
-    data = [
-        "//csharp:sync",
-    ] + select({
-        "//csharp/constraints:linux_x64": ["@dotnet_sdk_10_0_116_linux_x86_64//:sdk_files"],
-        "//csharp/constraints:linux_arm64": ["@dotnet_sdk_10_0_116_linux_arm64//:sdk_files"],
-        "//csharp/constraints:osx_x64": ["@dotnet_sdk_10_0_116_darwin_x86_64//:sdk_files"],
-        "//csharp/constraints:osx_arm64": ["@dotnet_sdk_10_0_116_darwin_arm64//:sdk_files"],
-        "//csharp/constraints:win_x64": ["@dotnet_sdk_10_0_116_windows_x86_64//:sdk_files"],
-    }),
+    data = ["//csharp:sync"],
+    deps = ["//tests/support:runfiles"],
+)
+
+# sync --from-csproj writes BUILD files from existing SDK-style projects.
+csharp_test(
+    name = "sync_from_csproj_test",
+    srcs = ["SyncFromCsprojTest.cs"],
+    data = ["//csharp:sync"],
     deps = ["//tests/support:runfiles"],
 )
 

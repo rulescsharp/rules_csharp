@@ -563,6 +563,7 @@ build_property._SupportedPlatformList = Linux,macOS,Windows
     synthesized_srcs = []
     namespaces = []
     if compilation.implicit_usings:
+        # RuleImplicitUsings in tools/CsprojSync.cs keeps a copy of these for sync --from-csproj.
         namespaces = [
             "System",
             "System.Collections.Generic",
@@ -572,10 +573,12 @@ build_property._SupportedPlatformList = Linux,macOS,Windows
             "System.Threading",
             "System.Threading.Tasks",
         ]
+        # The SDK adds System.Net.Http.Json from net11.0 on, the Web SDK for every framework.
+        if major >= 11 or sdk_flavor == "Microsoft.NET.Sdk.Web":
+            namespaces.append("System.Net.Http.Json")
         # The same usings the Web and Worker SDKs add in MSBuild
         if sdk_flavor == "Microsoft.NET.Sdk.Web":
             namespaces.extend([
-                "System.Net.Http.Json",
                 "Microsoft.AspNetCore.Builder",
                 "Microsoft.AspNetCore.Hosting",
                 "Microsoft.AspNetCore.Http",

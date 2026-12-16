@@ -1,7 +1,6 @@
 using System;
 using System.Diagnostics;
 using System.IO;
-using System.Text.RegularExpressions;
 using RulesCsharp.Tests;
 
 var sync = Runfiles.Find("//csharp:sync", key => key.EndsWith("csharp/sync" + (OperatingSystem.IsWindows() ? ".exe" : ""), StringComparison.Ordinal));
@@ -17,15 +16,11 @@ void Expect(bool condition, string failure)
 
 bool FileHas(string path, string text) => File.ReadAllText(path).Contains(text, StringComparison.Ordinal);
 
-var dotnetName = OperatingSystem.IsWindows() ? "dotnet.exe" : "dotnet";
-// The test's own runtime can bring another SDK's dotnet into runfiles, so pick the 10.0.116 SDK from data.
-var dotnet = Runfiles.Find("the 10.0.116 SDK dotnet", key => Regex.IsMatch(key, @"^[^/]*[+~]csharp[+~]dotnet_exec_10_0_116_[^/]+/" + Regex.Escape(dotnetName) + "$"));
-
-// Runs dotnet against a private home. NuGet on Windows finds its user and machine-wide config folders
+// Runs sync's dotnet against a private home. NuGet on Windows finds its user and machine-wide config folders
 // through APPDATA and ProgramFiles, which a Bazel test doesn't inherit, so point those at the home too.
 void IsolateDotnet(ProcessStartInfo psi, string home)
 {
-    psi.Environment["DOTNET_ROOT"] = Path.GetDirectoryName(dotnet)!;
+    psi.Environment.Remove("DOTNET_ROOT");
     psi.Environment["DOTNET_MULTILEVEL_LOOKUP"] = "0";
     psi.Environment["DOTNET_NOLOGO"] = "1";
     psi.Environment["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1";
@@ -61,12 +56,14 @@ using (var nuspec = new StreamWriter(nupkg.CreateEntry("Local.Pkg.nuspec").Open(
         """);
 }
 File.WriteAllText(Path.Combine(bootRoot, "NuGet.Config"), $"<configuration>\n  <packageSources>\n    <clear />\n    <add key=\"local\" value=\"{feed}\" />\n  </packageSources>\n</configuration>\n");
+// sync restores with the newest SDK this repo registers, which brings its own targeting packs, so the project
+// targets that SDK's framework and the local feed needs only Local.Pkg.
 var app = Path.Combine(bootRoot, "src", "App");
 Directory.CreateDirectory(app);
 File.WriteAllText(Path.Combine(app, "App.csproj"), """
     <Project Sdk="Microsoft.NET.Sdk">
       <PropertyGroup>
-        <TargetFramework>net10.0</TargetFramework>
+        <TargetFramework>net11.0</TargetFramework>
       </PropertyGroup>
       <ItemGroup>
         <PackageReference Include="Local.Pkg" Version="1.0.0" />
@@ -74,13 +71,17 @@ File.WriteAllText(Path.Combine(app, "App.csproj"), """
     </Project>
     """);
 var bootHome = Path.Combine(bootRoot, "home");
-var bootPsi = new ProcessStartInfo(sync) { UseShellExecute = false };
+var bootPsi = new ProcessStartInfo(sync) { UseShellExecute = false, RedirectStandardError = true };
 bootPsi.ArgumentList.Add("--workspace=" + bootRoot);
 bootPsi.ArgumentList.Add("--bootstrap-lock");
 IsolateDotnet(bootPsi, bootHome);
 using (var p = Process.Start(bootPsi)!)
 {
+    string error = p.StandardError.ReadToEnd();
     p.WaitForExit();
+    Console.Error.Write(error);
+    // Hosted runners also have dotnet on PATH, which sync must not fall back to.
+    Expect(!error.Contains("No toolchain SDK in sync's runfiles", StringComparison.Ordinal), "sync restored with dotnet from PATH, not the toolchain's SDK.");
     Expect(p.ExitCode == 0, "sync --bootstrap-lock of a PackageReference project exited nonzero.");
 }
 var bootLock = Path.Combine(bootRoot, "packages.lock.json");

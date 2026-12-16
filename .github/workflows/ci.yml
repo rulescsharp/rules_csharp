@@ -226,6 +226,22 @@ jobs:
           bazel build @bazel_tools//src/conditions:host_windows
           test "$(env -u DOTNET_ROOT -u DOTNET_ROOT_X64 -u DOTNET_ROOT_ARM64 ./bazel-bin/hello | tr -d '\r')" = "$(printf 'Hello, Bazel!\nDebug build. Build with -c opt for Release.\nBuilt for .NET 8 or newer.')"
 
+      - name: Write the from_csproj BUILD files again with sync
+        # The BUILD files in from_csproj came from sync --from-csproj, so writing them again must give the same
+        # files, and the app they describe must run.
+        working-directory: examples
+        run: |
+          rm from_csproj/*/BUILD.bazel
+          bazel run @rules_csharp//csharp:sync -- --from-csproj
+          git diff --exit-code -- from_csproj
+          if grep -l $'\r' from_csproj/*/BUILD.bazel; then exit 1; fi
+          test "$(bazel run //from_csproj/ShapesApp | tr -d '\r')" = "Area: 12.57"
+
+      - name: Build dotnet new templates from the BUILD files sync writes
+        # console, classlib, mstest and xunit projects from the toolchain's SDK must build and test with the BUILD
+        # files sync --from-csproj writes for them, with no edit, and sync must then write their IDE projects.
+        run: tests/templates/from_csproj.sh "$RUNNER_TEMP/templates"
+
       - name: Run checked_add example
         working-directory: examples
         run: test "$(bazel run //:checked_add | tr -d '\r')" = $'3\noverflow'
