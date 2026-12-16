@@ -6,9 +6,6 @@ using RulesCsharp.Tests;
 
 // sync --from-csproj writes BUILD.bazel files from SDK-style projects as dotnet msbuild evaluates them.
 var sync = Runfiles.Find("//csharp:sync", key => key.EndsWith("csharp/sync" + (OperatingSystem.IsWindows() ? ".exe" : ""), StringComparison.Ordinal));
-// Hosted runners have dotnet on PATH, so drop it to show sync runs the toolchain's SDK from its runfiles.
-var dotnetName = OperatingSystem.IsWindows() ? "dotnet.exe" : "dotnet";
-var path = string.Join(Path.PathSeparator, (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator).Where(d => !File.Exists(Path.Combine(d, dotnetName))));
 
 void Expect(bool condition, string failure)
 {
@@ -198,20 +195,29 @@ Directory.CreateSymbolicLink(Path.Combine(root, "out", "ws"), root);
 
 (int Code, string Output) RunSync()
 {
-    var psi = new ProcessStartInfo(sync) { UseShellExecute = false, RedirectStandardOutput = true };
+    var psi = new ProcessStartInfo(sync) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
     psi.ArgumentList.Add("--from-csproj");
     psi.ArgumentList.Add($"--workspace={root}");
-    psi.Environment["PATH"] = path;
     psi.Environment.Remove("DOTNET_ROOT");
     psi.Environment["DOTNET_CLI_HOME"] = home;
     psi.Environment["NUGET_PACKAGES"] = Path.Combine(home, "packages");
     psi.Environment["HOME"] = home;
+    // NuGet on Windows finds its user and machine-wide config folders through these, which a Bazel test doesn't inherit.
+    psi.Environment["USERPROFILE"] = home;
+    psi.Environment["APPDATA"] = home;
+    psi.Environment["LOCALAPPDATA"] = home;
+    psi.Environment["ProgramFiles"] = home;
+    psi.Environment["ProgramFiles(x86)"] = home;
     psi.Environment["DOTNET_NOLOGO"] = "1";
     psi.Environment["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1";
     using var p = Process.Start(psi)!;
+    var error = p.StandardError.ReadToEndAsync();
     string output = p.StandardOutput.ReadToEnd();
     p.WaitForExit();
     Console.Write(output);
+    Console.Error.Write(error.Result);
+    // Hosted runners also have dotnet on PATH, which sync must not fall back to.
+    Expect(!error.Result.Contains("No toolchain SDK in sync's runfiles", StringComparison.Ordinal), "sync evaluated projects with dotnet from PATH, not the toolchain's SDK.");
     return (p.ExitCode, output);
 }
 

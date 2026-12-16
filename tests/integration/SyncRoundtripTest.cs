@@ -1,7 +1,6 @@
 using System;
 using System.Diagnostics;
 using System.IO;
-using System.Linq;
 using RulesCsharp.Tests;
 
 var sync = Runfiles.Find("//csharp:sync", key => key.EndsWith("csharp/sync" + (OperatingSystem.IsWindows() ? ".exe" : ""), StringComparison.Ordinal));
@@ -17,15 +16,10 @@ void Expect(bool condition, string failure)
 
 bool FileHas(string path, string text) => File.ReadAllText(path).Contains(text, StringComparison.Ordinal);
 
-// Hosted runners have dotnet on PATH, so drop it to show sync runs the toolchain's SDK from its runfiles.
-var dotnetName = OperatingSystem.IsWindows() ? "dotnet.exe" : "dotnet";
-var path = string.Join(Path.PathSeparator, (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator).Where(d => !File.Exists(Path.Combine(d, dotnetName))));
-
 // Runs sync's dotnet against a private home. NuGet on Windows finds its user and machine-wide config folders
 // through APPDATA and ProgramFiles, which a Bazel test doesn't inherit, so point those at the home too.
 void IsolateDotnet(ProcessStartInfo psi, string home)
 {
-    psi.Environment["PATH"] = path;
     psi.Environment.Remove("DOTNET_ROOT");
     psi.Environment["DOTNET_MULTILEVEL_LOOKUP"] = "0";
     psi.Environment["DOTNET_NOLOGO"] = "1";
@@ -77,13 +71,17 @@ File.WriteAllText(Path.Combine(app, "App.csproj"), """
     </Project>
     """);
 var bootHome = Path.Combine(bootRoot, "home");
-var bootPsi = new ProcessStartInfo(sync) { UseShellExecute = false };
+var bootPsi = new ProcessStartInfo(sync) { UseShellExecute = false, RedirectStandardError = true };
 bootPsi.ArgumentList.Add("--workspace=" + bootRoot);
 bootPsi.ArgumentList.Add("--bootstrap-lock");
 IsolateDotnet(bootPsi, bootHome);
 using (var p = Process.Start(bootPsi)!)
 {
+    string error = p.StandardError.ReadToEnd();
     p.WaitForExit();
+    Console.Error.Write(error);
+    // Hosted runners also have dotnet on PATH, which sync must not fall back to.
+    Expect(!error.Contains("No toolchain SDK in sync's runfiles", StringComparison.Ordinal), "sync restored with dotnet from PATH, not the toolchain's SDK.");
     Expect(p.ExitCode == 0, "sync --bootstrap-lock of a PackageReference project exited nonzero.");
 }
 var bootLock = Path.Combine(bootRoot, "packages.lock.json");
