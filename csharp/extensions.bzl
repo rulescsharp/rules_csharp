@@ -428,6 +428,8 @@ NuGet checks it. The extension then pins the sha256 of each downloaded file,
 which MODULE.bazel.lock records. Later fetches check that sha256 and are
 served from the repository cache. On Bazel 8.5 and later the pins also hold
 when `packages.lock.json` changes, so only new packages need the network.
+A repo that uses Central Package Management works as is, since the lock already
+holds every resolved version.
 
 Packages come from `local_package_dirs` first, then `feeds` (or the sources
 in `nuget_config`), then nuget.org. Set `use_public_sources = False` to
@@ -456,7 +458,7 @@ hub's sources and credentials. Tags from other modules only add packages.
             doc = "Host to authentication pattern mappings.",
         ),
         "directory_packages_props": attr.label(
-            doc = "Path to Directory.Packages.props file.",
+            doc = "Deprecated and ignored. Remove it, a later release drops it.",
         ),
         "feeds": attr.string_list(
             doc = """Package feed URLs, tried in order. Each is a v3 feed's `index.json`, the

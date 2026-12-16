@@ -31,7 +31,6 @@ register_toolchains("@dotnet_toolchains//:all")
 nuget = use_extension("//csharp:extensions.bzl", "nuget", dev_dependency = True)
 nuget.from_lock(
     packages_lock_json = "//tests/integration:packages.lock.json",
-    directory_packages_props = "//tests/integration:Directory.Packages.props",
 )
 nuget.from_lock(
     name = "pinned_nuget",
