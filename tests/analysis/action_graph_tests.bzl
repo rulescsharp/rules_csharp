@@ -846,15 +846,19 @@ def _package_overrides_action_test_impl(ctx):
 
     # The package ships the same generator as the pack. Like dotnet build, the pack copy wins when its
     # PackageOverrides.txt lists the package at that version or newer, else the package copy does.
-    logging = [a for a in compile_actions[0].argv if a.startswith("-analyzer:") and a.endswith("/Microsoft.Extensions.Logging.Generators.dll")]
-    asserts.equals(env, 1, len(logging), "Expected one logging generator, got: %s" % logging)
-    asserts.equals(env, ctx.attr.pack_wins, len(logging) == 1 and "/Microsoft.AspNetCore.App.Ref/" in logging[0], "Got: %s" % logging)
+    copies = [a for a in compile_actions[0].argv if a.startswith(ctx.attr.option) and a.endswith("/" + ctx.attr.file)]
+    asserts.equals(env, 1, len(copies), "Expected one %s, got: %s" % (ctx.attr.file, copies))
+    asserts.equals(env, ctx.attr.pack_wins, len(copies) == 1 and ".App.Ref/" in copies[0], "Got: %s" % copies)
 
     return analysistest.end(env)
 
 package_overrides_action_test = analysistest.make(
     _package_overrides_action_test_impl,
-    attrs = {"pack_wins": attr.bool(mandatory = True)},
+    attrs = {
+        "file": attr.string(default = "Microsoft.Extensions.Logging.Generators.dll"),
+        "option": attr.string(default = "-analyzer:"),
+        "pack_wins": attr.bool(mandatory = True),
+    },
 )
 
 def _sdk_ca_analyzers_action_test_impl(ctx):

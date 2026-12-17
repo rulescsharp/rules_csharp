@@ -97,7 +97,14 @@ False, other tags can't turn it back on.""",
     },
 )
 
-_REF_PACK_BUILD = """package(default_visibility = ["//visibility:public"])
+_REF_PACK_BUILD = """load("@rules_csharp//csharp/private:toolchain_impl.bzl", "package_overrides")
+
+package(default_visibility = ["//visibility:public"])
+
+package_overrides(
+    name = "package_overrides",
+    overrides = {package_overrides},
+)
 
 filegroup(
     name = "ref_pack",
@@ -111,7 +118,14 @@ filegroup(
 )
 """
 
-_ASPNETCORE_REF_PACK_BUILD = """package(default_visibility = ["//visibility:public"])
+_ASPNETCORE_REF_PACK_BUILD = """load("@rules_csharp//csharp/private:toolchain_impl.bzl", "package_overrides")
+
+package(default_visibility = ["//visibility:public"])
+
+package_overrides(
+    name = "package_overrides",
+    overrides = {package_overrides},
+)
 
 filegroup(
     name = "aspnetcore_ref_pack",

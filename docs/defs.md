@@ -23,7 +23,7 @@ the projects.
 <pre>
 load("@rules_csharp//csharp:defs.bzl", "csharp_analyzer_import")
 
-csharp_analyzer_import(<a href="#csharp_analyzer_import-name">name</a>, <a href="#csharp_analyzer_import-analysis_level_configs">analysis_level_configs</a>, <a href="#csharp_analyzer_import-analyzers">analyzers</a>, <a href="#csharp_analyzer_import-dlls">dlls</a>)
+csharp_analyzer_import(<a href="#csharp_analyzer_import-name">name</a>, <a href="#csharp_analyzer_import-analysis_level_configs">analysis_level_configs</a>, <a href="#csharp_analyzer_import-analyzers">analyzers</a>, <a href="#csharp_analyzer_import-dlls">dlls</a>, <a href="#csharp_analyzer_import-nuget_package">nuget_package</a>)
 </pre>
 
 Imports precompiled Roslyn analyzer and source generator assemblies.
@@ -37,6 +37,7 @@ Imports precompiled Roslyn analyzer and source generator assemblies.
 | <a id="csharp_analyzer_import-analysis_level_configs"></a>analysis_level_configs |  The `analysislevel_<N>_default.globalconfig` files of the Microsoft.CodeAnalysis.NetAnalyzers package. A compile passes the one for its target framework, like the package's targets in dotnet build.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="csharp_analyzer_import-analyzers"></a>analyzers |  Precompiled Roslyn analyzer DLL files.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="csharp_analyzer_import-dlls"></a>dlls |  Precompiled implementation assembly DLL files.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
+| <a id="csharp_analyzer_import-nuget_package"></a>nuget_package |  The NuGet package this target comes from, as `<id>/<version>`. NuGet package repositories set it, so a compile can settle a file that the package and a targeting pack both ship from the pack's PackageOverrides.txt, like dotnet build.   | String | optional |  `""`  |
 
 
 <a id="csharp_analyzer_library"></a>
@@ -51,8 +52,9 @@ csharp_analyzer_library(<a href="#csharp_analyzer_library-name">name</a>, <a hre
                         <a href="#csharp_analyzer_library-copy_to_output">copy_to_output</a>, <a href="#csharp_analyzer_library-defines">defines</a>, <a href="#csharp_analyzer_library-dlls">dlls</a>, <a href="#csharp_analyzer_library-editorconfig_files">editorconfig_files</a>, <a href="#csharp_analyzer_library-exports">exports</a>,
                         <a href="#csharp_analyzer_library-framework_references">framework_references</a>, <a href="#csharp_analyzer_library-generate_assembly_info">generate_assembly_info</a>, <a href="#csharp_analyzer_library-generate_documentation_file">generate_documentation_file</a>,
                         <a href="#csharp_analyzer_library-implicit_usings">implicit_usings</a>, <a href="#csharp_analyzer_library-internals_visible_to">internals_visible_to</a>, <a href="#csharp_analyzer_library-langversion">langversion</a>, <a href="#csharp_analyzer_library-native_libs">native_libs</a>, <a href="#csharp_analyzer_library-nowarn">nowarn</a>,
-                        <a href="#csharp_analyzer_library-nullable">nullable</a>, <a href="#csharp_analyzer_library-output_assembly">output_assembly</a>, <a href="#csharp_analyzer_library-plugins">plugins</a>, <a href="#csharp_analyzer_library-reference_aliases">reference_aliases</a>, <a href="#csharp_analyzer_library-runtime_dlls">runtime_dlls</a>, <a href="#csharp_analyzer_library-sdk">sdk</a>,
-                        <a href="#csharp_analyzer_library-target_framework">target_framework</a>, <a href="#csharp_analyzer_library-target_type">target_type</a>, <a href="#csharp_analyzer_library-usings">usings</a>, <a href="#csharp_analyzer_library-version">version</a>, <a href="#csharp_analyzer_library-warn_as_error">warn_as_error</a>, <a href="#csharp_analyzer_library-warning_level">warning_level</a>)
+                        <a href="#csharp_analyzer_library-nuget_package">nuget_package</a>, <a href="#csharp_analyzer_library-nullable">nullable</a>, <a href="#csharp_analyzer_library-output_assembly">output_assembly</a>, <a href="#csharp_analyzer_library-plugins">plugins</a>, <a href="#csharp_analyzer_library-reference_aliases">reference_aliases</a>,
+                        <a href="#csharp_analyzer_library-runtime_dlls">runtime_dlls</a>, <a href="#csharp_analyzer_library-sdk">sdk</a>, <a href="#csharp_analyzer_library-target_framework">target_framework</a>, <a href="#csharp_analyzer_library-target_type">target_type</a>, <a href="#csharp_analyzer_library-usings">usings</a>, <a href="#csharp_analyzer_library-version">version</a>,
+                        <a href="#csharp_analyzer_library-warn_as_error">warn_as_error</a>, <a href="#csharp_analyzer_library-warning_level">warning_level</a>)
 </pre>
 
 Compiles Roslyn analyzer or source generator assemblies.
@@ -86,6 +88,7 @@ Compiles Roslyn analyzer or source generator assemblies.
 | <a id="csharp_analyzer_library-langversion"></a>langversion |  C# language version, the same as MSBuild `LangVersion`, such as `13`, `latest` or `preview`. Unset, it is the default C# version of the target framework like dotnet build, so `net8.0` compiles as C# 12 and `net10.0` as C# 14, whichever SDK compiles. See [C# language versioning](https://learn.microsoft.com/dotnet/csharp/language-reference/language-versioning).   | String | optional |  `""`  |
 | <a id="csharp_analyzer_library-native_libs"></a>native_libs |  Shared libraries for `DllImport`, such as a `cc_shared_library`. They land next to the app's dll, with the shared libraries in their runfiles, for every app that depends on this target. A plain `cc_library` needs a `cc_shared_library` around it.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="csharp_analyzer_library-nowarn"></a>nowarn |  Compiler diagnostic codes to suppress, the same as MSBuild `NoWarn`. CS1701 and CS1702 are always suppressed like in MSBuild, so a target on a newer framework than its dependencies builds quietly.   | List of strings | optional |  `[]`  |
+| <a id="csharp_analyzer_library-nuget_package"></a>nuget_package |  The NuGet package this target comes from, as `<id>/<version>`. NuGet package repositories set it, so a compile can settle a file that the package and a targeting pack both ship from the pack's PackageOverrides.txt, like dotnet build.   | String | optional |  `""`  |
 | <a id="csharp_analyzer_library-nullable"></a>nullable |  Nullable context, the same as MSBuild `Nullable`: `enable`, `disable`, `warnings` or `annotations`. The default `enable` matches the `dotnet new` templates. A project with no `<Nullable>` compiles with `disable`, so set `nullable = "disable"` for code that has not moved to nullable reference types.   | String | optional |  `"enable"`  |
 | <a id="csharp_analyzer_library-output_assembly"></a>output_assembly |  Name of the compiled assembly, the same as MSBuild `AssemblyName`. Defaults to the target name, or its last part when the name has a slash. It names the dll, pdb and reference assembly, and for executables the runtimeconfig.json and deps.json, and it is the default prefix of embedded resource names. The executable Bazel runs keeps the target name. Two assemblies with the same name can't load into one app, so an executable fails analysis when two of its assemblies share a name and one of them is built from sources.   | String | optional |  `""`  |
 | <a id="csharp_analyzer_library-plugins"></a>plugins |  Roslyn analyzer and generator plugins.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
@@ -185,7 +188,8 @@ do from a `dotnet publish` folder. A value in `env`, or a content root the app s
 load("@rules_csharp//csharp:defs.bzl", "csharp_import")
 
 csharp_import(<a href="#csharp_import-name">name</a>, <a href="#csharp_import-deps">deps</a>, <a href="#csharp_import-analyzers">analyzers</a>, <a href="#csharp_import-compile_refs">compile_refs</a>, <a href="#csharp_import-dlls">dlls</a>, <a href="#csharp_import-exports">exports</a>, <a href="#csharp_import-interceptors_namespaces">interceptors_namespaces</a>,
-              <a href="#csharp_import-native_libs">native_libs</a>, <a href="#csharp_import-plugins">plugins</a>, <a href="#csharp_import-runtime_dlls">runtime_dlls</a>, <a href="#csharp_import-satellites">satellites</a>, <a href="#csharp_import-target_framework">target_framework</a>, <a href="#csharp_import-test_runtime_dlls">test_runtime_dlls</a>)
+              <a href="#csharp_import-native_libs">native_libs</a>, <a href="#csharp_import-nuget_package">nuget_package</a>, <a href="#csharp_import-plugins">plugins</a>, <a href="#csharp_import-runtime_dlls">runtime_dlls</a>, <a href="#csharp_import-satellites">satellites</a>, <a href="#csharp_import-target_framework">target_framework</a>,
+              <a href="#csharp_import-test_runtime_dlls">test_runtime_dlls</a>)
 </pre>
 
 Imports precompiled reference and implementation assemblies.
@@ -203,6 +207,7 @@ Imports precompiled reference and implementation assemblies.
 | <a id="csharp_import-exports"></a>exports |  Dependencies exported to downstream consumers.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="csharp_import-interceptors_namespaces"></a>interceptors_namespaces |  Namespaces to enable interceptors in for targets that compile against this import, merged into one `-features:InterceptorsNamespaces=` with those of other imports and `additional_compiler_options`. NuGet package repos set it from the InterceptorsNamespaces their MSBuild targets always add.   | List of strings | optional |  `[]`  |
 | <a id="csharp_import-native_libs"></a>native_libs |  Unmanaged target platform shared libraries.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
+| <a id="csharp_import-nuget_package"></a>nuget_package |  The NuGet package this target comes from, as `<id>/<version>`. NuGet package repositories set it, so a compile can settle a file that the package and a targeting pack both ship from the pack's PackageOverrides.txt, like dotnet build.   | String | optional |  `""`  |
 | <a id="csharp_import-plugins"></a>plugins |  Roslyn analyzer and generator plugins.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="csharp_import-runtime_dlls"></a>runtime_dlls |  Precompiled runtime implementation assembly DLL files.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="csharp_import-satellites"></a>satellites |  Satellite resource assemblies, each in a directory named after its culture such as `fr/Name.resources.dll`. An executable places them in that directory next to its assembly.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
@@ -358,7 +363,7 @@ coverage wrapper there.
 <pre>
 load("@rules_csharp//csharp:defs.bzl", "CSharpAnalyzerInfo")
 
-CSharpAnalyzerInfo(*, <a href="#CSharpAnalyzerInfo-analyzers">analyzers</a>)
+CSharpAnalyzerInfo(*, <a href="#CSharpAnalyzerInfo-analyzers">analyzers</a>, <a href="#CSharpAnalyzerInfo-nuget_packages">nuget_packages</a>)
 </pre>
 
 Propagates Roslyn analyzer and source generator assembly files.
@@ -368,6 +373,7 @@ Propagates Roslyn analyzer and source generator assembly files.
 | Name  | Description | Default Value |
 | :------------- | :------------- | :------------- |
 | <a id="CSharpAnalyzerInfo-analyzers"></a>analyzers | Depset of Roslyn analyzer and generator assembly Files, plus the AnalysisLevel `.globalconfig` Files of the Microsoft.CodeAnalysis.NetAnalyzers package. | `None` |
+| <a id="CSharpAnalyzerInfo-nuget_packages"></a>nuget_packages | Depset of structs with the `file`, NuGet `id` and `version` of each analyzer that a NuGet package ships. | `None` |
 
 
 <a id="CSharpInfo"></a>
@@ -379,8 +385,9 @@ load("@rules_csharp//csharp:defs.bzl", "CSharpInfo")
 
 CSharpInfo(*, <a href="#CSharpInfo-compile_ref">compile_ref</a>, <a href="#CSharpInfo-compile_refs">compile_refs</a>, <a href="#CSharpInfo-runtime_dll">runtime_dll</a>, <a href="#CSharpInfo-transitive_compile_refs">transitive_compile_refs</a>,
            <a href="#CSharpInfo-transitive_runtime_dlls">transitive_runtime_dlls</a>, <a href="#CSharpInfo-transitive_native_libs">transitive_native_libs</a>, <a href="#CSharpInfo-target_framework">target_framework</a>, <a href="#CSharpInfo-compilation">compilation</a>, <a href="#CSharpInfo-pdb">pdb</a>,
-           <a href="#CSharpInfo-xml_doc">xml_doc</a>, <a href="#CSharpInfo-friend_refs">friend_refs</a>, <a href="#CSharpInfo-framework_references">framework_references</a>, <a href="#CSharpInfo-interceptors_namespaces">interceptors_namespaces</a>, <a href="#CSharpInfo-transitive_assemblies">transitive_assemblies</a>,
-           <a href="#CSharpInfo-transitive_content">transitive_content</a>, <a href="#CSharpInfo-transitive_pdbs">transitive_pdbs</a>, <a href="#CSharpInfo-transitive_satellites">transitive_satellites</a>, <a href="#CSharpInfo-transitive_test_runtime_dlls">transitive_test_runtime_dlls</a>)
+           <a href="#CSharpInfo-xml_doc">xml_doc</a>, <a href="#CSharpInfo-friend_refs">friend_refs</a>, <a href="#CSharpInfo-framework_references">framework_references</a>, <a href="#CSharpInfo-nuget_packages">nuget_packages</a>, <a href="#CSharpInfo-interceptors_namespaces">interceptors_namespaces</a>,
+           <a href="#CSharpInfo-transitive_assemblies">transitive_assemblies</a>, <a href="#CSharpInfo-transitive_content">transitive_content</a>, <a href="#CSharpInfo-transitive_pdbs">transitive_pdbs</a>, <a href="#CSharpInfo-transitive_satellites">transitive_satellites</a>,
+           <a href="#CSharpInfo-transitive_test_runtime_dlls">transitive_test_runtime_dlls</a>)
 </pre>
 
 Propagates compilation references, runtime assemblies, and unmanaged libraries.
@@ -401,6 +408,7 @@ Propagates compilation references, runtime assemblies, and unmanaged libraries.
 | <a id="CSharpInfo-xml_doc"></a>xml_doc | XML documentation File written with `generate_documentation_file`, or None. | `None` |
 | <a id="CSharpInfo-friend_refs"></a>friend_refs | Depset of structs with `public` and `internal` reference assembly Files and the `friends` assembly names of each library with `internals_visible_to`. A friend compiles against `internal`, every other dependent against `public`. | `None` |
 | <a id="CSharpInfo-framework_references"></a>framework_references | Depset of shared framework names (for example Microsoft.AspNetCore.App) this target and its dependencies need at compile time and run time. | `None` |
+| <a id="CSharpInfo-nuget_packages"></a>nuget_packages | Depset of structs with the `file`, NuGet `id` and `version` of each compile reference that a NuGet package ships, from this target and its dependencies. | `None` |
 | <a id="CSharpInfo-interceptors_namespaces"></a>interceptors_namespaces | Depset of namespace strings that NuGet packages among the direct dependencies, and the imports they pull in, enable interceptors in, the way their MSBuild targets add to InterceptorsNamespaces. Compiling dependents pass them to csc. | `None` |
 | <a id="CSharpInfo-transitive_assemblies"></a>transitive_assemblies | Preorder depset of structs with the `target_framework`, `runtime_dll`, `pdb`, `compile_refs` and `application_part` (True when it compiled `.cshtml` files) of each library built from source here and in its dependencies, so a dependent keeps one copy of a library built for two frameworks. | `None` |
 | <a id="CSharpInfo-transitive_content"></a>transitive_content | Depset of structs with a `path` in the app directory, the `file` that lands there and the `dll` of the library built from sources that brought it, else None, from the `content` and `copy_to_output` of this target and its dependencies. | `None` |
@@ -418,9 +426,9 @@ load("@rules_csharp//csharp:defs.bzl", "CSharpToolchainInfo")
 
 CSharpToolchainInfo(*, <a href="#CSharpToolchainInfo-aspnetcore_ref_pack">aspnetcore_ref_pack</a>, <a href="#CSharpToolchainInfo-aspnetcore_ref_pack_analyzers">aspnetcore_ref_pack_analyzers</a>, <a href="#CSharpToolchainInfo-csc_dll">csc_dll</a>, <a href="#CSharpToolchainInfo-csc_worker">csc_worker</a>,
                     <a href="#CSharpToolchainInfo-csc_worker_files">csc_worker_files</a>, <a href="#CSharpToolchainInfo-dotnet_env">dotnet_env</a>, <a href="#CSharpToolchainInfo-dotnet_muxer">dotnet_muxer</a>, <a href="#CSharpToolchainInfo-dotnet_runtime_files">dotnet_runtime_files</a>, <a href="#CSharpToolchainInfo-host_model">host_model</a>,
-                    <a href="#CSharpToolchainInfo-host_pack">host_pack</a>, <a href="#CSharpToolchainInfo-host_rid">host_rid</a>, <a href="#CSharpToolchainInfo-analysis_level_configs">analysis_level_configs</a>, <a href="#CSharpToolchainInfo-net_analyzers">net_analyzers</a>, <a href="#CSharpToolchainInfo-razor_generator">razor_generator</a>,
-                    <a href="#CSharpToolchainInfo-ref_pack">ref_pack</a>, <a href="#CSharpToolchainInfo-ref_pack_analyzers">ref_pack_analyzers</a>, <a href="#CSharpToolchainInfo-runtime_muxer">runtime_muxer</a>, <a href="#CSharpToolchainInfo-runtime_pack">runtime_pack</a>, <a href="#CSharpToolchainInfo-sdk_files">sdk_files</a>, <a href="#CSharpToolchainInfo-sdk_version">sdk_version</a>,
-                    <a href="#CSharpToolchainInfo-supports_path_mapping">supports_path_mapping</a>, <a href="#CSharpToolchainInfo-target_framework">target_framework</a>, <a href="#CSharpToolchainInfo-target_rid">target_rid</a>)
+                    <a href="#CSharpToolchainInfo-host_pack">host_pack</a>, <a href="#CSharpToolchainInfo-host_rid">host_rid</a>, <a href="#CSharpToolchainInfo-analysis_level_configs">analysis_level_configs</a>, <a href="#CSharpToolchainInfo-net_analyzers">net_analyzers</a>, <a href="#CSharpToolchainInfo-package_overrides">package_overrides</a>,
+                    <a href="#CSharpToolchainInfo-razor_generator">razor_generator</a>, <a href="#CSharpToolchainInfo-ref_pack">ref_pack</a>, <a href="#CSharpToolchainInfo-ref_pack_analyzers">ref_pack_analyzers</a>, <a href="#CSharpToolchainInfo-runtime_muxer">runtime_muxer</a>, <a href="#CSharpToolchainInfo-runtime_pack">runtime_pack</a>,
+                    <a href="#CSharpToolchainInfo-sdk_files">sdk_files</a>, <a href="#CSharpToolchainInfo-sdk_version">sdk_version</a>, <a href="#CSharpToolchainInfo-supports_path_mapping">supports_path_mapping</a>, <a href="#CSharpToolchainInfo-target_framework">target_framework</a>, <a href="#CSharpToolchainInfo-target_rid">target_rid</a>)
 </pre>
 
 Defines resolved C# SDK tools, packs, and target monikers.
@@ -442,6 +450,7 @@ Defines resolved C# SDK tools, packs, and target monikers.
 | <a id="CSharpToolchainInfo-host_rid"></a>host_rid | Host runtime identifier string. | `None` |
 | <a id="CSharpToolchainInfo-analysis_level_configs"></a>analysis_level_configs | Dictionary from file name to the SDK's analysislevel_<N>_default.globalconfig Files. | `None` |
 | <a id="CSharpToolchainInfo-net_analyzers"></a>net_analyzers | Depset of the SDK's CA analyzer Files that compiles pass by default, like dotnet build. | `None` |
+| <a id="CSharpToolchainInfo-package_overrides"></a>package_overrides | Struct with the `netcore` and `aspnetcore` dicts of the packages each targeting pack replaces, by lowercased NuGet id, to the newest version it replaces, from its data/PackageOverrides.txt. | `None` |
 | <a id="CSharpToolchainInfo-razor_generator"></a>razor_generator | Depset of the SDK's Razor source generator Files that compiles pass when srcs include .razor or .cshtml files. | `None` |
 | <a id="CSharpToolchainInfo-ref_pack"></a>ref_pack | Depset of reference assembly Files for target framework. | `None` |
 | <a id="CSharpToolchainInfo-ref_pack_analyzers"></a>ref_pack_analyzers | Depset of source generator and analyzer Files from the target framework's targeting pack. | `None` |

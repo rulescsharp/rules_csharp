@@ -301,6 +301,74 @@ def _razor_properties(assembly, major, sdk_version):
     razor_major = major if sdk_major >= 11 else min(major, 9)
     return "build_property.RootNamespace = %s\nbuild_property.RazorLangVersion = %d.0\n" % (assembly, razor_major)
 
+NUGET_PACKAGE_DOC = "The NuGet package this target comes from, as `<id>/<version>`. NuGet package repositories set it, so a compile can settle a file that the package and a targeting pack both ship from the pack's PackageOverrides.txt, like dotnet build."
+
+def _nuget_packages(infos, files = [], package = ""):
+    """Returns the depset of NuGet package origins of `infos` (CSharpInfo or CSharpAnalyzerInfo values), plus those of `files` from `package`."""
+    id, _, version = package.partition("/")
+    return depset(
+        [struct(file = f, id = id, version = version) for f in files] if id and version else [],
+        transitive = [getattr(info, "nuget_packages", depset()) for info in infos],
+    )
+
+def _nuget_version(version):
+    # NuGet orders versions by up to four numbers, then prerelease labels, where a release beats any prerelease,
+    # letters beat numbers and case doesn't matter. Build metadata after + doesn't count.
+    core, _, pre = version.split("+")[0].partition("-")
+    numbers = [int(n) for n in core.split(".")[:4] if n.isdigit()]
+    labels = [(0, int(l), "") if l.isdigit() else (1, 0, l.lower()) for l in pre.split(".")] if pre else []
+    return (numbers + [0, 0, 0, 0])[:4], not pre, labels
+
+def _settle_pack_clashes(ctx, files, pack_files, origins, overrides):
+    """Drops the files a targeting pack and a NuGet package both ship, the way dotnet build settles them.
+
+    The pack's copy wins when the pack's PackageOverrides.txt lists the package at its version or newer, else the
+    package's copy wins. Two other files with one name fail analysis, unless both are prebuilt, where the first in
+    dependency order stays like the runtime copies of ADR-0009.
+
+    Args:
+      ctx: The rule context.
+      files: Reference or analyzer Files, pack files first.
+      pack_files: Dict of the targeting pack Files.
+      origins: Dict of NuGet package origin structs by File.
+      overrides: Dict of lowercased package id to the newest version the pack replaces.
+
+    Returns:
+      The Files to keep.
+    """
+    by_name = {}
+    for f in files:
+        by_name.setdefault(f.basename.lower(), []).append(f)
+    dropped = {}
+    for name, same in by_name.items():
+        if len(same) < 2:
+            continue
+        packs = [f for f in same if f in pack_files]
+        rest = [f for f in same if f not in pack_files]
+        for f in rest:
+            origin = origins.get(f)
+            if packs and origin:
+                override = overrides.get(origin.id.lower())
+                if override != None and _nuget_version(override) >= _nuget_version(origin.version):
+                    dropped[f] = True
+                else:
+                    for p in packs:
+                        dropped[p] = True
+        # The same prebuilt dll can arrive through two configurations, such as a library built for two frameworks.
+        kept = {f: True for f in same if f not in dropped}.keys()
+        for first, f in zip(kept, kept[1:]):
+            if not (first.is_source and f.is_source) and first.owner != f.owner:
+                fail("{} passes two files named {}, {} from {} and {} from {}. Remove one of them from deps or plugins.".format(
+                    ctx.label,
+                    f.basename,
+                    first.path,
+                    first.owner,
+                    f.path,
+                    f.owner,
+                ))
+            dropped[f] = True
+    return [f for f in files if f not in dropped]
+
 def compile_assembly(ctx, srcs, deps, exports, target_framework, is_analyzer = False, out_dir = "", extra_srcs = [], target_type = None):
     """Implements compile, with the output directory, the sources that go after the synthesized ones and a target_type that overrides the attribute."""
     toolchain = csharp_toolchain(ctx)
@@ -336,8 +404,9 @@ def compile_assembly(ctx, srcs, deps, exports, target_framework, is_analyzer = F
             transitive_compile_depsets.append(dep[CSharpInfo].transitive_compile_refs)
 
     # Analyzers from plugins and deps. The targeting pack ones go first once the frameworks are known.
+    plugins = list(getattr(ctx.attr, "plugins", []))
     analyzer_depsets = []
-    for plugin in getattr(ctx.attr, "plugins", []):
+    for plugin in plugins:
         if CSharpAnalyzerInfo in plugin:
             analyzer_depsets.append(plugin[CSharpAnalyzerInfo].analyzers)
     for dep in deps:
@@ -453,17 +522,11 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
             continue
         args.append(_expand_option(ctx, opt))
 
-    # Toolchain reference assemblies
-    for ref in toolchain.ref_pack.to_list():
-        args.append(("-reference:%s", ref))
-
     sdk_flavor = compilation.sdk
     uses_aspnetcore = _ASPNETCORE_APP in compilation.framework_references
     aspnet_depsets = []
     if uses_aspnetcore and toolchain.aspnetcore_ref_pack:
         aspnet_depsets.append(toolchain.aspnetcore_ref_pack)
-        for ref in toolchain.aspnetcore_ref_pack.to_list():
-            args.append(("-reference:%s", ref))
 
     # dotnet build runs the generators of every targeting pack the project references.
     pack_analyzers = [toolchain.ref_pack_analyzers]
@@ -477,9 +540,18 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
         args.append("-features:InterceptorsNamespaces=" + ";".join(interceptors_namespaces))
 
     # Packages such as Microsoft.Extensions.Logging.Abstractions ship a pack generator too, and csc fails with CS0102
-    # when both copies run. CscWorker keeps the higher assembly version and the first one on a tie, like dotnet build,
-    # so the pack copies go first.
+    # when both copies run, so the clash is settled below.
     analyzers_depset = depset(transitive = pack_analyzers + analyzer_depsets)
+
+    # References and analyzers a targeting pack and a NuGet package both ship, settled like dotnet build from the
+    # pack's PackageOverrides.txt. The ASP.NET Core pack only counts for a target that uses it.
+    overrides = dict(toolchain.package_overrides.netcore)
+    pack_refs = toolchain.ref_pack.to_list()
+    if uses_aspnetcore and toolchain.aspnetcore_ref_pack:
+        overrides.update(toolchain.package_overrides.aspnetcore)
+        pack_refs += toolchain.aspnetcore_ref_pack.to_list()
+    pack_names = {f: True for f in pack_refs}
+    pack_analyzer_names = {f: True for f in depset(transitive = pack_analyzers).to_list()}
 
     # Dependency compile references. A library that names this assembly in internals_visible_to gives it the
     # reference assembly with internals in place of the public one every other dependent compiles against.
@@ -517,6 +589,18 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
             fail("reference_aliases of {} names {}, which has no reference assembly to alias.".format(ctx.label, target.label))
         for ref in target[CSharpInfo].compile_refs:
             ref_aliases[ref] = aliases
+    ref_origins = {}
+    for o in _nuget_packages([dep[CSharpInfo] for dep in direct_deps_and_exports if CSharpInfo in dep]).to_list():
+        ref_origins.setdefault(o.file, o)
+    settled_refs = _settle_pack_clashes(ctx, pack_refs + dep_compile_refs, pack_names, ref_origins, overrides)
+    settled_set = {f: True for f in settled_refs}
+    dep_compile_refs = [f for f in dep_compile_refs if f in settled_set]
+    pack_refs = [f for f in settled_refs if f in pack_names]
+
+    # Toolchain reference assemblies
+    for ref in pack_refs:
+        args.append(("-reference:%s", ref))
+
     all_compile_refs = [internal_refs.get(ref, ref) for ref in dep_compile_refs]
     for ref, compile_ref in zip(dep_compile_refs, all_compile_refs):
         for alias in ref_aliases.get(ref, ["global"]):
@@ -528,6 +612,11 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
     # buildTransitive/config also turns the SDK's config off, and its targets add the config of that level from the
     # package, or none when it lacks that level. A package without them, like 10.0.100, leaves the SDK's config on.
     all_analyzers = analyzers_depset.to_list()
+    analyzer_origins = {}
+    for o in _nuget_packages([dep[CSharpAnalyzerInfo] for dep in plugins + list(deps) if CSharpAnalyzerInfo in dep]).to_list():
+        analyzer_origins.setdefault(o.file, o)
+    all_analyzers = _settle_pack_clashes(ctx, all_analyzers, pack_analyzer_names, analyzer_origins, overrides)
+    analyzers_depset = depset(all_analyzers)
     analyzers = [a for a in all_analyzers if a.extension != "globalconfig"]
     analysis_level_configs = toolchain.analysis_level_configs
     net_analyzers = toolchain.net_analyzers
@@ -899,6 +988,7 @@ implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
         # The IDE project compiles the same assembly info, references and resources, friends' internals included.
         compilation = struct(**dict(
             compilation_fields,
+            analyzers = [a for a in analyzers if a not in pack_analyzer_names],
             generated_sources = compilation.generated_sources + [assembly_info_file],
             razor_target_paths = razor_target_paths,
             references = all_compile_refs,
@@ -917,6 +1007,7 @@ implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
         transitive_pdbs = transitive_pdbs,
         transitive_test_runtime_dlls = transitive_test_runtime_dlls,
         framework_references = frameworks,
+        nuget_packages = _nuget_packages([dep[CSharpInfo] for dep in direct_deps_and_exports if CSharpInfo in dep]),
         friend_refs = depset(own_friend_refs, transitive = [friend_refs]),
         transitive_satellites = transitive_satellites,
         transitive_content = _transitive_content(ctx, direct_deps_and_exports, out_dll),
@@ -944,6 +1035,7 @@ implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
     if is_analyzer:
         analyzer_info = CSharpAnalyzerInfo(
             analyzers = depset([out_dll]),
+            nuget_packages = depset(),
         )
         providers.append(analyzer_info)
 
@@ -989,7 +1081,9 @@ def _csharp_import_impl(ctx):
     if analyzers:
         analyzer_depsets.append(depset(analyzers))
 
-    for plugin in getattr(ctx.attr, "plugins", []):
+    plugins = list(getattr(ctx.attr, "plugins", []))
+    nuget_package = getattr(ctx.attr, "nuget_package", "")
+    for plugin in plugins:
         if CSharpAnalyzerInfo in plugin:
             analyzer_depsets.append(plugin[CSharpAnalyzerInfo].analyzers)
 
@@ -1008,6 +1102,11 @@ def _csharp_import_impl(ctx):
     transitive_runtime_dlls = depset(transitive = transitive_runtime_depsets, order = "preorder")
     transitive_native_libs = depset(transitive = transitive_native_depsets, order = "preorder")
     analyzers_depset = depset(transitive = analyzer_depsets)
+    analyzer_packages = _nuget_packages(
+        [p[CSharpAnalyzerInfo] for p in plugins + direct_deps if CSharpAnalyzerInfo in p],
+        analyzers,
+        nuget_package,
+    )
 
     primary_compile_ref = compile_refs[0] if compile_refs else None
     primary_runtime_dll = runtime_dlls[0] if runtime_dlls else None
@@ -1032,6 +1131,11 @@ def _csharp_import_impl(ctx):
         transitive_satellites = depset(transitive = transitive_satellite_depsets),
         transitive_content = _transitive_content(ctx, direct_deps),
         framework_references = framework_references(ctx, direct_deps),
+        nuget_packages = _nuget_packages(
+            [dep[CSharpInfo] for dep in direct_deps if CSharpInfo in dep],
+            compile_refs,
+            nuget_package,
+        ),
         interceptors_namespaces = depset(getattr(ctx.attr, "interceptors_namespaces", []), transitive = [
             dep[CSharpInfo].interceptors_namespaces
             for dep in direct_deps
@@ -1054,8 +1158,8 @@ def _csharp_import_impl(ctx):
     )
 
     providers = [csharp_info, default_info]
-    if analyzers or getattr(ctx.attr, "plugins", []):
-        providers.append(CSharpAnalyzerInfo(analyzers = analyzers_depset))
+    if analyzers or plugins:
+        providers.append(CSharpAnalyzerInfo(analyzers = analyzers_depset, nuget_packages = analyzer_packages))
 
     return providers
 
@@ -1068,7 +1172,10 @@ def _csharp_analyzer_library_impl(ctx):
     if not ctx.files.srcs:
         dlls = getattr(ctx.files, "dlls", []) or getattr(ctx.files, "analyzers", [])
         return [
-            CSharpAnalyzerInfo(analyzers = depset(dlls)),
+            CSharpAnalyzerInfo(
+                analyzers = depset(dlls),
+                nuget_packages = _nuget_packages([], dlls, ctx.attr.nuget_package),
+            ),
             DefaultInfo(files = depset(dlls)),
         ]
     return compile(ctx, ctx.files.srcs, ctx.attr.deps, ctx.attr.exports, ctx.attr.target_framework, is_analyzer = True)
@@ -1076,7 +1183,10 @@ def _csharp_analyzer_library_impl(ctx):
 def _csharp_analyzer_import_impl(ctx):
     dlls = list(ctx.files.dlls) + list(ctx.files.analyzers)
     return [
-        CSharpAnalyzerInfo(analyzers = depset(dlls + ctx.files.analysis_level_configs)),
+        CSharpAnalyzerInfo(
+            analyzers = depset(dlls + ctx.files.analysis_level_configs),
+            nuget_packages = _nuget_packages([], dlls, ctx.attr.nuget_package),
+        ),
         DefaultInfo(files = depset(dlls)),
     ]
 
@@ -1253,6 +1363,9 @@ _COMMON_ATTRS = {
 }
 
 _IMPORT_ATTRS = {
+    "nuget_package": attr.string(
+        doc = NUGET_PACKAGE_DOC,
+    ),
     "analyzers": attr.label_list(
         allow_files = [".dll"],
         default = [],
@@ -1328,7 +1441,11 @@ csharp_analyzer_library = rule(
         _COMMON_ATTRS,
         content = attr.label_list(allow_files = True, default = [], doc = "Like a library's `content`, when this target is in `deps`. Unused through `plugins`."),
         copy_to_output = attr.label_keyed_string_dict(allow_files = True, default = {}, doc = "Like a library's `copy_to_output`, when this target is in `deps`. Unused through `plugins`."),
-    ),
+    ) | {
+        "nuget_package": attr.string(
+            doc = NUGET_PACKAGE_DOC,
+        ),
+    },
     cfg = target_framework_transition,
     toolchains = [CSHARP_TOOLCHAIN],
 )
@@ -1357,6 +1474,9 @@ csharp_analyzer_import = rule(
             allow_files = [".dll"],
             default = [],
             doc = "Precompiled implementation assembly DLL files.",
+        ),
+        "nuget_package": attr.string(
+            doc = NUGET_PACKAGE_DOC,
         ),
     },
 )
