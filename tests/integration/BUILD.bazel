@@ -214,6 +214,7 @@ csharp_binary(
         "IdeStrings.resx": "",
     },
     reference_aliases = {":ide_secret": "Secret"},
+    version = "2.3.4-beta.1",
     deps = [":ide_secret"],
 )
 

@@ -388,6 +388,7 @@ foreach (var name in new[] { "ide_secret", "ide_friend" })
 }
 var friend = File.ReadAllText(Path.Combine(package, "ide_friend.bazel.csproj"));
 Console.WriteLine(friend);
+Has(friend, "<Version>2.3.4-beta.1</Version>");
 Has(friend, "<EmbeddedResource Include=\"IdeStrings.resx\" LogicalName=\"ide_friend.IdeStrings.resources\" />");
 Has(friend, "<EmbeddedResource Include=\"IdeStrings.fr.resx\" LogicalName=\"ide_friend.IdeStrings.fr.resources\" />");
 Has(friend, "<EmbeddedResource Include=\"IdeData.txt\" LogicalName=\"ide_friend.%24%28Data%29%40%27x%27%3B%281%29.txt\" />");

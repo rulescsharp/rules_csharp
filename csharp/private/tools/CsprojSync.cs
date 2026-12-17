@@ -330,6 +330,7 @@ namespace RulesCsharp.Tools
             sb.AppendLine($"    <TargetFramework>{X(project.GetProperty("target_framework").GetString()!)}</TargetFramework>");
             sb.AppendLine($"    <OutputType>{X(project.GetProperty("output_type").GetString()!)}</OutputType>");
             sb.AppendLine($"    <AssemblyName>{X(project.GetProperty("output_assembly").GetString()!)}</AssemblyName>");
+            sb.AppendLine($"    <Version>{X(project.GetProperty("version").GetString()!)}</Version>");
             // Projects that depend on this one reference the reference assembly Bazel builds for it. Reporting
             // that file as TargetRefPath lets the IDE match those references to this project, so navigation
             // lands in these sources. dotnet build leaves it alone because no reference assembly is produced here.
@@ -775,10 +776,12 @@ namespace RulesCsharp.Tools
                     Line(sb, $"    internals_visible_to = {List(friends)},");
                 if (!PIs("GenerateAssemblyInfo", "false") && noGenerated.Count > 0)
                     Console.WriteLine($"{where}: {string.Join(", ", noGenerated)} false turns off every generated assembly attribute here, not just that one. Declare the others in a source by hand.");
-                // generate_assembly_info writes the assembly name for company and product, 1.0.0 for the version and no copyright.
+                // generate_assembly_info writes the assembly name for company and product, the version attribute for the version and no copyright.
                 string assembly = P("AssemblyName") == "" ? name : P("AssemblyName");
+                if (assemblyInfo && P("Version") is not ("" or "1.0.0"))
+                    Line(sb, $"    version = {Q(P("Version"))},");
                 if (assemblyInfo)
-                    foreach (var (property, generated) in new[] { ("Version", "1.0.0"), ("AssemblyVersion", ""), ("FileVersion", ""), ("InformationalVersion", ""), ("Company", assembly), ("Product", assembly), ("Copyright", "") })
+                    foreach (var (property, generated) in new[] { ("AssemblyVersion", ""), ("FileVersion", ""), ("InformationalVersion", ""), ("Company", assembly), ("Product", assembly), ("Copyright", "") })
                         if (P(property) != "" && P(property) != generated)
                             Console.WriteLine($"{where}: {property} {P(property)} differs from the generated assembly info. Declare the assembly attributes in a source and set generate_assembly_info = False by hand.");
                 if (framework != "" && !Supported(framework))
