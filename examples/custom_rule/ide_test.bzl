@@ -21,7 +21,7 @@ def _greeting_ide_test_impl(ctx):
         "warning_level": project.warning_level,
     }
     want = {
-        "generated_sources": ["greeting.cs"],
+        "generated_sources": ["greeting.cs", "greeting.AssemblyInfo.g.cs"],
         "implicit_usings": True,
         "kind": "greeting_library",
         "label": "//custom_rule:greeting",

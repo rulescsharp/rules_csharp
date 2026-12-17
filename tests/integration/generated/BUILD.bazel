@@ -1,0 +1,13 @@
+load("//tests/integration:ide_descriptions.bzl", "directory_library", "ide_descriptions")
+
+# Named like //tests/integration:lib, and compiled from a directory that an action writes, as a code generator does.
+directory_library(
+    name = "lib",
+    srcs = ["Generated.cs"],
+)
+
+ide_descriptions(
+    name = "lib_ide_descriptions",
+    visibility = ["//tests/integration:__pkg__"],
+    deps = [":lib"],
+)

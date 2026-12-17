@@ -1,6 +1,6 @@
 """Collects the csharp_ide description files of some targets, and the files they compile with, as runfiles."""
 
-load("//csharp:defs.bzl", "CSharpAnalyzerInfo", "CSharpInfo")
+load("//csharp:defs.bzl", "CSharpAnalyzerInfo", "CSharpInfo", "csharp_common")
 load("//csharp:ide.bzl", "csharp_ide")
 
 _CompileInputsInfo = provider(
@@ -14,6 +14,9 @@ def _compile_inputs_impl(target, ctx):
     transitive = [d[_CompileInputsInfo].files for d in deps if _CompileInputsInfo in d]
     if CSharpInfo in target:
         transitive.append(target[CSharpInfo].transitive_compile_refs)
+        compilation = target[CSharpInfo].compilation
+        if compilation:
+            transitive.append(depset(compilation.generated_sources + compilation.references + [r.file for r in compilation.resources]))
     if CSharpAnalyzerInfo in target:
         transitive.append(target[CSharpAnalyzerInfo].analyzers)
     return [_CompileInputsInfo(files = depset(getattr(ctx.rule.files, "srcs", []), transitive = transitive))]
@@ -70,4 +73,25 @@ ide_descriptions_by_configuration = rule(
     attrs = {
         "deps": attr.label_list(aspects = [csharp_ide]),
     },
+)
+
+def _directory_library_impl(ctx):
+    srcs = ctx.actions.declare_directory(ctx.label.name + "_srcs")
+    ctx.actions.run(
+        executable = ctx.executable._write_directory,
+        arguments = [srcs.path] + [f.path for f in ctx.files.srcs],
+        inputs = ctx.files.srcs,
+        outputs = [srcs],
+    )
+    return csharp_common.compile(ctx, srcs = [srcs])
+
+directory_library = rule(
+    implementation = _directory_library_impl,
+    doc = "A C# library compiled from a directory that holds copies of srcs.",
+    attrs = dict(
+        csharp_common.attrs,
+        srcs = attr.label_list(allow_files = [".cs"]),
+        _write_directory = attr.label(default = "//tests/integration:write_directory", executable = True, cfg = "exec"),
+    ),
+    toolchains = csharp_common.toolchains,
 )
