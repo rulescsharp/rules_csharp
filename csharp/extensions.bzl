@@ -183,8 +183,11 @@ _SDK_TARGETS = [
 
 def _sdk_alias_impl(repository_ctx):
     names = [repository_ctx.attr.dotnet_bin] + _SDK_TARGETS
+    slug = repository_ctx.attr.version_slug
+    repos = {n: "dotnet_ref_" + slug for n in ["ref_pack", "ref_pack_analyzers"]}
+    repos.update({n: "dotnet_aspnetcore_ref_" + slug for n in ["aspnetcore_ref_pack", "aspnetcore_ref_pack_analyzers"]})
     repository_ctx.file("BUILD.bazel", "".join([
-        'alias(name = "{0}", actual = "@{1}//:{0}", visibility = ["//visibility:public"])\n'.format(n, repository_ctx.attr.exec_repo)
+        'alias(name = "{0}", actual = "@{1}//:{0}", visibility = ["//visibility:public"])\n'.format(n, repos.get(n, repository_ctx.attr.exec_repo))
         for n in names
     ]))
 
@@ -194,6 +197,7 @@ _sdk_alias = repository_rule(
     attrs = {
         "dotnet_bin": attr.string(mandatory = True),
         "exec_repo": attr.string(mandatory = True),
+        "version_slug": attr.string(mandatory = True),
     },
 )
 
@@ -238,6 +242,7 @@ def _csharp_impl(module_ctx):
         fail("csharp.toolchain sets use_public_sources = False, so it needs mirror_urls to download the SDK from.")
     mirrors = [m[:-1] if m.endswith("/") else m for m in mirror_urls]
 
+    sdk_sources = {}
     for version in dotnet_versions:
         v_slug = version.replace(".", "_")
         for p_name, p_info in PLATFORMS.items():
@@ -252,6 +257,8 @@ def _csharp_impl(module_ctx):
             else:
                 integrity = DOTNET_ARTIFACTS.get(version, {}).get(rid, "")
 
+            if integrity:
+                sdk_sources.setdefault(version, []).append(struct(pinned = archive in sdk_checksums, integrity = integrity, type = ext, urls = candidate_urls))
             exec_name = "dotnet_exec_{}_{}".format(v_slug, p_name)
             sdk_exec(
                 name = exec_name,
@@ -268,30 +275,49 @@ def _csharp_impl(module_ctx):
                 name = "dotnet_sdk_{}_{}".format(v_slug, p_name),
                 dotnet_bin = "dotnet.exe" if "win" in rid else "dotnet",
                 exec_repo = exec_name,
+                version_slug = v_slug,
             )
 
-    # The targeting packs come from nuget.org like coverlet. With public sources off they stay in the SDK.
-    ref_pack_versions = [v for v in dotnet_versions if v in DOTNET_REF_PACKS] if use_public_sources else []
-    for version in ref_pack_versions:
+    # The targeting packs are the same for every RID, so each version gets one repository that every toolchain shares.
+    # Known packs come from nuget.org like coverlet. The rest come out of one SDK archive, a pinned one if there is one.
+    for version in dotnet_versions:
         v_slug = version.replace(".", "_")
+        sources = sdk_sources.get(version, [])
+        if not sources:
+            fail("No checksum for any .NET SDK {} archive. Add one to sdk_checksums on the csharp.toolchain tag.".format(version))
+        sdk = ([src for src in sources if src.pinned] + sources)[0]
         for name, pack, build in [
             ("dotnet_ref_" + v_slug, "Microsoft.NETCore.App.Ref", _REF_PACK_BUILD),
             ("dotnet_aspnetcore_ref_" + v_slug, "Microsoft.AspNetCore.App.Ref", _ASPNETCORE_REF_PACK_BUILD),
         ]:
-            nupkg = "{}.{}.nupkg".format(pack.lower(), DOTNET_REF_PACKS[version]["version"])
-            # Laid out like the packs/ directory of an SDK.
-            dotnet_archive(
-                name = name,
-                add_prefix = "packs/{}/{}".format(pack, DOTNET_REF_PACKS[version]["version"]),
-                auth_patterns = auth_patterns,
-                build_file_content = build,
-                integrity = DOTNET_REF_PACKS[version][pack],
-                netrc = netrc,
-                type = "zip",
-                urls = [base + "/" + nupkg for base in mirrors] + [
-                    "https://api.nuget.org/v3-flatcontainer/{}/{}/{}".format(pack.lower(), DOTNET_REF_PACKS[version]["version"], nupkg),
-                ],
-            )
+            if use_public_sources and version in DOTNET_REF_PACKS:
+                nupkg = "{}.{}.nupkg".format(pack.lower(), DOTNET_REF_PACKS[version]["version"])
+
+                # Laid out like the packs/ directory of an SDK.
+                dotnet_archive(
+                    name = name,
+                    add_prefix = "packs/{}/{}".format(pack, DOTNET_REF_PACKS[version]["version"]),
+                    auth_patterns = auth_patterns,
+                    build_file_content = build,
+                    integrity = DOTNET_REF_PACKS[version][pack],
+                    netrc = netrc,
+                    type = "zip",
+                    urls = [base + "/" + nupkg for base in mirrors] + [
+                        "https://api.nuget.org/v3-flatcontainer/{}/{}/{}".format(pack.lower(), DOTNET_REF_PACKS[version]["version"], nupkg),
+                    ],
+                )
+            else:
+                dotnet_archive(
+                    name = name,
+                    add_prefix = "packs/" + pack,
+                    auth_patterns = auth_patterns,
+                    build_file_content = build,
+                    integrity = sdk.integrity,
+                    netrc = netrc,
+                    strip_prefix = "packs/" + pack,
+                    type = sdk.type,
+                    urls = sdk.urls,
+                )
 
     # The runtime and apphost of each target platform, so a cross build needs no SDK of the platform it targets.
     runtime_versions = [v for v in dotnet_versions if v in DOTNET_RUNTIME_PACKS] if use_public_sources else []
@@ -376,14 +402,12 @@ filegroup(
         name = "dotnet_toolchains",
         default_version = default_version,
         dotnet_versions = dotnet_versions,
-        ref_pack_versions = ref_pack_versions,
         runtime_versions = runtime_versions,
     )
     csharp_toolchains_hub(
         name = "csharp_toolchains",
         default_version = default_version,
         dotnet_versions = dotnet_versions,
-        ref_pack_versions = ref_pack_versions,
         runtime_versions = runtime_versions,
     )
 

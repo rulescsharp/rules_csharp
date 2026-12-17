@@ -207,17 +207,18 @@ def _compile_reads_exec_sdk_only_test_impl(ctx):
     exec_repo = _sdk_repo(csc[0])
 
     # The compiler and the reference assemblies don't depend on the target RID, so a cross build
-    # shouldn't read, and so shouldn't fetch, the target platform's SDK.
+    # shouldn't read, and so shouldn't fetch, the target platform's SDK. The reference packs come from
+    # repositories of their own, so no SDK's packs are read either.
     other = {}
     for f in inputs:
         repo = _sdk_repo(f)
-        if repo and repo != exec_repo:
+        if repo and (repo != exec_repo or "/packs/" in f.short_path):
             other.setdefault(repo, []).append(f.short_path)
     asserts.equals(
         env,
         {},
         {repo: "%d files, such as %s" % (len(paths), paths[0]) for repo, paths in other.items()},
-        "Expected compile inputs only from the exec SDK %s" % exec_repo,
+        "Expected compile inputs only from the exec SDK %s and no SDK packs" % exec_repo,
     )
 
     return analysistest.end(env)

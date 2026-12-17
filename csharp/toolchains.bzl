@@ -481,39 +481,6 @@ filegroup(
     srcs = glob(["sdk/*/Sdks/Microsoft.NET.Sdk.Razor/source-generators/*.dll"], allow_empty = True),
 )
 
-# The packs below serve this SDK's platform as a target until they get repositories of their own.
-filegroup(
-    name = "ref_pack",
-    srcs = glob(["packs/Microsoft.NETCore.App.Ref/*/ref/*/*.dll"]),
-)
-
-# The source generators dotnet build runs for every project, such as [GeneratedRegex] and [LibraryImport].
-filegroup(
-    name = "ref_pack_analyzers",
-    srcs = glob(["packs/Microsoft.NETCore.App.Ref/*/analyzers/dotnet/cs/*.dll"], allow_empty = True),
-)
-
-filegroup(
-    name = "aspnetcore_ref_pack",
-    srcs = glob(["packs/Microsoft.AspNetCore.App.Ref/*/ref/*/*.dll"]),
-)
-
-# dotnet build leaves the request delegate and configuration binding generators off unless the app is trimmed.
-filegroup(
-    name = "aspnetcore_ref_pack_analyzers",
-    srcs = glob(
-        [
-            "packs/Microsoft.AspNetCore.App.Ref/*/analyzers/dotnet/cs/*.dll",
-            "packs/Microsoft.AspNetCore.App.Ref/*/analyzers/dotnet/roslyn*/cs/*.dll",
-        ],
-        exclude = [
-            "**/Microsoft.AspNetCore.Http.RequestDelegateGenerator.dll",
-            "**/Microsoft.Extensions.Configuration.Binder.SourceGeneration.dll",
-        ],
-        allow_empty = True,
-    ),
-)
-
 filegroup(
     name = "host_pack",
     srcs = glob(["packs/Microsoft.NETCore.App.Host.{rid}/*/runtimes/{rid}/native/{apphost_name}"], allow_empty = True),
@@ -585,6 +552,7 @@ def _dotnet_archive_impl(repository_ctx):
         auth = _resolve_netrc_auth(repository_ctx, repository_ctx.attr.urls),
         integrity = repository_ctx.attr.integrity,
         output = repository_ctx.attr.add_prefix,
+        stripPrefix = repository_ctx.attr.strip_prefix,
         type = repository_ctx.attr.type,
         url = repository_ctx.attr.urls,
     )
@@ -611,6 +579,9 @@ dotnet_archive = repository_rule(
         ),
         "netrc": attr.label(
             doc = "Authentication netrc configuration file label.",
+        ),
+        "strip_prefix": attr.string(
+            doc = "Directory of the archive to extract, without the rest.",
         ),
         "type": attr.string(
             doc = "Archive type, or empty to take it from the URL.",
@@ -663,8 +634,6 @@ def _csharp_toolchains_hub_impl(repository_ctx):
                 # Like dotnet build, every target framework compiles with the newest SDK, which takes the
                 # framework's APIs from its reference pack. Those are the same for every RID, so they never
                 # come from the target's SDK.
-                exec_repo = "dotnet_exec_{}_{}".format(v_slug, exec_p)
-                has_ref = version in repository_ctx.attr.ref_pack_versions
 
                 # What the app runs on comes from its target's runtime and apphost, without the target's SDK when the versions are known.
                 runtime_repo = "dotnet_runtime_{}_{}".format(v_slug, target_p) if version in repository_ctx.attr.runtime_versions else "dotnet_exec_{}_{}".format(v_slug, target_p)
@@ -696,7 +665,7 @@ def _csharp_toolchains_hub_impl(repository_ctx):
     supports_path_mapping = {supports_path_mapping},
 )
 """.format(
-                    aspnetcore_ref = "dotnet_aspnetcore_ref_" + v_slug if has_ref else exec_repo,
+                    aspnetcore_ref = "dotnet_aspnetcore_ref_" + v_slug,
                     apphost_repo = apphost_repo,
                     exec_p = exec_p,
                     host_rid = exec_info["rid"],
@@ -704,7 +673,7 @@ def _csharp_toolchains_hub_impl(repository_ctx):
                     newest = newest,
                     newest_slug = newest_slug,
                     supports_path_mapping = supports_path_mapping,
-                    ref = "dotnet_ref_" + v_slug if has_ref else exec_repo,
+                    ref = "dotnet_ref_" + v_slug,
                     runtime_repo = runtime_repo,
                     target_p = target_p,
                     target_rid = target_info["rid"],
@@ -753,9 +722,6 @@ csharp_toolchains_hub = repository_rule(
         ),
         "runtime_versions": attr.string_list(
             doc = "SDK versions whose runtime and apphost have the repositories dotnet_runtime_<version>_<platform> and dotnet_apphost_<version>_<platform>. The others run on the files in the target platform's SDK.",
-        ),
-        "ref_pack_versions": attr.string_list(
-            doc = "SDK versions whose targeting packs have the repositories dotnet_ref_<version> and dotnet_aspnetcore_ref_<version>. The others compile against the packs in the exec platform's SDK.",
         ),
     },
 )

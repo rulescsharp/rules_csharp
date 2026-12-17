@@ -216,7 +216,7 @@
     },
     "@@rules_csharp+//csharp:extensions.bzl%csharp": {
       "general": {
-        "bzlTransitiveDigest": "mVcfitE+pl/lmfkyfH8HXDaJP2C0a6915zF42auCgN0=",
+        "bzlTransitiveDigest": "Kz7GrpmrGTplFv0xY+Dl14dSP/xq7XpcgdKaQ1JqBDo=",
         "usagesDigest": "c2LakH3bpMum/Zp8SZPnpBf/N2oIYLYoZfAfC9YndJU=",
         "recordedInputs": [
           "REPO_MAPPING:rules_csharp+,bazel_skylib bazel_skylib+",
@@ -241,7 +241,8 @@
             "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
             "attributes": {
               "dotnet_bin": "dotnet",
-              "exec_repo": "dotnet_exec_8_0_428_darwin_arm64"
+              "exec_repo": "dotnet_exec_8_0_428_darwin_arm64",
+              "version_slug": "8_0_428"
             }
           },
           "dotnet_exec_8_0_428_darwin_x86_64": {
@@ -262,7 +263,8 @@
             "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
             "attributes": {
               "dotnet_bin": "dotnet",
-              "exec_repo": "dotnet_exec_8_0_428_darwin_x86_64"
+              "exec_repo": "dotnet_exec_8_0_428_darwin_x86_64",
+              "version_slug": "8_0_428"
             }
           },
           "dotnet_exec_8_0_428_linux_arm64": {
@@ -283,7 +285,8 @@
             "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
             "attributes": {
               "dotnet_bin": "dotnet",
-              "exec_repo": "dotnet_exec_8_0_428_linux_arm64"
+              "exec_repo": "dotnet_exec_8_0_428_linux_arm64",
+              "version_slug": "8_0_428"
             }
           },
           "dotnet_exec_8_0_428_linux_x86_64": {
@@ -304,7 +307,8 @@
             "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
             "attributes": {
               "dotnet_bin": "dotnet",
-              "exec_repo": "dotnet_exec_8_0_428_linux_x86_64"
+              "exec_repo": "dotnet_exec_8_0_428_linux_x86_64",
+              "version_slug": "8_0_428"
             }
           },
           "dotnet_exec_8_0_428_windows_arm64": {
@@ -325,7 +329,8 @@
             "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
             "attributes": {
               "dotnet_bin": "dotnet.exe",
-              "exec_repo": "dotnet_exec_8_0_428_windows_arm64"
+              "exec_repo": "dotnet_exec_8_0_428_windows_arm64",
+              "version_slug": "8_0_428"
             }
           },
           "dotnet_exec_8_0_428_windows_x86_64": {
@@ -346,7 +351,8 @@
             "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
             "attributes": {
               "dotnet_bin": "dotnet.exe",
-              "exec_repo": "dotnet_exec_8_0_428_windows_x86_64"
+              "exec_repo": "dotnet_exec_8_0_428_windows_x86_64",
+              "version_slug": "8_0_428"
             }
           },
           "dotnet_exec_9_0_321_darwin_arm64": {
@@ -367,7 +373,8 @@
             "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
             "attributes": {
               "dotnet_bin": "dotnet",
-              "exec_repo": "dotnet_exec_9_0_321_darwin_arm64"
+              "exec_repo": "dotnet_exec_9_0_321_darwin_arm64",
+              "version_slug": "9_0_321"
             }
           },
           "dotnet_exec_9_0_321_darwin_x86_64": {
@@ -388,7 +395,8 @@
             "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
             "attributes": {
               "dotnet_bin": "dotnet",
-              "exec_repo": "dotnet_exec_9_0_321_darwin_x86_64"
+              "exec_repo": "dotnet_exec_9_0_321_darwin_x86_64",
+              "version_slug": "9_0_321"
             }
           },
           "dotnet_exec_9_0_321_linux_arm64": {
@@ -409,7 +417,8 @@
             "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
             "attributes": {
               "dotnet_bin": "dotnet",
-              "exec_repo": "dotnet_exec_9_0_321_linux_arm64"
+              "exec_repo": "dotnet_exec_9_0_321_linux_arm64",
+              "version_slug": "9_0_321"
             }
           },
           "dotnet_exec_9_0_321_linux_x86_64": {
@@ -430,7 +439,8 @@
             "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
             "attributes": {
               "dotnet_bin": "dotnet",
-              "exec_repo": "dotnet_exec_9_0_321_linux_x86_64"
+              "exec_repo": "dotnet_exec_9_0_321_linux_x86_64",
+              "version_slug": "9_0_321"
             }
           },
           "dotnet_exec_9_0_321_windows_arm64": {
@@ -451,7 +461,8 @@
             "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
             "attributes": {
               "dotnet_bin": "dotnet.exe",
-              "exec_repo": "dotnet_exec_9_0_321_windows_arm64"
+              "exec_repo": "dotnet_exec_9_0_321_windows_arm64",
+              "version_slug": "9_0_321"
             }
           },
           "dotnet_exec_9_0_321_windows_x86_64": {
@@ -472,7 +483,8 @@
             "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
             "attributes": {
               "dotnet_bin": "dotnet.exe",
-              "exec_repo": "dotnet_exec_9_0_321_windows_x86_64"
+              "exec_repo": "dotnet_exec_9_0_321_windows_x86_64",
+              "version_slug": "9_0_321"
             }
           },
           "dotnet_exec_10_0_116_darwin_arm64": {
@@ -493,7 +505,8 @@
             "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
             "attributes": {
               "dotnet_bin": "dotnet",
-              "exec_repo": "dotnet_exec_10_0_116_darwin_arm64"
+              "exec_repo": "dotnet_exec_10_0_116_darwin_arm64",
+              "version_slug": "10_0_116"
             }
           },
           "dotnet_exec_10_0_116_darwin_x86_64": {
@@ -514,7 +527,8 @@
             "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
             "attributes": {
               "dotnet_bin": "dotnet",
-              "exec_repo": "dotnet_exec_10_0_116_darwin_x86_64"
+              "exec_repo": "dotnet_exec_10_0_116_darwin_x86_64",
+              "version_slug": "10_0_116"
             }
           },
           "dotnet_exec_10_0_116_linux_arm64": {
@@ -535,7 +549,8 @@
             "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
             "attributes": {
               "dotnet_bin": "dotnet",
-              "exec_repo": "dotnet_exec_10_0_116_linux_arm64"
+              "exec_repo": "dotnet_exec_10_0_116_linux_arm64",
+              "version_slug": "10_0_116"
             }
           },
           "dotnet_exec_10_0_116_linux_x86_64": {
@@ -556,7 +571,8 @@
             "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
             "attributes": {
               "dotnet_bin": "dotnet",
-              "exec_repo": "dotnet_exec_10_0_116_linux_x86_64"
+              "exec_repo": "dotnet_exec_10_0_116_linux_x86_64",
+              "version_slug": "10_0_116"
             }
           },
           "dotnet_exec_10_0_116_windows_arm64": {
@@ -577,7 +593,8 @@
             "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
             "attributes": {
               "dotnet_bin": "dotnet.exe",
-              "exec_repo": "dotnet_exec_10_0_116_windows_arm64"
+              "exec_repo": "dotnet_exec_10_0_116_windows_arm64",
+              "version_slug": "10_0_116"
             }
           },
           "dotnet_exec_10_0_116_windows_x86_64": {
@@ -598,7 +615,8 @@
             "repoRuleId": "@@rules_csharp+//csharp:extensions.bzl%_sdk_alias",
             "attributes": {
               "dotnet_bin": "dotnet.exe",
-              "exec_repo": "dotnet_exec_10_0_116_windows_x86_64"
+              "exec_repo": "dotnet_exec_10_0_116_windows_x86_64",
+              "version_slug": "10_0_116"
             }
           },
           "dotnet_ref_8_0_428": {
@@ -1126,11 +1144,6 @@
                 "9.0.321",
                 "10.0.116"
               ],
-              "ref_pack_versions": [
-                "8.0.428",
-                "9.0.321",
-                "10.0.116"
-              ],
               "runtime_versions": [
                 "8.0.428",
                 "9.0.321",
@@ -1147,11 +1160,6 @@
                 "9.0.321",
                 "10.0.116"
               ],
-              "ref_pack_versions": [
-                "8.0.428",
-                "9.0.321",
-                "10.0.116"
-              ],
               "runtime_versions": [
                 "8.0.428",
                 "9.0.321",
@@ -1164,7 +1172,7 @@
     },
     "@@rules_csharp+//csharp:extensions.bzl%nuget": {
       "general": {
-        "bzlTransitiveDigest": "mVcfitE+pl/lmfkyfH8HXDaJP2C0a6915zF42auCgN0=",
+        "bzlTransitiveDigest": "Kz7GrpmrGTplFv0xY+Dl14dSP/xq7XpcgdKaQ1JqBDo=",
         "usagesDigest": "IjoYjMqlvKwm0U72hL5w0nN0kQ+WHbho0yoCZ5qiHgA=",
         "recordedInputs": [
           "REPO_MAPPING:rules_csharp+,bazel_skylib bazel_skylib+",
