@@ -27,6 +27,7 @@ load(
     "hermetic_sandbox_action_test",
     "http_json_using_action_test",
     "interceptors_namespaces_action_test",
+    "keyfile_option_action_test",
     "msbuild_parity_action_test",
     "net_analyzers_real_package_action_test",
     "no_sdk_framework_failure_test",
@@ -1088,6 +1089,26 @@ csharp_library(
 additional_compiler_options_action_test(
     name = "additional_compiler_options_action_test",
     target_under_test = ":checked_lib",
+)
+
+genrule(
+    name = "generated_key",
+    outs = ["generated_key.snk"],
+    cmd = "touch $@",
+)
+
+csharp_library(
+    name = "keyfile_lib",
+    srcs = ["LibA.cs"],
+    additional_compiler_options = ["-keyfile:$(location :generated_key)"],
+    additional_files = [":generated_key"],
+    # The empty key only checks the action, csc rejects it.
+    tags = ["manual"],
+)
+
+keyfile_option_action_test(
+    name = "keyfile_option_action_test",
+    target_under_test = ":keyfile_lib",
 )
 
 csharp_library(

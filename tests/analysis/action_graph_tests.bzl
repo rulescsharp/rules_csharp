@@ -751,6 +751,22 @@ def _env_location_collision_test_impl(ctx):
 
 env_location_collision_test = analysistest.make(_env_location_collision_test_impl)
 
+def _keyfile_option_action_test_impl(ctx):
+    env = analysistest.begin(ctx)
+
+    # A generated key goes in as a File, so the flag carries its full output path.
+    compile_actions = [a for a in analysistest.target_actions(env) if a.mnemonic == "CSharpCompile"]
+    asserts.equals(env, 1, len(compile_actions))
+    keys = [f for f in compile_actions[0].inputs.to_list() if f.basename == "generated_key.snk"]
+    asserts.equals(env, 1, len(keys))
+    asserts.false(env, keys[0].is_source)
+    flag = "-keyfile:" + keys[0].path
+    asserts.true(env, flag in compile_actions[0].argv, "Expected %s, got: %s" % (flag, compile_actions[0].argv))
+
+    return analysistest.end(env)
+
+keyfile_option_action_test = analysistest.make(_keyfile_option_action_test_impl)
+
 
 def _default_outputs_test_impl(ctx):
     env = analysistest.begin(ctx)

@@ -67,7 +67,8 @@ Dependents don't get them."""
 REFERENCE_ALIASES_DOC = """Extern aliases for targets in `deps`, the same as MSBuild `Aliases` on a `PackageReference` or `ProjectReference`. Each value is a comma separated list of alias names, and `global` keeps the reference in the global namespace too. For example `{"@nuget//:System.Collections.Immutable": "global,SCI"}` lets the sources write `extern alias SCI;`. The aliases apply to the target's own assemblies, not to those of its dependencies."""
 
 ADDITIONAL_COMPILER_OPTIONS_DOC = """Extra `csc` tokens appended after the rule's own flags, the same as MSBuild \
-`AdditionalOptions`. Each entry is one token such as `-checked+` or `-highentropyva-`. Prefer the dedicated attributes \
+`AdditionalOptions`. Each entry is one token such as `-checked+` or `-highentropyva-`. `$(location)` of a file in \
+`additional_files` expands to its path, as in `-keyfile:$(location key.snk)`. Prefer the dedicated attributes \
 (`defines`, `nowarn`, `langversion`, `warning_level`, `warn_as_error`) when they cover the flag. Empty entries and \
 response files that start with `@` fail analysis."""
 
@@ -236,6 +237,19 @@ def _net_version(tfm):
     if not tfm.startswith("net") or len(parts) != 2 or not parts[0].isdigit() or not parts[1].isdigit():
         return None
     return (int(parts[0]), int(parts[1]))
+
+def _expand_option(ctx, opt):
+    """Expands $(location) of additional_files in a csc option.
+
+    A path that ends the option goes in as a File, so path mapping strips a generated file's configuration.
+    """
+    if "$(" not in opt:
+        return opt
+    expanded = ctx.expand_location(opt, getattr(ctx.attr, "additional_files", []))
+    for f in sorted(getattr(ctx.files, "additional_files", []), key = lambda f: -len(f.path)):
+        if expanded.endswith(f.path):
+            return (expanded.removesuffix(f.path).replace("%", "%%") + "%s", f)
+    return expanded
 
 def compile(ctx, srcs, deps = [], exports = [], target_framework = "", is_analyzer = False):
     """Compiles C# sources into an assembly, the same way csharp_library does.
@@ -426,7 +440,7 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
                 if ns and ns not in interceptors_namespaces:
                     interceptors_namespaces.append(ns)
             continue
-        args.append(opt)
+        args.append(_expand_option(ctx, opt))
 
     # Toolchain reference assemblies
     for ref in toolchain.ref_pack.to_list():
