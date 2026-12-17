@@ -462,7 +462,8 @@ in a folder per package so targets of the same name in two packages both fit, wi
 
 `dotnet build bazel.slnx` builds all of them from the command line. Syncing a subset of patterns lists
 only that subset, so sync `//...` to keep one solution for the whole workspace.
-Add `--check` to fail when a project or the solution is out of date.
+Add `--check` to fail when a project or the solution is out of date. A file that sync would write again
+unchanged is left alone, so rerunning sync keeps its modification time.
 
 ### Starting from existing projects
 
@@ -475,21 +476,27 @@ bazel run @rules_csharp//csharp:sync -- --from-csproj
 It evaluates each project with the toolchain's `dotnet msbuild`, without restoring or building, and writes a
 `csharp_library`, `csharp_binary` or `csharp_test` into each directory that has no BUILD file yet. Sources,
 `AssemblyName`, target framework, defines, project and package references and the other settings that have a
-matching attribute carry over, including what `Directory.Build.props` sets. A Web SDK project's `.razor` and
-`.cshtml` files go into `srcs` with its `.cs` files. Libraries are public, so any
+matching attribute carry over, including what `Directory.Build.props` sets. A Web SDK or Razor SDK project's
+`.razor` and `.cshtml` files go into `srcs` with its `.cs` files, and a Razor class library
+(`Sdk="Microsoft.NET.Sdk.Razor"`) gets `sdk = "Microsoft.NET.Sdk.Razor"`. `Content` and `None` items that
+dotnet build copies next to the assembly, such as `appsettings.json`, become `content`. Libraries are public, so any
 project can reference them as `ProjectReference` allows. Directories that already have a BUILD file are left
-alone, so it's safe to run again after adding projects. `nowarn` keeps only the codes the project adds, not
+alone, so it's safe to run again after adding projects. A rerun also leaves the files sync wrote before,
+and their modification times, as they were. `nowarn` keeps only the codes the project adds, not
 the SDK's own, and `usings` leaves out the namespaces `implicit_usings` already adds for the target's `sdk`
 but keeps the SDK's others, such as the Windows Forms ones. Anything it can't carry over, such as a source
 file outside the project's directory, a second target framework, a framework before `net5.0` such as
-`netstandard2.0`, `EmbeddedResource` and `Content` items, `Static` and `Alias` usings, a `Nullable` other than
+`netstandard2.0`, `EmbeddedResource` and `Content` items that aren't copied, `Content` and `None` items copied under another
+path (`Link`, `LinkBase` or `TargetPath`), `Static` and `Alias` usings, a `Nullable` other than
 `enable`, `disable`, `warnings` or `annotations`, a `Company` or other assembly info that differs
 from what `generate_assembly_info` writes, is printed to add by hand. `Version` becomes `version`. A project with `GenerateAssemblyInfo` or
 one of the `GenerateAssembly*Attribute` properties set to false gets `generate_assembly_info = False`, and one
 without `Nullable` gets `nullable = "disable"` since that's how dotnet build compiles it. Package references,
 including those from `Directory.Build.props`, become `@nuget//:<id>` deps. The ones the SDK adds itself don't.
 When there are any and the workspace root has no `packages.lock.json`, sync writes one with the toolchain's
-`dotnet restore`. It never edits `MODULE.bazel`, so when that has no `nuget.from_lock` it prints the lines to
+`dotnet restore`. When the lock exists but lacks a package a project references, such as one from a project
+added later, sync restores it again on a copy, keeping the versions already locked, and replaces the lock
+only when that restore succeeds. It never edits `MODULE.bazel`, so when that has no `nuget.from_lock` it prints the lines to
 add:
 
 ```starlark

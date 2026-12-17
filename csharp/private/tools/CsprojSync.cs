@@ -205,7 +205,7 @@ namespace RulesCsharp.Tools
                     continue;
                 }
                 Directory.CreateDirectory(Path.GetDirectoryName(csprojFile)!);
-                File.WriteAllText(csprojFile, content, new UTF8Encoding(false));
+                WriteIfChanged(csprojFile, content, new UTF8Encoding(false));
                 if (outputBase != null)
                 {
                     // The output base is a path on this machine, so it goes next to the restore output and the
@@ -215,7 +215,7 @@ namespace RulesCsharp.Tools
                     string external = SecurityElement.Escape(Path.Combine(outputBase, "external").Replace('\\', '/') + "/");
                     string ide = SecurityElement.Escape(Path.Combine(outputBase, "csharp_ide", package, name).Replace('\\', '/') + "/");
                     string execRoot = SecurityElement.Escape(Path.Combine(outputBase, "execroot", "_main").Replace('\\', '/') + "/");
-                    File.WriteAllText(props, $"<Project>\n  <PropertyGroup>\n    <BazelExecRoot Condition=\"'$(BazelExecRoot)' == ''\">{execRoot}</BazelExecRoot>\n    <BazelExternal Condition=\"'$(BazelExternal)' == ''\">{external}</BazelExternal>\n    <BaseOutputPath>{ide}bin/</BaseOutputPath>\n    <BaseIntermediateOutputPath>{ide}obj/</BaseIntermediateOutputPath>\n  </PropertyGroup>\n{built}</Project>\n", new UTF8Encoding(false));
+                    WriteIfChanged(props, $"<Project>\n  <PropertyGroup>\n    <BazelExecRoot Condition=\"'$(BazelExecRoot)' == ''\">{execRoot}</BazelExecRoot>\n    <BazelExternal Condition=\"'$(BazelExternal)' == ''\">{external}</BazelExternal>\n    <BaseOutputPath>{ide}bin/</BaseOutputPath>\n    <BaseIntermediateOutputPath>{ide}obj/</BaseIntermediateOutputPath>\n  </PropertyGroup>\n{built}</Project>\n", new UTF8Encoding(false));
                 }
                 Console.WriteLine($"Synchronized: {csprojFile}");
             }
@@ -234,7 +234,7 @@ namespace RulesCsharp.Tools
             }
             else
             {
-                File.WriteAllText(solutionFile, solution, new UTF8Encoding(false));
+                WriteIfChanged(solutionFile, solution, new UTF8Encoding(false));
                 Console.WriteLine($"Synchronized: {solutionFile}");
             }
             if (errorCount > 0)
@@ -449,7 +449,7 @@ namespace RulesCsharp.Tools
                 }
                 sb.AppendLine("  </ItemGroup>");
                 sb.AppendLine("</Project>");
-                File.WriteAllText(propsFile, sb.ToString(), Encoding.UTF8);
+                WriteIfChanged(propsFile, sb.ToString(), new UTF8Encoding(false));
                 Console.WriteLine($"Bootstrapped: {propsFile}");
             }
             return 0;
@@ -482,6 +482,15 @@ namespace RulesCsharp.Tools
             return (packages, frameworks);
         }
 
+        // The packages a lock file has as direct dependencies of any framework.
+        private static IEnumerable<string> LockedDirect(string lockFile)
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(lockFile));
+            return doc.RootElement.TryGetProperty("dependencies", out var byFramework)
+                ? byFramework.EnumerateObject().SelectMany(f => f.Value.EnumerateObject()).Where(p => Meta(p.Value, "type") == "Direct").Select(p => p.Name).ToList()
+                : new List<string>();
+        }
+
         private static IEnumerable<JsonElement> Items(JsonElement items, string name) =>
             items.TryGetProperty(name, out var v) ? v.EnumerateArray() : Enumerable.Empty<JsonElement>();
         // The SDK adds implicit PackageReferences itself, such as NETStandard.Library for netstandard2.0.
@@ -496,16 +505,21 @@ namespace RulesCsharp.Tools
         private static bool Is(string value, params string[] values) =>
             values.Any(v => string.Equals(value, v, StringComparison.OrdinalIgnoreCase));
 
-        // Writes packages.lock.json at the workspace root when there is none.
+        // Writes packages.lock.json at the workspace root when there is none or it lacks a package a project references.
         private static int WriteLock(string workspace, string dotnet, SortedDictionary<string, string> packages, SortedSet<string> frameworks)
         {
-            string lockFile = Path.Combine(workspace, "packages.lock.json");
-            if (!File.Exists(lockFile))
+            string target = Path.Combine(workspace, "packages.lock.json");
+            var missing = File.Exists(target) ? packages.Keys.Except(LockedDirect(target), StringComparer.OrdinalIgnoreCase).ToList() : null;
+            if (missing is { Count: > 0 })
+                Console.WriteLine($"packages.lock.json has no {string.Join(", ", missing)}, so sync restores it again.");
+            if (missing is null or { Count: > 0 })
             {
                 // Restore one project that references every package, so the workspace gets a single lock
                 // file with real content hashes. It sits in the workspace so its NuGet.Config applies.
                 string scratch = Path.Combine(workspace, ".bootstrap-lock");
                 Directory.CreateDirectory(scratch);
+                // Restore writes a scratch copy, so a failed restore never touches the workspace's lock file.
+                string lockFile = Path.Combine(scratch, "packages.lock.json");
                 try
                 {
                     string project = Path.Combine(scratch, "BootstrapLock.csproj");
@@ -514,6 +528,9 @@ namespace RulesCsharp.Tools
                     // version, as the project with that package does, and restore again.
                     for (int attempt = 0; ; attempt++)
                     {
+                        // Restoring over the existing lock keeps the versions it already locks.
+                        if (File.Exists(target))
+                            File.Copy(target, lockFile, true);
                         File.WriteAllText(project, BootstrapProject(packages, frameworks), Encoding.UTF8);
                         var psi = new System.Diagnostics.ProcessStartInfo(dotnet) { WorkingDirectory = scratch, UseShellExecute = false, RedirectStandardOutput = true };
                         foreach (var arg in new[] { "restore", project, "--use-lock-file", "-p:NuGetLockFilePath=" + lockFile, "-p:ManagePackageVersionsCentrally=false" })
@@ -563,7 +580,9 @@ namespace RulesCsharp.Tools
                             return 1;
                         }
                     }
-                    Console.WriteLine($"Restored lockfile via dotnet restore: {lockFile}");
+                    if (!File.Exists(target) || !File.ReadAllBytes(target).AsSpan().SequenceEqual(File.ReadAllBytes(lockFile)))
+                        File.Copy(lockFile, target, true);
+                    Console.WriteLine($"Restored lockfile via dotnet restore: {target}");
                 }
                 finally
                 {
@@ -645,14 +664,14 @@ namespace RulesCsharp.Tools
 
         private static readonly string[] EvaluatedProperties =
             { "OutputType", "AssemblyName", "TargetFramework", "TargetFrameworks", "DefineConstants", "IsTestProject", "AllowUnsafeBlocks", "LangVersion", "GenerateDocumentationFile", "WarningLevel", "EnableDefaultCompileItems",
-              "TreatWarningsAsErrors", "NoWarn", "ImplicitUsings", "Nullable", "UsingMicrosoftNETSdkWeb", "UsingMicrosoftNETSdkWorker",
+              "TreatWarningsAsErrors", "NoWarn", "ImplicitUsings", "Nullable", "UsingMicrosoftNETSdkWeb", "UsingMicrosoftNETSdkWorker", "UsingMicrosoftNETSdkRazor",
               "GenerateAssemblyInfo", "Version", "AssemblyVersion", "FileVersion", "InformationalVersion", "Company", "Product", "Copyright" };
         // Each turns off one generated attribute in dotnet build. generate_assembly_info turns them all off together.
         private static readonly string[] AssemblyInfoSwitches =
             { "GenerateAssemblyCompanyAttribute", "GenerateAssemblyConfigurationAttribute", "GenerateAssemblyTitleAttribute", "GenerateAssemblyProductAttribute",
               "GenerateAssemblyVersionAttribute", "GenerateAssemblyFileVersionAttribute", "GenerateAssemblyInformationalVersionAttribute" };
         private static readonly string[] EvaluatedItems =
-            { "Compile", "ProjectReference", "PackageReference", "PackageVersion", "FrameworkReference", "Using", "InternalsVisibleTo", "EmbeddedResource", "Content" };
+            { "Compile", "ProjectReference", "PackageReference", "PackageVersion", "FrameworkReference", "Using", "InternalsVisibleTo", "EmbeddedResource", "Content", "None" };
         // Codes the SDK puts in NoWarn itself. compile always passes CS1701 and CS1702, and NU codes are for restore.
         private static bool ImplicitNoWarn(string code) =>
             code is "1701" or "1702" or "CS1701" or "CS1702" || code.StartsWith("NU", StringComparison.OrdinalIgnoreCase);
@@ -722,14 +741,14 @@ namespace RulesCsharp.Tools
                 // Test packages set IsTestProject in props that only a restore imports, so the packages mark tests too.
                 bool test = PIs("IsTestProject", "true") || packageRefs.Any(p => TestPackages.Contains(p));
                 string rule = test ? "csharp_test" : PIs("OutputType", "Exe", "WinExe") ? "csharp_binary" : "csharp_library";
-                string sdk = PIs("UsingMicrosoftNETSdkWeb", "true") ? "Microsoft.NET.Sdk.Web" : PIs("UsingMicrosoftNETSdkWorker", "true") ? "Microsoft.NET.Sdk.Worker" : "";
+                string sdk = PIs("UsingMicrosoftNETSdkWeb", "true") ? "Microsoft.NET.Sdk.Web" : PIs("UsingMicrosoftNETSdkWorker", "true") ? "Microsoft.NET.Sdk.Worker" : PIs("UsingMicrosoftNETSdkRazor", "true") ? "Microsoft.NET.Sdk.Razor" : "";
 
                 var sb = new StringBuilder();
                 Line(sb, $"{rule}(");
                 Line(sb, $"    name = {Q(name)},");
                 string Rel(JsonElement i) => Path.GetRelativePath(dir, i.GetProperty("FullPath").GetString()!).Replace('\\', '/');
                 // The Web SDK compiles its .razor and .cshtml Content items with the Razor source generator, and so does srcs.
-                var razor = sdk == "Microsoft.NET.Sdk.Web" ? I("Content").Select(Rel).Where(IsRazor).ToList() : new List<string>();
+                var razor = sdk is "Microsoft.NET.Sdk.Web" or "Microsoft.NET.Sdk.Razor" ? I("Content").Select(Rel).Where(IsRazor).ToList() : new List<string>();
                 var compile = I("Compile").Select(Rel).Concat(razor).OrderBy(f => f, StringComparer.Ordinal).ToList();
                 foreach (var outside in compile.Where(f => f.StartsWith("../")))
                     Console.WriteLine($"{where}: {outside} is outside the package, add it by hand.");
@@ -799,10 +818,20 @@ namespace RulesCsharp.Tools
                             Console.WriteLine($"{where}: {property} {P(property)} differs from the generated assembly info. Declare the assembly attributes in a source and set generate_assembly_info = False by hand.");
                 if (framework != "" && !Supported(framework))
                     Console.WriteLine($"{where}: target framework {framework} is not supported, only net5.0 and later build. Change target_framework by hand.");
+                // Content and None items that dotnet build copies next to the assembly at their own path are what content does.
+                string Landing(JsonElement i) => (Meta(i, "TargetPath") is { Length: > 0 } tp ? tp : Meta(i, "Link") is { Length: > 0 } lk ? lk : Rel(i)).Replace('\\', '/');
+                bool Copied(JsonElement i) => Is(Meta(i, "CopyToOutputDirectory"), "PreserveNewest", "Always", "IfDifferent") && !Rel(i).StartsWith("../") && Landing(i) == Rel(i);
+                var copied = I("Content").Concat(I("None")).Where(i => !razor.Contains(Rel(i)) && Copied(i)).Select(Rel).Distinct().OrderBy(f => f, StringComparer.Ordinal).ToList();
+                if (copied.Count > 0)
+                    Line(sb, $"    content = {List(copied)},");
+                bool CopiedElsewhere(JsonElement i) => Is(Meta(i, "CopyToOutputDirectory"), "PreserveNewest", "Always", "IfDifferent") && !Copied(i);
+                foreach (var kind in new[] { "Content", "None" })
+                    foreach (var item in I(kind).Where(CopiedElsewhere))
+                        Console.WriteLine($"{where}: {kind} {Id(item).Replace('\\', '/')} is copied to another path, add it to copy_to_output by hand.");
                 foreach (var kind in new[] { "EmbeddedResource", "Content" })
-                    foreach (var item in I(kind).Where(i => !razor.Contains(Rel(i))))
+                    foreach (var item in I(kind).Where(i => !razor.Contains(Rel(i)) && !copied.Contains(Rel(i)) && !CopiedElsewhere(i)))
                         Console.WriteLine(kind == "Content" && IsRazor(Id(item))
-                            ? $"{where}: Content {Id(item).Replace('\\', '/')} is a Razor file, which builds only with sdk = \"Microsoft.NET.Sdk.Web\", so it was left out."
+                            ? $"{where}: Content {Id(item).Replace('\\', '/')} is a Razor file, which builds only with sdk = \"Microsoft.NET.Sdk.Razor\" or \"Microsoft.NET.Sdk.Web\", so it was left out."
                             : $"{where}: {kind} {Id(item).Replace('\\', '/')} has no attribute here, add it to resources or content by hand.");
                 var frameworks = I("FrameworkReference").Where(i => !Is(Meta(i, "IsImplicitlyDefined"), "true")).Select(Id).ToList();
                 if (frameworks.Count > 0)
@@ -845,7 +874,7 @@ namespace RulesCsharp.Tools
                 var rules = new[] { "csharp_binary", "csharp_library", "csharp_test" }.Where(r => list.Any(t => t.StartsWith(r + "(")));
                 string text = $"load(\"@rules_csharp//csharp:defs.bzl\", {string.Join(", ", rules.Select(Q))})\n\n{string.Join("\n", list)}";
                 string build = Path.Combine(dir, "BUILD.bazel");
-                File.WriteAllText(build, text);
+                WriteIfChanged(build, text, new UTF8Encoding(false));
                 Console.WriteLine($"Wrote {Path.GetRelativePath(workspace, build).Replace('\\', '/')}");
             }
             // Package deps need a lock file and the nuget hub. The lock comes from the --bootstrap-lock restore, but
@@ -938,6 +967,14 @@ namespace RulesCsharp.Tools
                 Console.Error.WriteLine($"--from-csproj needs a .NET SDK to evaluate projects. Run it with bazel run @rules_csharp//csharp:sync or put dotnet on PATH. ({e.Message})");
                 return null;
             }
+        }
+
+        // Writes a file only when its bytes would change, so a rerun leaves unchanged files, their mtimes and inodes alone.
+        private static void WriteIfChanged(string path, string text, Encoding encoding)
+        {
+            byte[] bytes = encoding.GetBytes(text);
+            if (!File.Exists(path) || !File.ReadAllBytes(path).AsSpan().SequenceEqual(bytes))
+                File.WriteAllBytes(path, bytes);
         }
 
         // BUILD files end lines with \n on every OS, as Bazel and buildifier write them.

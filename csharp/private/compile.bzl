@@ -22,10 +22,10 @@ ASP.NET Core implicit usings, references `Microsoft.AspNetCore.App` and, for an 
 collection (MSBuild `ServerGarbageCollection`) in its runtimeconfig.json, which `runtime_config_options` can override. Other executables use workstation garbage \
 collection and the default roll forward, which stays on their own .NET major version, like dotnet build. `Microsoft.NET.Sdk.Worker` adds the \
 Microsoft.Extensions hosting usings and, as in MSBuild, no reference, so the target also needs \
-`framework_references = ["Microsoft.AspNetCore.App"]` or the Microsoft.Extensions.Hosting NuGet package."""
+`framework_references = ["Microsoft.AspNetCore.App"]` or the Microsoft.Extensions.Hosting NuGet package. `Microsoft.NET.Sdk.Razor` compiles `.razor` and `.cshtml` srcs like `Microsoft.NET.Sdk.Web`, as in a Razor class library (`dotnet new razorclasslib`), and adds nothing else, so the component types come from a package such as Microsoft.AspNetCore.Components.Web."""
 
 SRCS_DOC = """Source files to compile: C# (`.cs`), Razor components (`.razor`) and Razor pages and views (`.cshtml`). \
-Razor files compile with the SDK's Razor source generator, the same as `sdk = "Microsoft.NET.Sdk.Web"` in dotnet build, \
+Razor files compile with the SDK's Razor source generator, the same as `sdk = "Microsoft.NET.Sdk.Razor"` or `"Microsoft.NET.Sdk.Web"` in dotnet build, \
 under the namespace of `output_assembly` and their path in the package. Like dotnet build, a web `csharp_binary` or \
 `csharp_test` names each library it depends on that has `.cshtml` files as an MVC application part, so `MapRazorPages` \
 serves its pages. Scoped CSS and static web assets are not built."""
@@ -375,8 +375,8 @@ def compile_assembly(ctx, srcs, deps, exports, target_framework, is_analyzer = F
     razor_srcs = [s for s in srcs if s.extension in ("razor", "cshtml")]
     srcs = [s for s in srcs if s.extension not in ("razor", "cshtml")]
     if razor_srcs:
-        if getattr(ctx.attr, "sdk", "") != "Microsoft.NET.Sdk.Web":
-            fail("%s: Razor srcs (%s) need sdk = \"Microsoft.NET.Sdk.Web\", which brings the Razor source generator and the ASP.NET Core references, the same as dotnet build." % (ctx.label, razor_srcs[0].basename))
+        if getattr(ctx.attr, "sdk", "") not in ("Microsoft.NET.Sdk.Razor", "Microsoft.NET.Sdk.Web"):
+            fail("%s: Razor srcs (%s) need sdk = \"Microsoft.NET.Sdk.Razor\" or \"Microsoft.NET.Sdk.Web\", which bring the Razor source generator, the same as dotnet build." % (ctx.label, razor_srcs[0].basename))
         if not toolchain.razor_generator.to_list() or not toolchain.sdk_version:
             fail("%s: Razor srcs need a C# toolchain with razor_generator and sdk_version, which this toolchain lacks." % ctx.label)
 
@@ -1342,6 +1342,7 @@ _COMMON_ATTRS = {
         doc = SDK_DOC,
         values = [
             "Microsoft.NET.Sdk",
+            "Microsoft.NET.Sdk.Razor",
             "Microsoft.NET.Sdk.Web",
             "Microsoft.NET.Sdk.Worker",
         ],

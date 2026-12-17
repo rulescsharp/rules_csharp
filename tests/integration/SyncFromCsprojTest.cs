@@ -88,12 +88,42 @@ Write("flags/Flags.csproj", """
         <InternalsVisibleTo Include="Flags.Tests" />
         <EmbeddedResource Include="Strings.resx" />
         <Content Include="data.json" />
+        <Content Include="settings.json" CopyToOutputDirectory="PreserveNewest" />
+        <None Update="notes.txt" CopyToOutputDirectory="Always" />
+        <None Include="linked.txt" Link="linked/linked.txt" CopyToOutputDirectory="Always" />
+        <None Include="linkbase.txt" LinkBase="sub" CopyToOutputDirectory="Always" />
+        <None Include="renamed.txt" TargetPath="renamed/renamed.txt" CopyToOutputDirectory="Always" />
+        <None Include="samepath.txt" TargetPath="samepath.txt" CopyToOutputDirectory="Always" />
+        <Content Include="ifdiff.json" CopyToOutputDirectory="IfDifferent" />
+        <None Update="ifdiff.txt" CopyToOutputDirectory="IfDifferent" />
+        <Content Include="ifdiff_linked.json" Link="linked/ifdiff_linked.json" CopyToOutputDirectory="IfDifferent" />
+        <None Include="ifdiff_renamed.txt" TargetPath="renamed/ifdiff_renamed.txt" CopyToOutputDirectory="IfDifferent" />
         <Using Include="System.Math" Static="True" />
         <Using Include="System.Text.StringBuilder" Alias="SB" />
       </ItemGroup>
     </Project>
     """);
 Write("flags/Flags.cs", "public static class Flags { }");
+Write("flags/settings.json", "{}");
+Write("flags/notes.txt", "notes");
+Write("flags/linked.txt", "linked");
+Write("flags/linkbase.txt", "linkbase");
+Write("flags/renamed.txt", "renamed");
+Write("flags/samepath.txt", "samepath");
+Write("flags/ifdiff.json", "{}");
+Write("flags/ifdiff.txt", "ifdiff");
+Write("flags/ifdiff_linked.json", "{}");
+Write("flags/ifdiff_renamed.txt", "ifdiff_renamed");
+// A Razor class library uses the Razor SDK, whose Razor Content items go into srcs like a Web SDK project's.
+Write("rcl/Rcl.csproj", """
+    <Project Sdk="Microsoft.NET.Sdk.Razor">
+      <ItemGroup>
+        <SupportedPlatform Include="browser" />
+      </ItemGroup>
+    </Project>
+    """);
+Write("rcl/Component1.razor", "<div>Rcl</div>");
+Write("rcl/_Imports.razor", "@using Microsoft.AspNetCore.Components");
 Write("web/Web.csproj", """
     <Project Sdk="Microsoft.NET.Sdk.Web">
       <PropertyGroup>
@@ -233,7 +263,7 @@ string Build(string dir)
 
 var written = Directory.EnumerateFiles(root, "BUILD.bazel", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint })
     .Select(f => Path.GetRelativePath(root, f).Replace('\\', '/')).OrderBy(f => f, StringComparer.Ordinal);
-Expect(written.SequenceEqual(new[] { "app.tests/BUILD.bazel", "app/BUILD.bazel", "blazor/BUILD.bazel", "flags/BUILD.bazel", "info/BUILD.bazel", "json/BUILD.bazel", "lib/BUILD.bazel", "mstest/BUILD.bazel", "multi/BUILD.bazel", "partial/BUILD.bazel", "props/BUILD.bazel", "std/BUILD.bazel", "web/BUILD.bazel", "win/BUILD.bazel", "worker/BUILD.bazel" }), "sync wrote other BUILD files: " + string.Join(", ", written));
+Expect(written.SequenceEqual(new[] { "app.tests/BUILD.bazel", "app/BUILD.bazel", "blazor/BUILD.bazel", "flags/BUILD.bazel", "info/BUILD.bazel", "json/BUILD.bazel", "lib/BUILD.bazel", "mstest/BUILD.bazel", "multi/BUILD.bazel", "partial/BUILD.bazel", "props/BUILD.bazel", "rcl/BUILD.bazel", "std/BUILD.bazel", "web/BUILD.bazel", "win/BUILD.bazel", "worker/BUILD.bazel" }), "sync wrote other BUILD files: " + string.Join(", ", written));
 
 var lib = Build("lib");
 Expect(lib.Contains("csharp_library(\n    name = \"Lib\",", StringComparison.Ordinal), "lib/BUILD.bazel has no csharp_library Lib:\n" + lib);
@@ -270,6 +300,13 @@ Expect(lib.Contains("nullable = \"disable\"", StringComparison.Ordinal), "a proj
 // What compile can't follow is reported, not dropped.
 Expect(output.Contains("flags/Flags.csproj: EmbeddedResource Strings.resx", StringComparison.Ordinal), "EmbeddedResource was not reported:\n" + output);
 Expect(output.Contains("flags/Flags.csproj: Content data.json", StringComparison.Ordinal), "Content was not reported:\n" + output);
+Expect(flags.Contains("content = [\n        \"ifdiff.json\",\n        \"ifdiff.txt\",\n        \"linkbase.txt\",\n        \"notes.txt\",\n        \"samepath.txt\",\n        \"settings.json\",\n    ]", StringComparison.Ordinal) && !output.Contains("flags/Flags.csproj: Content settings.json", StringComparison.Ordinal) && !output.Contains("flags/Flags.csproj: Content ifdiff.json", StringComparison.Ordinal) && !output.Contains("flags/Flags.csproj: None notes.txt", StringComparison.Ordinal) && !output.Contains("flags/Flags.csproj: None ifdiff.txt", StringComparison.Ordinal) && !output.Contains("flags/Flags.csproj: None linkbase.txt", StringComparison.Ordinal) && !output.Contains("flags/Flags.csproj: None samepath.txt", StringComparison.Ordinal), "copied Content and None items did not become content:\n" + flags + output);
+Expect(output.Contains("flags/Flags.csproj: None linked.txt is copied to another path, add it to copy_to_output by hand.", StringComparison.Ordinal) && !flags.Contains("linked.txt", StringComparison.Ordinal), "a None item copied under a Link was not reported for copy_to_output:\n" + flags + output);
+Expect(output.Contains("flags/Flags.csproj: None renamed.txt is copied to another path, add it to copy_to_output by hand.", StringComparison.Ordinal) && !flags.Contains("renamed.txt", StringComparison.Ordinal), "a None item copied under a TargetPath was not reported for copy_to_output:\n" + flags + output);
+Expect(output.Contains("flags/Flags.csproj: Content ifdiff_linked.json is copied to another path, add it to copy_to_output by hand.", StringComparison.Ordinal) && !flags.Contains("ifdiff_linked.json", StringComparison.Ordinal), "a Content item copied with IfDifferent under a Link was not reported for copy_to_output:\n" + flags + output);
+Expect(output.Contains("flags/Flags.csproj: None ifdiff_renamed.txt is copied to another path, add it to copy_to_output by hand.", StringComparison.Ordinal) && !flags.Contains("ifdiff_renamed.txt", StringComparison.Ordinal), "a None item copied with IfDifferent under a TargetPath was not reported for copy_to_output:\n" + flags + output);
+var rcl = Build("rcl");
+Expect(rcl.Contains("sdk = \"Microsoft.NET.Sdk.Razor\"", StringComparison.Ordinal) && rcl.Contains("srcs = glob([\"**/*.razor\"], exclude = [\"bin/**\", \"obj/**\"])", StringComparison.Ordinal) && !output.Contains("rcl/Rcl.csproj: Content", StringComparison.Ordinal), "the Razor class library did not get sdk = Microsoft.NET.Sdk.Razor and its Razor files in srcs:\n" + rcl + output);
 Expect(output.Contains("flags/Flags.csproj: Using System.Math is Static", StringComparison.Ordinal) && output.Contains("flags/Flags.csproj: Using System.Text.StringBuilder is an Alias", StringComparison.Ordinal) && !flags.Contains("System.Math", StringComparison.Ordinal), "Static and Alias usings were not reported:\n" + output);
 Expect(flags.Contains("version = \"2.1.0\"", StringComparison.Ordinal) && !output.Contains("Version 2.1.0 differs", StringComparison.Ordinal), "Version did not become version:\n" + flags + output);
 Expect(output.Contains("flags/Flags.csproj: Company Acme differs", StringComparison.Ordinal), "Company was not reported:\n" + output);
@@ -323,8 +360,35 @@ var rerun = RunSync();
 Expect(rerun.Code == 0, "the second sync --from-csproj exited nonzero.");
 Expect(File.GetLastWriteTimeUtc(lockFile) == lockBefore, "a second sync --from-csproj rewrote packages.lock.json.");
 Expect(!rerun.Output.Contains("use_extension", StringComparison.Ordinal), "sync --from-csproj printed the nuget lines though MODULE.bazel has nuget.from_lock:\n" + rerun.Output);
-Expect(Build("lib") == lib && Build("app") == app && Build("app.tests") == tests && Build("flags") == flags && Build("info") == info && Build("json") == json && Build("partial") == partial && Build("mstest") == mstest && Build("multi") == multi && Build("web") == web && Build("blazor") == blazor && Build("worker") == worker, "a second sync --from-csproj changed a BUILD file.");
+Expect(Build("lib") == lib && Build("app") == app && Build("app.tests") == tests && Build("flags") == flags && Build("info") == info && Build("json") == json && Build("partial") == partial && Build("mstest") == mstest && Build("multi") == multi && Build("web") == web && Build("blazor") == blazor && Build("worker") == worker && Build("rcl") == rcl, "a second sync --from-csproj changed a BUILD file.");
 Expect(File.GetLastWriteTimeUtc(Path.Combine(root, "lib", "BUILD.bazel")) == before, "a second sync --from-csproj rewrote lib/BUILD.bazel.");
+
+
+// A project added later with a package the lock lacks gets it into the lock, and the locked versions stay.
+string newtonsoft = System.Text.Json.JsonDocument.Parse(File.ReadAllText(lockFile)).RootElement.GetProperty("dependencies").EnumerateObject().First().Value.GetProperty("Newtonsoft.Json").GetProperty("resolved").GetString()!;
+Write("added/Added.csproj", """
+    <Project Sdk="Microsoft.NET.Sdk">
+      <ItemGroup>
+        <PackageReference Include="ModelContextProtocol" Version="2.1.0" />
+      </ItemGroup>
+    </Project>
+    """);
+Write("added/Added.cs", "public static class Added { }");
+var third = RunSync();
+var locked = System.Text.Json.JsonDocument.Parse(File.ReadAllText(lockFile)).RootElement.GetProperty("dependencies").EnumerateObject().First().Value;
+Expect(third.Code == 0 && Build("added").Contains("\"@nuget//:ModelContextProtocol\"", StringComparison.Ordinal) && locked.TryGetProperty("ModelContextProtocol", out _), "a package added after the lock was written did not get into the lock:\n" + third.Output);
+Expect(locked.GetProperty("Newtonsoft.Json").GetProperty("resolved").GetString() == newtonsoft, "restoring the lock again changed a locked version.");
+
+// Rerunning sync --from-csproj on the synced workspace, with every package in the lock, leaves every file it wrote
+// and its mtime as it was and restores nothing.
+var old = new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+var files = Directory.EnumerateFiles(root, "BUILD.bazel", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint }).Append(lockFile).ToList();
+foreach (var file in files)
+    File.SetLastWriteTimeUtc(file, old);
+var fourth = RunSync();
+Expect(fourth.Code == 0 && !fourth.Output.Contains("Restored lockfile", StringComparison.Ordinal) && !Directory.Exists(Path.Combine(root, ".bootstrap-lock")), "a rerun with every package in the lock restored it again:\n" + fourth.Output);
+foreach (var file in files)
+    Expect(File.GetLastWriteTimeUtc(file) == old, $"a rerun of sync --from-csproj rewrote {Path.GetRelativePath(root, file)}.");
 
 Console.WriteLine("sync --from-csproj wrote BUILD files that match the projects.");
 return 0;

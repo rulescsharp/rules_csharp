@@ -410,5 +410,16 @@ File.Copy(Path.Combine(outputBase, "csharp_ide", "tests", "integration", "ide_se
 var friendRun = Dotnet(Path.Combine(friendBin, "ide_friend.dll"));
 Expect(friendRun.ExitCode == 0 && friendRun.Output.Trim() == "friend Hello Bonjour data", $"The IDE build of ide_friend printed {friendRun.Output}");
 
+// Rerunning IDE sync on a synced workspace leaves every file it wrote, and its mtime, as it was.
+var synced = Directory.EnumerateFiles(workspace, "*", SearchOption.AllDirectories)
+    .Where(f => f.EndsWith(".bazel.csproj", StringComparison.Ordinal) || f.EndsWith("bazel.props", StringComparison.Ordinal) || f.EndsWith(".slnx", StringComparison.Ordinal)).ToList();
+Expect(synced.Count >= 4, $"sync wrote only {synced.Count} files in {workspace}.");
+var old = new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+foreach (var file in synced)
+    File.SetLastWriteTimeUtc(file, old);
+Expect(Sync("//tests/integration:ide_friend") == 0, "rerunning sync of ide_friend exited nonzero.");
+foreach (var file in synced)
+    Expect(File.GetLastWriteTimeUtc(file) == old, $"rerunning IDE sync rewrote {Path.GetRelativePath(workspace, file)}.");
+
 Console.WriteLine("Projects generated from the build graph verified.");
 return 0;
