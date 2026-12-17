@@ -5,6 +5,7 @@ csharp_library(
     name = "components",
     srcs = [
         "Hello.razor",
+        "Hello.razor.cs",
         "Pages/Index.cshtml",
         "_Imports.razor",
     ],
