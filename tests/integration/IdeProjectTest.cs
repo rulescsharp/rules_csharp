@@ -347,8 +347,10 @@ using (var json = JsonDocument.Parse(File.ReadAllText(Description("generated/lib
     var directory = generated[..^"/**/*.cs".Length];
     var staged = Path.Combine(outputBase, "execroot", "_main", directory, "Generated.cs");
     Directory.CreateDirectory(Path.GetDirectoryName(staged)!);
-    var shortPath = "_main/" + string.Join('/', directory.Split('/')[3..]) + "/Generated.cs";
-    File.Copy(Runfiles.Find(shortPath, key => key == shortPath), staged, overwrite: true);
+    // A runfiles manifest lists the generated directory as one entry, while a runfiles tree has its files.
+    var shortDirectory = "_main/" + string.Join('/', directory.Split('/')[3..]);
+    var found = Runfiles.Find(shortDirectory, key => key == shortDirectory || key == shortDirectory + "/Generated.cs");
+    File.Copy(Directory.Exists(found) ? Path.Combine(found, "Generated.cs") : found, staged, overwrite: true);
 }
 Expect(Dotnet("restore", solutionFile).ExitCode == 0, "dotnet restore of two targets named lib exited nonzero.");
 var sameNameBuild = Dotnet("build", solutionFile, "--no-restore", "-tl:off", "-nodeReuse:false", "-p:UseSharedCompilation=false");
