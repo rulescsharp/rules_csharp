@@ -37,8 +37,8 @@ load(
     "one_copy_test",
     "opt_compilation_mode_action_test",
     "output_assembly_action_test",
-    "pack_analyzers_first_action_test",
     "package_analyzer_language_action_test",
+    "package_overrides_action_test",
     "proto_moved_test",
     "public_compile",
     "public_compile_test",
@@ -1230,9 +1230,24 @@ csharp_library(
     deps = ["@nuget//:Microsoft.Extensions.Logging.Abstractions"],
 )
 
-pack_analyzers_first_action_test(
-    name = "pack_analyzers_first_action_test",
+package_overrides_action_test(
+    name = "pack_wins_action_test",
+    pack_wins = True,
     target_under_test = ":aspnetcore_logging_package_lib",
+)
+
+csharp_library(
+    name = "net8_aspnetcore_logging_package_lib",
+    srcs = ["LibA.cs"],
+    framework_references = ["Microsoft.AspNetCore.App"],
+    target_framework = "net8.0",
+    deps = ["@nuget//:Microsoft.Extensions.Logging.Abstractions"],
+)
+
+package_overrides_action_test(
+    name = "package_wins_action_test",
+    pack_wins = False,
+    target_under_test = ":net8_aspnetcore_logging_package_lib",
 )
 
 csharp_library(

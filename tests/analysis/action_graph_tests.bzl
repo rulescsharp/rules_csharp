@@ -838,25 +838,24 @@ def _interceptors_namespaces_action_test_impl(ctx):
 
 interceptors_namespaces_action_test = analysistest.make(_interceptors_namespaces_action_test_impl)
 
-def _pack_analyzers_first_action_test_impl(ctx):
+def _package_overrides_action_test_impl(ctx):
     env = analysistest.begin(ctx)
 
     compile_actions = [a for a in analysistest.target_actions(env) if a.mnemonic == "CSharpCompile"]
     asserts.equals(env, 1, len(compile_actions))
 
-    # The package ships the same generator under analyzers/dotnet/roslyn4.4/cs. CscWorker passes csc only the higher
-    # assembly version and the first one on a tie, so the pack copy has to come first.
+    # The package ships the same generator as the pack. Like dotnet build, the pack copy wins when its
+    # PackageOverrides.txt lists the package at that version or newer, else the package copy does.
     logging = [a for a in compile_actions[0].argv if a.startswith("-analyzer:") and a.endswith("/Microsoft.Extensions.Logging.Generators.dll")]
-    asserts.equals(env, 2, len(logging), "Expected the pack and package logging generators, got: %s" % logging)
-    asserts.true(
-        env,
-        len(logging) == 2 and "/Microsoft.AspNetCore.App.Ref/" in logging[0] and "/Microsoft.AspNetCore.App.Ref/" not in logging[1],
-        "Expected the ASP.NET Core pack copy first, got: %s" % logging,
-    )
+    asserts.equals(env, 1, len(logging), "Expected one logging generator, got: %s" % logging)
+    asserts.equals(env, ctx.attr.pack_wins, len(logging) == 1 and "/Microsoft.AspNetCore.App.Ref/" in logging[0], "Got: %s" % logging)
 
     return analysistest.end(env)
 
-pack_analyzers_first_action_test = analysistest.make(_pack_analyzers_first_action_test_impl)
+package_overrides_action_test = analysistest.make(
+    _package_overrides_action_test_impl,
+    attrs = {"pack_wins": attr.bool(mandatory = True)},
+)
 
 def _sdk_ca_analyzers_action_test_impl(ctx):
     env = analysistest.begin(ctx)
