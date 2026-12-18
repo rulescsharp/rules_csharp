@@ -7,7 +7,7 @@ load(
     "use_netrc",
 )
 load(":common.bzl", "TARGET_FRAMEWORKS")
-load(":nupkg.bzl", "build_references", "file_url", "nearest_framework")
+load(":nupkg.bzl", "build_references", "file_url", "nearest_framework", _interceptors_namespaces = "interceptors_namespaces", _removes_own_analyzers = "removes_own_analyzers")
 
 SUPPORTED_RIDS = {
     "osx-arm64": "@rules_csharp//csharp/constraints:osx_arm64",
@@ -203,80 +203,6 @@ def _targets_files(repository_ctx):
             elif child.basename.lower().endswith(".targets"):
                 files.append(child)
     return files
-
-def _interceptors_namespaces(content):
-    """Returns the namespaces a package's targets add to InterceptorsNamespaces outside any target or condition.
-
-    Matches `<InterceptorsNamespaces>$(InterceptorsNamespaces);Ns</InterceptorsNamespaces>` in an unconditioned
-    top-level PropertyGroup, which MSBuild always evaluates and passes to csc as a feature.
-    """
-    lower = content.lower()
-
-    # Drop target bodies: properties set inside a target depend on that target running.
-    kept = []
-    pos = 0
-    for _ in range(len(lower)):
-        start = lower.find("<target", pos)
-        if start < 0:
-            break
-        kept.append((pos, start))
-        end = lower.find("</target>", start)
-        if end < 0:
-            pos = len(lower)
-            break
-        pos = end + len("</target>")
-    kept.append((pos, len(lower)))
-
-    namespaces = []
-    for a, b in kept:
-        part, part_lower = content[a:b], lower[a:b]
-        offset = 0
-        for group in part_lower.split("<propertygroup")[1:]:
-            offset = part_lower.find("<propertygroup", offset) + len("<propertygroup")
-            header = group.split(">", 1)[0]
-            if "condition=" in header:
-                continue
-            body = group.split("</propertygroup>", 1)[0]
-            body_orig = part[offset:offset + len(body)]
-            search = 0
-            for _ in range(len(body)):
-                i = body.find("<interceptorsnamespaces", search)
-                if i < 0:
-                    break
-                close = body.find(">", i)
-                end = body.find("</interceptorsnamespaces>", close)
-                if close < 0 or end < 0:
-                    break
-                search = end
-                if "condition=" in body[i:close] or body[close - 1] == "/":
-                    continue
-                for ns in body_orig[close + 1:end].split(";"):
-                    ns = ns.strip()
-                    if ns and "$(" not in ns and "@(" not in ns and "%(" not in ns and ns not in namespaces:
-                        namespaces.append(ns)
-    return namespaces
-
-def _removes_own_analyzers(content, pkg_id):
-    """Whether a target removes the package's analyzers unless a property is 'true'.
-
-    Opt-in generators such as the configuration binder ship
-    <Target Condition="'$(EnableConfigurationBindingGenerator)' != 'true'"> with
-    <Analyzer Remove="@(Analyzer->WithMetadataValue('NuGetPackageId', '<id>'))" />, so dotnet build
-    leaves them out by default.
-    """
-    content = content.lower()
-    pkg = "'" + pkg_id.lower() + "'"
-    for target in content.split("<target")[1:]:
-        header = target.split(">", 1)[0]
-        if "condition=" not in header or "!= 'true'" not in header:
-            continue
-        body = target.split("</target>", 1)[0]
-        for item in body.split("<analyzer")[1:]:
-            # Not up to ">", which the "->" item transform also has.
-            tag = item.split("<", 1)[0]
-            if "remove=" in tag and "nugetpackageid" in tag and pkg in tag and "condition=" not in tag:
-                return True
-    return False
 
 def _sanitize_name(name):
     return name.replace(".", "_").replace("-", "_").lower()

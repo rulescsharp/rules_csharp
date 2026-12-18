@@ -1,42 +1,6 @@
 """Reads the package sources and package source mapping of a NuGet.Config."""
 
-def _extract_attr(tag_str, attr_name):
-    for quote in ['"', "'"]:
-        key = " " + attr_name + "=" + quote
-        pos = (" " + tag_str.replace("\n", " ").replace("\r", " ").replace("\t", " ")).find(key)
-        if pos != -1:
-            start = pos + len(key) - 1
-            end = tag_str.find(quote, start)
-            if end != -1:
-                return tag_str[start:end]
-    return None
-
-def _extract_block(content, start_tag, end_tag):
-    start = content.find(start_tag)
-    if start == -1:
-        return None
-    start += len(start_tag)
-    end = content.find(end_tag, start)
-    if end == -1:
-        return None
-    return content[start:end]
-
-def _strip_comments(content):
-    parts = content.split("<!--")
-    return parts[0] + "".join([p[p.find("-->") + 3:] if "-->" in p else "" for p in parts[1:]])
-
-def _tags(block):
-    """Yields (name, closing, tag text) for each tag in block.
-
-    Goes by tags, not lines, since a tag can share a line or span several.
-    """
-    tags = []
-    for tag in block.split("<")[1:]:
-        tag = tag.split(">")[0]
-        closing = tag.startswith("/")
-        name = tag.replace("/", " ").replace("\n", " ").replace("\r", " ").replace("\t", " ").strip().split(" ")[0]
-        tags.append((name, closing, tag))
-    return tags
+load(":xml.bzl", "parse_xml")
 
 def parse_nuget_config(content):
     """Parses the parts of a NuGet.Config the nuget extension uses.
@@ -50,34 +14,37 @@ def parse_nuget_config(content):
       `mapping`, a dict of source key to package patterns from
       <packageSourceMapping>, or None when the file has no such element.
     """
-    content = _strip_comments(content)
+    root = parse_xml(content)
     sources = []
     cleared = False
-    for name, closing, tag in _tags(_extract_block(content, "<packageSources>", "</packageSources>") or ""):
-        if closing:
-            continue
-        if name == "clear":
-            sources = []
-            cleared = True
-        elif name == "add":
-            value = _extract_attr(tag, "value")
-            if value:
-                sources.append((_extract_attr(tag, "key") or value, value))
-
     mapping = None
-    block = _extract_block(content, "<packageSourceMapping>", "</packageSourceMapping>")
-    if block != None:
-        mapping = {}
-        key = None
-        for name, closing, tag in _tags(block):
-            if name == "packageSource":
-                key = None if closing else _extract_attr(tag, "key")
-                if key != None:
-                    mapping.setdefault(key, [])
-            elif name == "package" and not closing and key != None:
-                pattern = _extract_attr(tag, "pattern")
-                if pattern:
-                    mapping[key].append(pattern)
+    if not root:
+        return struct(sources = sources, cleared = cleared, mapping = mapping)
+
+    sections = [root] if root.tag in ("packageSources", "packageSourceMapping") else root.children
+    for section in sections:
+        if section.tag == "packageSources":
+            for child in section.children:
+                if child.tag == "clear":
+                    sources = []
+                    cleared = True
+                elif child.tag == "add":
+                    value = child.attrs.get("value")
+                    if value:
+                        sources.append((child.attrs.get("key") or value, value))
+        elif section.tag == "packageSourceMapping":
+            if mapping == None:
+                mapping = {}
+            for child in section.children:
+                if child.tag == "packageSource":
+                    key = child.attrs.get("key")
+                    if key != None:
+                        patterns = mapping.setdefault(key, [])
+                        for pkg in child.children:
+                            if pkg.tag == "package":
+                                pattern = pkg.attrs.get("pattern")
+                                if pattern:
+                                    patterns.append(pattern)
     return struct(sources = sources, cleared = cleared, mapping = mapping)
 
 def _score(pkg_id, pattern):
