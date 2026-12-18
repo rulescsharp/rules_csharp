@@ -530,6 +530,38 @@ runtimeconfig_action_test = analysistest.make(
     attrs = {"server_gc": attr.bool()},
 )
 
+def _runtime_config_options_action_test_impl(ctx):
+    env = analysistest.begin(ctx)
+
+    runtimeconfig = _written_content(analysistest.target_actions(env), ".runtimeconfig.json")
+    for entry in ['"System.GC.Server": false', '"System.Globalization.Invariant": true', '"System.Threading.ThreadPool.MinThreads": 4']:
+        asserts.true(env, entry in runtimeconfig, "Expected %s in: %s" % (entry, runtimeconfig))
+
+    return analysistest.end(env)
+
+runtime_config_options_action_test = analysistest.make(_runtime_config_options_action_test_impl)
+
+def _test_invariant_default_action_test_impl(ctx):
+    env = analysistest.begin(ctx)
+
+    # Tests default to invariant mode in both the test environment and the runner, unless the runtime config sets it.
+    target = analysistest.target_under_test(env)
+    test_env = target[RunEnvironmentInfo].environment
+    runner = _written_content(analysistest.target_actions(env), ("_runner.sh", "_runner.bat"))
+    if ctx.attr.invariant_default:
+        asserts.equals(env, "1", test_env.get("DOTNET_SYSTEM_GLOBALIZATION_INVARIANT"))
+        asserts.true(env, "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT" in runner, "Expected the invariant default in: %s" % runner)
+    else:
+        asserts.false(env, "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT" in test_env, "Expected no invariant default, got: %s" % test_env)
+        asserts.false(env, "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT" in runner, "Expected no invariant default in: %s" % runner)
+
+    return analysistest.end(env)
+
+test_invariant_default_action_test = analysistest.make(
+    _test_invariant_default_action_test_impl,
+    attrs = {"invariant_default": attr.bool()},
+)
+
 def _worker_sdk_action_test_impl(ctx):
     env = analysistest.begin(ctx)
 
@@ -806,25 +838,28 @@ def _interceptors_namespaces_action_test_impl(ctx):
 
 interceptors_namespaces_action_test = analysistest.make(_interceptors_namespaces_action_test_impl)
 
-def _pack_analyzers_first_action_test_impl(ctx):
+def _package_overrides_action_test_impl(ctx):
     env = analysistest.begin(ctx)
 
     compile_actions = [a for a in analysistest.target_actions(env) if a.mnemonic == "CSharpCompile"]
     asserts.equals(env, 1, len(compile_actions))
 
-    # The package ships the same generator under analyzers/dotnet/roslyn4.4/cs. CscWorker passes csc only the higher
-    # assembly version and the first one on a tie, so the pack copy has to come first.
-    logging = [a for a in compile_actions[0].argv if a.startswith("-analyzer:") and a.endswith("/Microsoft.Extensions.Logging.Generators.dll")]
-    asserts.equals(env, 2, len(logging), "Expected the pack and package logging generators, got: %s" % logging)
-    asserts.true(
-        env,
-        len(logging) == 2 and "/Microsoft.AspNetCore.App.Ref/" in logging[0] and "/Microsoft.AspNetCore.App.Ref/" not in logging[1],
-        "Expected the ASP.NET Core pack copy first, got: %s" % logging,
-    )
+    # The package ships the same generator as the pack. Like dotnet build, the pack copy wins when its
+    # PackageOverrides.txt lists the package at that version or newer, else the package copy does.
+    copies = [a for a in compile_actions[0].argv if a.startswith(ctx.attr.option) and a.endswith("/" + ctx.attr.file)]
+    asserts.equals(env, 1, len(copies), "Expected one %s, got: %s" % (ctx.attr.file, copies))
+    asserts.equals(env, ctx.attr.pack_wins, len(copies) == 1 and ".App.Ref/" in copies[0], "Got: %s" % copies)
 
     return analysistest.end(env)
 
-pack_analyzers_first_action_test = analysistest.make(_pack_analyzers_first_action_test_impl)
+package_overrides_action_test = analysistest.make(
+    _package_overrides_action_test_impl,
+    attrs = {
+        "file": attr.string(default = "Microsoft.Extensions.Logging.Generators.dll"),
+        "option": attr.string(default = "-analyzer:"),
+        "pack_wins": attr.bool(mandatory = True),
+    },
+)
 
 def _sdk_ca_analyzers_action_test_impl(ctx):
     env = analysistest.begin(ctx)

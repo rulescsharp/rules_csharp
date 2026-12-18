@@ -60,6 +60,7 @@ def _csharp_ide_impl(target, ctx):
         langversion = compilation.langversion,
         allow_unsafe_blocks = compilation.allow_unsafe_blocks,
         generate_assembly_info = compilation.generate_assembly_info,
+        version = compilation.version,
         implicit_usings = compilation.implicit_usings,
         usings = compilation.usings,
         nullable = compilation.nullable,
@@ -67,6 +68,7 @@ def _csharp_ide_impl(target, ctx):
         warn_as_error = compilation.warn_as_error,
         nowarn = compilation.nowarn,
         framework_references = compilation.framework_references,
+        runtime_config_options = compilation.runtime_config_options,
         ref_assembly = info.compile_ref.path,
         references = _paths(reference_files),
         reference_aliases = {f.path: aliases for f, aliases in compilation.reference_aliases.items()},
@@ -90,8 +92,8 @@ csharp_ide = aspect(
     doc = """Writes `<name>.csharp_ide.json` for each C# target in the build graph.
 
 Each file names the sources, generated sources, Razor sources, resources, target framework, defines, langversion,
-nullable context, warning settings, references and analyzers that the target compiles with, so a generator
-can write IDE project files that agree with the Bazel build. Request the files with
-`--aspects=@rules_csharp//csharp:ide.bzl%csharp_ide --output_groups=+csharp_ide`.
+nullable context, warning settings, references and analyzers that the target compiles with and the runtime config
+options of a binary or test, so a generator can write IDE project files that agree with the Bazel build. Request the
+files with `--aspects=@rules_csharp//csharp:ide.bzl%csharp_ide --output_groups=+csharp_ide`.
 """,
 )

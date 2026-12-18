@@ -366,6 +366,7 @@ def _nuget_package_repo_impl(repository_ctx):
     )
 
     pkg_id = repository_ctx.attr.package_id
+    nuget_package = "{}/{}".format(pkg_id, repository_ctx.attr.version)
 
     # Restore picks lib, ref and runtimes folders for the consumer's framework, so each one gets its own
     # folder through //csharp/settings:target_framework. None is the default branch, for an unset flag.
@@ -423,10 +424,12 @@ def _nuget_package_repo_impl(repository_ctx):
             lines.append('    name = "analyzers",')
             lines.append("    analyzers = {},".format(analyzer_dlls))
             lines.append('    analysis_level_configs = glob(["buildTransitive/config/analysislevel_*_default.globalconfig"], allow_empty = True),')
+            lines.append('    nuget_package = "{}",'.format(nuget_package))
         else:
             lines.append('csharp_analyzer_library(')
             lines.append('    name = "analyzers",')
             lines.append("    dlls = {},".format(analyzer_dlls))
+            lines.append('    nuget_package = "{}",'.format(nuget_package))
         lines.append(')')
         lines.append('')
 
@@ -489,6 +492,7 @@ def _nuget_package_repo_impl(repository_ctx):
 
     lines.append('csharp_import(')
     lines.append('    name = "{}",'.format(pkg_id))
+    lines.append('    nuget_package = "{}",'.format(nuget_package))
     if build_refs_expr != "[]":
         compile_refs_expr += " + " + build_refs_expr
         runtime_dlls_expr += " + " + build_refs_expr

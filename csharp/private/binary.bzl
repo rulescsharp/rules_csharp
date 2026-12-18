@@ -1,7 +1,7 @@
 """Binary and test rules for rules_csharp."""
 
 load(":common.bzl", "CSHARP_TOOLCHAIN", "TARGET_FRAMEWORKS", "TARGET_FRAMEWORK_DOC", "TARGET_FRAMEWORK_FLAG_ATTR", "assembly_copies", "csharp_toolchain", "target_framework_transition")
-load(":compile.bzl", "ADDITIONAL_COMPILER_OPTIONS_DOC", "ADDITIONAL_FILES_DOC", "ALLOW_UNSAFE_BLOCKS_DOC", "COPY_TO_OUTPUT_DOC", "DATA_DOC", "DEFINES_DOC", "EDITORCONFIG_FILES_DOC", "FRAMEWORK_REFERENCES_DOC", "GENERATE_ASSEMBLY_INFO_DOC", "GENERATE_DOCUMENTATION_FILE_DOC", "INTERNALS_VISIBLE_TO_DOC", "LANGVERSION_DOC", "NULLABLE_DOC", "NATIVE_LIBS_DOC", "OUTPUT_ASSEMBLY_DOC", "REFERENCE_ALIASES_DOC", "RESOURCES_DOC", "SDK_DOC", "SRCS_DOC", "USINGS_DOC", "WARNING_LEVEL_DOC", "compile_assembly", "library_runfiles", "output_assembly", "own_content")
+load(":compile.bzl", "ADDITIONAL_COMPILER_OPTIONS_DOC", "ADDITIONAL_FILES_DOC", "ALLOW_UNSAFE_BLOCKS_DOC", "COPY_TO_OUTPUT_DOC", "DATA_DOC", "DEFINES_DOC", "EDITORCONFIG_FILES_DOC", "FRAMEWORK_REFERENCES_DOC", "GENERATE_ASSEMBLY_INFO_DOC", "GENERATE_DOCUMENTATION_FILE_DOC", "INTERNALS_VISIBLE_TO_DOC", "LANGVERSION_DOC", "NULLABLE_DOC", "NATIVE_LIBS_DOC", "OUTPUT_ASSEMBLY_DOC", "REFERENCE_ALIASES_DOC", "RESOURCES_DOC", "SDK_DOC", "SRCS_DOC", "USINGS_DOC", "VERSION_DOC", "WARNING_LEVEL_DOC", "compile_assembly", "library_runfiles", "output_assembly", "own_content")
 load(":providers.bzl", "CSharpAnalyzerInfo", "CSharpInfo", "CSharpToolchainInfo")
 load(":toolchain_impl.bzl", "SEALED_DOTNET_ENV")
 
@@ -65,6 +65,14 @@ def _expand_env(ctx, value):
             out += executables[hits[0]].path
         rest = rest[end + 1:]
     return ctx.expand_location(out + rest, targets = targets)
+
+def _config_value(v):
+    """Reads a runtime_config_options value the way MSBuild writes it to runtimeconfig.json."""
+    if v.lower() in ("true", "false"):
+        return v.lower() == "true"
+    if v.removeprefix("-").isdigit():
+        return int(v)
+    return v
 
 def _runtime_layout(files, frameworks):
     """Maps each hostfxr file and each file of the given shared frameworks to its path in a .NET root."""
@@ -195,6 +203,15 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
       "version": "%s"
     },""" % framework_version
 
+    config_properties = {"System.Reflection.NullabilityInfoContext.IsSupported": True}
+
+    # Like dotnet build, only the Web SDK turns on server GC.
+    if getattr(ctx.attr, "sdk", "") == "Microsoft.NET.Sdk.Web":
+        config_properties["System.GC.Server"] = True
+    for k, v in ctx.attr.runtime_config_options.items():
+        config_properties[k] = _config_value(v)
+    config_properties = {k: config_properties[k] for k in sorted(config_properties)}
+
     runtimeconfig_content = """{{
   "runtimeOptions": {{
     "tfm": "{tfm}",
@@ -202,16 +219,13 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
     "additionalProbingPaths": [
       {probing_paths_str}
     ],
-    "configProperties": {{
-{gc_server}      "System.Reflection.NullabilityInfoContext.IsSupported": true
-    }}
+    "configProperties": {config_properties}
   }}
 }}
 """.format(
         tfm = tfm,
         framework_section = framework_section,
-        # Like dotnet build, only the Web SDK turns on server GC.
-        gc_server = '      "System.GC.Server": true,\n' if getattr(ctx.attr, "sdk", "") == "Microsoft.NET.Sdk.Web" else "",
+        config_properties = json.encode_indent(config_properties, prefix = "    ", indent = "  "),
         probing_paths_str = probing_paths_str,
     )
     ctx.actions.write(
@@ -577,6 +591,9 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
         test_filter = getattr(ctx.attr, "test_filter", "")
         test_apphost = apphosts[1][0].basename if xunit_v3 else ""
 
+        # Tests run in invariant mode unless the runtime config sets it.
+        invariant_default = "System.Globalization.Invariant" not in ctx.attr.runtime_config_options
+
         coverage_script = None
         if is_windows and coverlet_dll:
             # cmd can't rewrite the LCOV paths, so a PowerShell script next to the runner runs Coverlet.
@@ -602,8 +619,7 @@ set DOTNET_CLI_TELEMETRY_OPTOUT=1
 set DOTNET_NOLOGO=1
 set VBCSCOMPILER_TTL=0
 set MSBUILDDISABLENODEREUSE=1
-if not defined DOTNET_SYSTEM_GLOBALIZATION_INVARIANT set DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
-rem Processes started in the same second draw the same %RANDOM%, so retry until mkdir makes a new directory.
+{invariant_default}rem Processes started in the same second draw the same %RANDOM%, so retry until mkdir makes a new directory.
 set SCRATCH_TRIES=0
 :make_scratch
 set /a SCRATCH_TRIES+=1
@@ -692,6 +708,7 @@ exit /b %EXIT_CODE%
                 dotnet_path = dotnet_path,
                 exe_name = exe_file.basename,
                 exe_name_len = len(exe_file.basename) + 1,
+                invariant_default = "if not defined DOTNET_SYSTEM_GLOBALIZATION_INVARIANT set DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1\n" if invariant_default else "",
                 launcher_len = len(ctx.attr._vstest_launcher[CSharpInfo].runtime_dll.basename) + 1,
                 launcher_name = ctx.attr._vstest_launcher[CSharpInfo].runtime_dll.basename,
                 main_dll_len = len(main_dll.basename) + 1,
@@ -717,8 +734,7 @@ export DOTNET_CLI_TELEMETRY_OPTOUT=1
 export DOTNET_NOLOGO=1
 export VBCSCOMPILER_TTL=0
 export MSBUILDDISABLENODEREUSE=1
-export DOTNET_SYSTEM_GLOBALIZATION_INVARIANT="${{DOTNET_SYSTEM_GLOBALIZATION_INVARIANT:-1}}"
-SCRATCH="${{TMPDIR:-/tmp}}/.dotnet_scratch_$$"
+{invariant_default}SCRATCH="${{TMPDIR:-/tmp}}/.dotnet_scratch_$$"
 mkdir -p "$SCRATCH"
 export DOTNET_CLI_HOME="$SCRATCH"
 export HOME="$SCRATCH"
@@ -837,6 +853,7 @@ exit $EXIT_CODE
                 dotnet_bin = dotnet_bin,
                 dotnet_path = dotnet_path,
                 exe_name = exe_file.basename,
+                invariant_default = 'export DOTNET_SYSTEM_GLOBALIZATION_INVARIANT="${DOTNET_SYSTEM_GLOBALIZATION_INVARIANT:-1}"\n' if invariant_default else "",
                 launcher_name = ctx.attr._vstest_launcher[CSharpInfo].runtime_dll.basename,
                 local_app_dir = local_app_dir,
                 main_dll_name = main_dll.basename,
@@ -884,6 +901,8 @@ exit $EXIT_CODE
 
     if is_test:
         test_env = dict(toolchain.dotnet_env) if toolchain.dotnet_env else dict(SEALED_DOTNET_ENV)
+        if not invariant_default:
+            test_env.pop("DOTNET_SYSTEM_GLOBALIZATION_INVARIANT", None)
         for k, v in ctx.attr.env.items():
             test_env[k] = _expand_env(ctx, v)
         test_env["DOTNET_ROOT"] = dotnet_root_rel
@@ -1048,12 +1067,16 @@ _BINARY_ATTRS = {
     ),
     "env": attr.string_dict(
         default = {},
-        doc = "Environment variables for `bazel run` of a binary and `bazel test` of a test. Values expand `$(rlocationpath)` and the other location functions for labels in `data` and `deps`. Tests run in .NET globalization invariant mode (`DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1`) so they pass on hosts without ICU. Set it to `0` here to test culture specific behavior with the host's ICU data.",
+        doc = "Environment variables for `bazel run` of a binary and `bazel test` of a test. Values expand `$(rlocationpath)` and the other location functions for labels in `data` and `deps`. Tests run in .NET globalization invariant mode (`DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1`) so they pass on hosts without ICU, unless `runtime_config_options` sets `System.Globalization.Invariant`. Set it to `0` here to test culture specific behavior with the host's ICU data.",
     ),
     "exports": attr.label_list(
         default = [],
         doc = "Dependencies exported to downstream consumers.",
         providers = [[CSharpInfo]],
+    ),
+    "runtime_config_options": attr.string_dict(
+        default = {},
+        doc = "Properties for `configProperties` in the runtimeconfig.json, which also applies outside `bazel run`, like MSBuild `RuntimeHostConfigurationOption` items and properties such as `InvariantGlobalization`, `ServerGarbageCollection`, `ConcurrentGarbageCollection` and `TieredPGO`. For example `{\"System.Globalization.Invariant\": \"true\"}` runs without ICU, and named cultures such as `fr-FR` then also need `{\"System.Globalization.PredefinedCulturesOnly\": \"false\"}`. `\"true\"` and `\"false\"` in any case become booleans and integers become numbers.",
     ),
     "nowarn": attr.string_list(
         default = [],
@@ -1118,6 +1141,10 @@ _BINARY_ATTRS = {
     "usings": attr.string_list(
         default = [],
         doc = USINGS_DOC,
+    ),
+    "version": attr.string(
+        default = "1.0.0",
+        doc = VERSION_DOC,
     ),
     "warn_as_error": attr.bool(
         default = False,

@@ -562,8 +562,24 @@ def _dotnet_archive_impl(repository_ctx):
         type = repository_ctx.attr.type,
         url = repository_ctx.attr.urls,
     )
-    repository_ctx.file("BUILD.bazel", repository_ctx.attr.build_file_content)
+    build = repository_ctx.attr.build_file_content
+    if "{package_overrides}" in build:
+        build = build.replace("{package_overrides}", repr(_package_overrides(repository_ctx)))
+    repository_ctx.file("BUILD.bazel", build)
     return _reproducible(repository_ctx)
+
+def _package_overrides(repository_ctx):
+    # A targeting pack's data/PackageOverrides.txt lists the packages it replaces as id|version lines.
+    root = repository_ctx.path(repository_ctx.attr.add_prefix)
+    overrides = {}
+    for d in [root] + root.readdir():
+        f = d.get_child("data").get_child("PackageOverrides.txt")
+        if f.exists:
+            for line in repository_ctx.read(f).splitlines():
+                package, _, version = line.strip().partition("|")
+                if version:
+                    overrides[package.lower()] = version
+    return overrides
 
 # http_archive only takes netrc as a path, so the packs and coverlet get the SDK's netrc label and auth_patterns through this.
 dotnet_archive = repository_rule(
@@ -658,6 +674,8 @@ def _csharp_toolchains_hub_impl(repository_ctx):
     ref_pack_analyzers = ["@{ref}//:ref_pack_analyzers"],
     aspnetcore_ref_pack = ["@{aspnetcore_ref}//:aspnetcore_ref_pack"],
     aspnetcore_ref_pack_analyzers = ["@{aspnetcore_ref}//:aspnetcore_ref_pack_analyzers"],
+    package_overrides = "@{ref}//:package_overrides",
+    aspnetcore_package_overrides = "@{aspnetcore_ref}//:package_overrides",
     host_model = "@dotnet_exec_{newest_slug}_{exec_p}//:host_model",
     host_pack = "@{apphost_repo}//:host_pack",
     runtime_muxer = "@{runtime_repo}//:dotnet_muxer",

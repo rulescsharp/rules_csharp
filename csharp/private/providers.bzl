@@ -14,6 +14,7 @@ def _csharp_info_init(
         xml_doc = None,
         friend_refs = None,
         framework_references = None,
+        nuget_packages = None,
         interceptors_namespaces = None,
         transitive_assemblies = None,
         transitive_content = None,
@@ -27,6 +28,7 @@ def _csharp_info_init(
         "compile_refs": compile_refs if compile_refs != None else ((compile_ref,) if compile_ref else ()),
         "framework_references": framework_references or depset(),
         "friend_refs": friend_refs or depset(),
+        "nuget_packages": nuget_packages or depset(),
         "interceptors_namespaces": interceptors_namespaces or depset(),
         "pdb": pdb,
         "runtime_dll": runtime_dll,
@@ -46,11 +48,12 @@ CSharpInfo, _new_csharp_info = provider(
     doc = "Propagates compilation references, runtime assemblies, and unmanaged libraries.",
     init = _csharp_info_init,
     fields = {
-        "compilation": "Struct of what csharp_common.compile compiled: `sources` and `generated_sources` C# Files, the generated assembly info among them, the `.razor` and `.cshtml` `razor_sources` Files with their paths in the owner's package as `razor_target_paths`, the `references` Files passed to the compiler, friends' internal ones included, `reference_aliases` mapping those of them with `reference_aliases` to their comma separated aliases, the `resources` as structs of `file` and `logical_name`, `output_type` (`Exe` or `Library`), `output_assembly`, `sdk`, `defines`, `langversion`, `nullable`, `implicit_usings`, `usings`, `allow_unsafe_blocks`, `generate_assembly_info`, `warning_level`, `warn_as_error`, `nowarn`, `framework_references` and the `analyzers` Files of plugins and deps, or None for a target not compiled from sources.",
+        "compilation": "Struct of what csharp_common.compile compiled: `sources` and `generated_sources` C# Files, the generated assembly info among them, the `.razor` and `.cshtml` `razor_sources` Files with their paths in the owner's package as `razor_target_paths`, the `references` Files passed to the compiler, friends' internal ones included, `reference_aliases` mapping those of them with `reference_aliases` to their comma separated aliases, the `resources` as structs of `file` and `logical_name`, `output_type` (`Exe` or `Library`), `output_assembly`, `sdk`, `defines`, `langversion`, `nullable`, `implicit_usings`, `usings`, `allow_unsafe_blocks`, `generate_assembly_info`, `version`, `warning_level`, `warn_as_error`, `nowarn`, `framework_references`, the `analyzers` Files of plugins and deps and the `runtime_config_options` of a binary or test, or None for a target not compiled from sources.",
         "compile_ref": "Metadata-only reference assembly File produced by -refout.",
         "compile_refs": "Tuple of this target's own reference assembly Files, without those of its dependencies. Defaults to `compile_ref`. A library with `internals_visible_to` lists its public reference assembly. `reference_aliases` of a dependent applies to these.",
         "friend_refs": "Depset of structs with `public` and `internal` reference assembly Files and the `friends` assembly names of each library with `internals_visible_to`. A friend compiles against `internal`, every other dependent against `public`.",
         "framework_references": "Depset of shared framework names (for example Microsoft.AspNetCore.App) this target and its dependencies need at compile time and run time.",
+        "nuget_packages": "Depset of structs with the `file`, NuGet `id` and `version` of each compile reference that a NuGet package ships, from this target and its dependencies.",
         "interceptors_namespaces": "Depset of namespace strings that NuGet packages among the direct dependencies, and the imports they pull in, enable interceptors in, the way their MSBuild targets add to InterceptorsNamespaces. Compiling dependents pass them to csc.",
         "pdb": "Portable program database symbol File.",
         "runtime_dll": "Implementation assembly File.",
@@ -67,14 +70,18 @@ CSharpInfo, _new_csharp_info = provider(
     },
 )
 
-def _csharp_analyzer_info_init(*, analyzers = None):
-    return {"analyzers": analyzers or depset()}
+def _csharp_analyzer_info_init(*, analyzers = None, nuget_packages = None):
+    return {
+        "analyzers": analyzers or depset(),
+        "nuget_packages": nuget_packages or depset(),
+    }
 
 CSharpAnalyzerInfo, _new_csharp_analyzer_info = provider(
     doc = "Propagates Roslyn analyzer and source generator assembly files.",
     init = _csharp_analyzer_info_init,
     fields = {
         "analyzers": "Depset of Roslyn analyzer and generator assembly Files, plus the AnalysisLevel `.globalconfig` Files of the Microsoft.CodeAnalysis.NetAnalyzers package.",
+        "nuget_packages": "Depset of structs with the `file`, NuGet `id` and `version` of each analyzer that a NuGet package ships.",
     },
 )
 
@@ -93,6 +100,7 @@ def _csharp_toolchain_info_init(
         host_rid = None,
         analysis_level_configs = None,
         net_analyzers = None,
+        package_overrides = None,
         razor_generator = None,
         ref_pack = None,
         ref_pack_analyzers = None,
@@ -118,6 +126,7 @@ def _csharp_toolchain_info_init(
         host_rid = host_rid,
         analysis_level_configs = analysis_level_configs or {},
         net_analyzers = net_analyzers or depset(),
+        package_overrides = package_overrides or struct(netcore = {}, aspnetcore = {}),
         razor_generator = razor_generator or depset(),
         ref_pack = ref_pack,
         ref_pack_analyzers = ref_pack_analyzers or depset(),
@@ -147,6 +156,7 @@ CSharpToolchainInfo, _new_csharp_toolchain_info = provider(
         "host_rid": "Host runtime identifier string.",
         "analysis_level_configs": "Dictionary from file name to the SDK's analysislevel_<N>_default.globalconfig Files.",
         "net_analyzers": "Depset of the SDK's CA analyzer Files that compiles pass by default, like dotnet build.",
+        "package_overrides": "Struct with the `netcore` and `aspnetcore` dicts of the packages each targeting pack replaces, by lowercased NuGet id, to the newest version it replaces, from its data/PackageOverrides.txt.",
         "razor_generator": "Depset of the SDK's Razor source generator Files that compiles pass when srcs include .razor or .cshtml files.",
         "ref_pack": "Depset of reference assembly Files for target framework.",
         "ref_pack_analyzers": "Depset of source generator and analyzer Files from the target framework's targeting pack.",

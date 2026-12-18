@@ -16,6 +16,17 @@ SEALED_DOTNET_ENV = {
     "VBCSCOMPILER_TTL": "0",
 }
 
+_PackageOverridesInfo = provider(
+    doc = "The packages a targeting pack replaces, by lowercased id, with the newest version it replaces.",
+    fields = ["overrides"],
+)
+
+package_overrides = rule(
+    doc = "The data/PackageOverrides.txt of a targeting pack.",
+    implementation = lambda ctx: [_PackageOverridesInfo(overrides = ctx.attr.overrides)],
+    attrs = {"overrides": attr.string_dict()},
+)
+
 def _csharp_toolchain_impl(ctx):
     ref_files = []
     if ctx.attr.ref_pack:
@@ -45,6 +56,10 @@ def _csharp_toolchain_impl(ctx):
         host_rid = ctx.attr.host_rid,
         net_analyzers = depset([f for f in ctx.files.net_analyzers if f.extension == "dll"]),
         analysis_level_configs = {f.basename: f for f in ctx.files.net_analyzers if f.extension == "globalconfig"},
+        package_overrides = struct(
+            netcore = ctx.attr.package_overrides[_PackageOverridesInfo].overrides if ctx.attr.package_overrides else {},
+            aspnetcore = ctx.attr.aspnetcore_package_overrides[_PackageOverridesInfo].overrides if ctx.attr.aspnetcore_package_overrides else {},
+        ),
         razor_generator = depset(ctx.files.razor_generator),
         ref_pack = depset(ref_files),
         ref_pack_analyzers = depset(ctx.files.ref_pack_analyzers),
@@ -121,6 +136,16 @@ csharp_toolchain = rule(
         "host_rid": attr.string(
             doc = "Host runtime identifier string.",
             mandatory = True,
+        ),
+        "aspnetcore_package_overrides": attr.label(
+            cfg = "target",
+            providers = [_PackageOverridesInfo],
+            doc = "The package_overrides target of the Microsoft.AspNetCore.App targeting pack in aspnetcore_ref_pack.",
+        ),
+        "package_overrides": attr.label(
+            cfg = "target",
+            providers = [_PackageOverridesInfo],
+            doc = "The package_overrides target of the Microsoft.NETCore.App targeting pack in ref_pack.",
         ),
         "ref_pack": attr.label_list(
             allow_files = True,

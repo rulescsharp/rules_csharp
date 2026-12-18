@@ -37,8 +37,8 @@ load(
     "one_copy_test",
     "opt_compilation_mode_action_test",
     "output_assembly_action_test",
-    "pack_analyzers_first_action_test",
     "package_analyzer_language_action_test",
+    "package_overrides_action_test",
     "proto_moved_test",
     "public_compile",
     "public_compile_test",
@@ -48,12 +48,14 @@ load(
     "reference_aliases_action_test",
     "resolved_path_mapping",
     "runfiles_no_shadow_test",
+    "runtime_config_options_action_test",
     "runtime_outside_package_test",
     "runtimeconfig_action_test",
     "sdk_ca_analyzers_action_test",
     "sdk_ca_analyzers_package_action_test",
     "sdk_ca_analyzers_package_cs_only_action_test",
     "target_framework_action_test",
+    "test_invariant_default_action_test",
     "toolchain_path_mapping_test",
     "usings_action_test",
     "web_sdk_action_test",
@@ -479,6 +481,42 @@ additional_files_action_test(
     target_under_test = "//tests/integration/additional_files:greeting_lib",
 )
 
+csharp_binary(
+    name = "web_app_runtime_config_options",
+    srcs = ["CrossApp.cs"],
+    runtime_config_options = {
+        "System.GC.Server": "False",
+        "System.Globalization.Invariant": "true",
+        "System.Threading.ThreadPool.MinThreads": "4",
+    },
+    sdk = "Microsoft.NET.Sdk.Web",
+)
+
+runtime_config_options_action_test(
+    name = "runtime_config_options_action_test",
+    target_under_test = ":web_app_runtime_config_options",
+)
+
+csharp_test(
+    name = "icu_library_test",
+    srcs = ["CrossApp.cs"],
+    runtime_config_options = {"System.Globalization.Invariant": "false"},
+    tags = ["manual"],
+    target_type = "library",
+    deps = ["@nuget//:Microsoft.NET.Test.Sdk"],
+)
+
+test_invariant_default_action_test(
+    name = "test_invariant_default_action_test",
+    invariant_default = True,
+    target_under_test = ":pdb_library_test",
+)
+
+test_invariant_default_action_test(
+    name = "runtime_config_invariant_action_test",
+    target_under_test = ":icu_library_test",
+)
+
 editorconfig_action_test(
     name = "editorconfig_action_test",
     target_under_test = "//tests/integration/editorconfig:editorconfig_lib",
@@ -623,7 +661,7 @@ dependency_pdb_test(
 
 expect_failure_test(
     name = "duplicate_assembly_test",
-    message = "loads two assemblies named Shared, from",
+    message = "passes two files named Shared.ref.dll",
     target_under_test = ":shared_name_app",
 )
 
@@ -941,6 +979,23 @@ opt_compilation_mode_action_test(
     ],
 )
 
+csharp_library(
+    name = "versioned_lib",
+    srcs = ["LibA.cs"],
+    version = "2.3.4-beta.1",
+)
+
+# Like dotnet build with Version, the numeric part padded to four numbers is the assembly and file version.
+compilation_mode_action_test(
+    name = "version_action_test",
+    expected_assembly_info = [
+        'AssemblyVersion("2.3.4.0")',
+        'AssemblyFileVersion("2.3.4.0")',
+        'AssemblyInformationalVersion("2.3.4-beta.1")',
+    ],
+    target_under_test = ":versioned_lib",
+)
+
 compilation_mode_action_test(
     name = "net8_framework_symbols_action_test",
     expected_flags = ["-define:NET;NET8_0;NETCOREAPP;NET5_0_OR_GREATER;NET6_0_OR_GREATER;NET7_0_OR_GREATER;NET8_0_OR_GREATER;NETCOREAPP1_0_OR_GREATER;NETCOREAPP1_1_OR_GREATER;NETCOREAPP2_0_OR_GREATER;NETCOREAPP2_1_OR_GREATER;NETCOREAPP2_2_OR_GREATER;NETCOREAPP3_0_OR_GREATER;NETCOREAPP3_1_OR_GREATER"],
@@ -1175,9 +1230,24 @@ csharp_library(
     deps = ["@nuget//:Microsoft.Extensions.Logging.Abstractions"],
 )
 
-pack_analyzers_first_action_test(
-    name = "pack_analyzers_first_action_test",
+package_overrides_action_test(
+    name = "pack_wins_action_test",
+    pack_wins = True,
     target_under_test = ":aspnetcore_logging_package_lib",
+)
+
+csharp_library(
+    name = "net8_aspnetcore_logging_package_lib",
+    srcs = ["LibA.cs"],
+    framework_references = ["Microsoft.AspNetCore.App"],
+    target_framework = "net8.0",
+    deps = ["@nuget//:Microsoft.Extensions.Logging.Abstractions"],
+)
+
+package_overrides_action_test(
+    name = "package_wins_action_test",
+    pack_wins = False,
+    target_under_test = ":net8_aspnetcore_logging_package_lib",
 )
 
 csharp_library(
@@ -1500,4 +1570,167 @@ csharp_binary(
 env_location_collision_test(
     name = "env_location_collision_test",
     target_under_test = ":paths_user",
+)
+
+# Version comparison against PackageOverrides.txt follows NuGet order. The net11.0 pack replaces
+# Microsoft.Extensions.Logging.Abstractions up to 11.0.1, so 11.0.1, 11.0.1+build and 11.0.1.0 keep the pack
+# generator, while 11.0.2 and 12.0.0-preview.1 keep the package one. A prerelease is older than its release,
+# so 11.0.1-rc.1 keeps the pack generator too.
+[
+    write_file(
+        name = "logging_generator_" + version,
+        out = "logging_generator_" + version + "/Microsoft.Extensions.Logging.Generators.dll",
+        tags = ["manual"],
+    )
+    for version in [
+        "11.0.1",
+        "11.0.1+build",
+        "11.0.1.0",
+        "11.0.1-rc.1",
+        "11.0.2",
+        "12.0.0-preview.1",
+    ]
+]
+
+[
+    csharp_analyzer_import(
+        name = "logging_generator_package_" + version,
+        analyzers = [":logging_generator_" + version],
+        nuget_package = "Microsoft.Extensions.Logging.Abstractions/" + version,
+        tags = ["manual"],
+    )
+    for version in [
+        "11.0.1",
+        "11.0.1+build",
+        "11.0.1.0",
+        "11.0.1-rc.1",
+        "11.0.2",
+        "12.0.0-preview.1",
+    ]
+]
+
+[
+    csharp_library(
+        name = "logging_generator_lib_" + version,
+        srcs = ["LibA.cs"],
+        plugins = [":logging_generator_package_" + version],
+        tags = ["manual"],
+        target_framework = "net11.0",
+    )
+    for version in [
+        "11.0.1",
+        "11.0.1+build",
+        "11.0.1.0",
+        "11.0.1-rc.1",
+        "11.0.2",
+        "12.0.0-preview.1",
+    ]
+]
+
+[
+    package_overrides_action_test(
+        name = "logging_generator_" + version + "_action_test",
+        pack_wins = version in [
+            "11.0.1",
+            "11.0.1+build",
+            "11.0.1.0",
+            "11.0.1-rc.1",
+        ],
+        target_under_test = ":logging_generator_lib_" + version,
+    )
+    for version in [
+        "11.0.1",
+        "11.0.1+build",
+        "11.0.1.0",
+        "11.0.1-rc.1",
+        "11.0.2",
+        "12.0.0-preview.1",
+    ]
+]
+
+# A non-ASP.NET target still settles references against the .NET pack. The net8.0 pack replaces
+# System.Diagnostics.DiagnosticSource only up to 4.4.0, so the 10.0.0 package reference wins.
+csharp_library(
+    name = "net8_diagnosticsource_lib",
+    srcs = ["LibA.cs"],
+    tags = ["manual"],
+    target_framework = "net8.0",
+    deps = ["@nuget//:System.Diagnostics.DiagnosticSource"],
+)
+
+package_overrides_action_test(
+    name = "net8_diagnosticsource_action_test",
+    file = "System.Diagnostics.DiagnosticSource.dll",
+    option = "-reference:",
+    pack_wins = False,
+    target_under_test = ":net8_diagnosticsource_lib",
+)
+
+# Two dependencies that ship different files with one name fail analysis naming both.
+write_file(
+    name = "same_name_dll_a",
+    out = "same_name_a/Same.Name.dll",
+    tags = ["manual"],
+)
+
+write_file(
+    name = "same_name_dll_b",
+    out = "same_name_b/Same.Name.dll",
+    tags = ["manual"],
+)
+
+csharp_import(
+    name = "same_name_ref_a",
+    compile_refs = [":same_name_dll_a"],
+    tags = ["manual"],
+)
+
+csharp_import(
+    name = "same_name_ref_b",
+    compile_refs = [":same_name_dll_b"],
+    tags = ["manual"],
+)
+
+csharp_library(
+    name = "same_name_refs_lib",
+    srcs = ["LibA.cs"],
+    tags = ["manual"],
+    deps = [
+        ":same_name_ref_a",
+        ":same_name_ref_b",
+    ],
+)
+
+expect_failure_test(
+    name = "same_name_refs_test",
+    message = "passes two files named Same.Name.dll",
+    target_under_test = ":same_name_refs_lib",
+)
+
+csharp_analyzer_import(
+    name = "same_name_analyzer_a",
+    analyzers = [":same_name_dll_a"],
+    tags = ["manual"],
+)
+
+csharp_analyzer_import(
+    name = "same_name_analyzer_b",
+    analyzers = [":same_name_dll_b"],
+    tags = ["manual"],
+)
+
+csharp_library(
+    name = "same_name_analyzers_lib",
+    srcs = ["LibA.cs"],
+    plugins = [
+        ":same_name_analyzer_a",
+        ":same_name_analyzer_b",
+    ],
+    tags = ["manual"],
+)
+
+expect_failure_test(
+    name = "same_name_analyzers_test",
+    message = "passes two files named Same.Name.dll",
+    target_under_test = ":same_name_analyzers_lib",
 )

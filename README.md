@@ -422,9 +422,10 @@ generated_library = rule(
 
 The `csharp_ide` aspect writes `<name>.csharp_ide.json` for each C# target it reaches, with the
 sources, target framework, defines, nullable context, warning settings, references and analyzers
-that Bazel compiles it with. `@rules_csharp//csharp:sync` builds the given patterns (default
-`//...`) with that aspect and writes `<name>.bazel.csproj` next to each BUILD file, so C# Dev Kit,
-Rider and Visual Studio see the same build as Bazel:
+that Bazel compiles it with, and for a binary or test its runtime config options.
+`@rules_csharp//csharp:sync` builds the given patterns (default `//...`) with that aspect and writes
+`<name>.bazel.csproj` next to each BUILD file, so C# Dev Kit, Rider and Visual Studio see the same
+build as Bazel:
 
 ```sh
 bazel run @rules_csharp//csharp:sync -- //src/...
@@ -482,8 +483,8 @@ the SDK's own, and `usings` leaves out the namespaces `implicit_usings` already 
 but keeps the SDK's others, such as the Windows Forms ones. Anything it can't carry over, such as a source
 file outside the project's directory, a second target framework, a framework before `net5.0` such as
 `netstandard2.0`, `EmbeddedResource` and `Content` items, `Static` and `Alias` usings, a `Nullable` other than
-`enable`, `disable`, `warnings` or `annotations`, a `Version`, `Company` or other assembly info that differs
-from what `generate_assembly_info` writes, is printed to add by hand. A project with `GenerateAssemblyInfo` or
+`enable`, `disable`, `warnings` or `annotations`, a `Company` or other assembly info that differs
+from what `generate_assembly_info` writes, is printed to add by hand. `Version` becomes `version`. A project with `GenerateAssemblyInfo` or
 one of the `GenerateAssembly*Attribute` properties set to false gets `generate_assembly_info = False`, and one
 without `Nullable` gets `nullable = "disable"` since that's how dotnet build compiles it. Package references,
 including those from `Directory.Build.props`, become `@nuget//:<id>` deps. The ones the SDK adds itself don't.
