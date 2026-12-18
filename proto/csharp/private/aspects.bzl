@@ -16,13 +16,6 @@ CSharpGrpcGenInfo = provider(
     fields = {"srcs": "list with the directory of generated .cs files"},
 )
 
-def proto_to_csharp_basename(proto_file):
-    base = proto_file.basename
-    if base.endswith(".proto"):
-        base = base[:-6]
-    parts = base.split("_")
-    return "".join([p[0].upper() + p[1:] if len(p) > 0 else "" for p in parts])
-
 def lang_toolchain(ctx, toolchain_type):
     toolchain = ctx.toolchains[toolchain_type]
     if not toolchain:
@@ -34,19 +27,17 @@ def _csharp_proto_aspect_impl(target, ctx):
     if not proto_info.direct_sources:
         return [CSharpProtoGenInfo(srcs = [])]
 
-    # protoc writes C# files flat into --csharp_out, named after the .proto file.
-    generated = [
-        ctx.actions.declare_file("{}_cs/{}.cs".format(ctx.label.name, proto_to_csharp_basename(p)))
-        for p in proto_info.direct_sources
-    ]
+    # protoc puts each C# file under a directory per namespace part (base_namespace= in the
+    # toolchain), so .proto files with the same basename in different packages don't collide.
+    generated = ctx.actions.declare_directory(ctx.label.name + "_cs")
     proto_common.compile(
         actions = ctx.actions,
         proto_info = proto_info,
         proto_lang_toolchain_info = lang_toolchain(ctx, PROTO_TOOLCHAIN),
-        generated_files = generated,
-        plugin_output = generated[0].dirname,
+        generated_files = [generated],
+        plugin_output = generated.path,
     )
-    return [CSharpProtoGenInfo(srcs = generated)]
+    return [CSharpProtoGenInfo(srcs = [generated])]
 
 csharp_proto_aspect = aspect(
     implementation = _csharp_proto_aspect_impl,
@@ -77,4 +68,30 @@ csharp_grpc_aspect = aspect(
     implementation = _csharp_grpc_aspect_impl,
     required_providers = [ProtoInfo],
     toolchains = [GRPC_TOOLCHAIN],
+)
+
+# The .proto files a csharp_proto_library and its proto deps compile to C#.
+CSharpProtoSourcesInfo = provider(
+    doc = "The .proto files a csharp_proto_library and its proto deps compile to C#.",
+    fields = {"sources": "depset of .proto Files"},
+)
+
+CSharpProtoSourcesAspectInfo = provider(
+    doc = "The .proto files compiled to C# by a target and the C# dependencies it re-exports.",
+    fields = {"sources": "depset of .proto Files"},
+)
+
+def _csharp_proto_sources_aspect_impl(target, ctx):
+    transitive = [target[CSharpProtoSourcesInfo].sources] if CSharpProtoSourcesInfo in target else []
+    transitive += [
+        d[CSharpProtoSourcesAspectInfo].sources
+        for attr in ("deps", "exports")
+        for d in getattr(ctx.rule.attr, attr, [])
+        if CSharpProtoSourcesAspectInfo in d
+    ]
+    return [CSharpProtoSourcesAspectInfo(sources = depset(transitive = transitive))]
+
+csharp_proto_sources_aspect = aspect(
+    implementation = _csharp_proto_sources_aspect_impl,
+    attr_aspects = ["deps", "exports"],
 )

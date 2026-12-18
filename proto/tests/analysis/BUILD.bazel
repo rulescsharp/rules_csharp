@@ -1,7 +1,7 @@
 load("@protobuf//bazel:proto_library.bzl", "proto_library")
 load("@rules_csharp//csharp:defs.bzl", "csharp_test")
 load("//csharp:defs.bzl", "csharp_proto_library")
-load(":action_graph_tests.bzl", "missing_import_test", "prebuilt_protoc_test", "proto_action_test")
+load(":action_graph_tests.bzl", "missing_import_test", "prebuilt_protoc_test", "proto_action_test", "proto_ide_test", "proto_reference_aliases_test")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -19,6 +19,24 @@ csharp_proto_library(
 proto_action_test(
     name = "proto_action_test",
     target_under_test = ":greeter_cs_proto",
+)
+
+proto_ide_test(
+    name = "proto_ide_test",
+    target_under_test = ":greeter_cs_proto",
+)
+
+csharp_proto_library(
+    name = "greeter_aliased_cs_proto",
+    proto = ":greeter_proto",
+    reference_aliases = {"@nuget//:Google.Protobuf": "global,GP"},
+    tags = ["manual"],
+    deps = ["@nuget//:Google.Protobuf"],
+)
+
+proto_reference_aliases_test(
+    name = "proto_reference_aliases_test",
+    target_under_test = ":greeter_aliased_cs_proto",
 )
 
 prebuilt_protoc_test(

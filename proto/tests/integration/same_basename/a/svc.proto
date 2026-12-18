@@ -1,0 +1,11 @@
+syntax = "proto3";
+
+package versioned.a;
+
+message Ping {
+  string text = 1;
+}
+
+service Svc {
+  rpc Echo (Ping) returns (Ping);
+}

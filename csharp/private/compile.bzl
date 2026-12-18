@@ -578,9 +578,12 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
         if ref not in dropped
     ]
     ref_aliases = {}
-    for target, names in getattr(ctx.attr, "reference_aliases", {}).items():
-        if target not in direct_deps_and_exports or CSharpInfo not in target:
-            fail("reference_aliases of {} names {}, which is not a C# target in deps.".format(ctx.label, target.label))
+    # By label, since a rule can wrap deps in an aspect and then the Target keys differ.
+    deps_by_label = {dep.label: dep for dep in direct_deps_and_exports}
+    for key, names in getattr(ctx.attr, "reference_aliases", {}).items():
+        target = deps_by_label.get(key.label)
+        if not target or CSharpInfo not in target:
+            fail("reference_aliases of {} names {}, which is not a C# target in deps.".format(ctx.label, key.label))
         aliases = [n.strip() for n in names.split(",")]
         for alias in aliases:
             if not alias or alias[0].isdigit() or not alias.replace("_", "a").isalnum() or len([a for a in aliases if a == alias]) > 1:

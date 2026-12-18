@@ -16,8 +16,8 @@ load("@rules_csharp_proto//csharp:defs.bzl", "csharp_grpc_library", "csharp_prot
 
 Each `csharp_proto_library` compiles the `.proto` files of one `proto_library`. When `order.proto`
 imports `money.proto` from another `proto_library`, give that one its own `csharp_proto_library`
-and put it in `deps` or `exports`. List it there directly, since a `csharp_library` that re-exports
-it isn't seen. Protos whose C# ships in a NuGet package other than `Google.Protobuf` need their own
+and put it in `deps` or `exports`, directly or through a `csharp_library` that exports it.
+Protos whose C# ships in a NuGet package other than `Google.Protobuf` need their own
 `csharp_proto_library` too. The generated code also needs the `Google.Protobuf` package, which has
 the well-known types such as `google.protobuf.Timestamp`:
 
@@ -84,15 +84,10 @@ with the plugin from its own NuGet hub, never downloads it.
 """
 
 load("@protobuf//bazel/common:proto_info.bzl", "ProtoInfo")
-load("@rules_csharp//csharp:defs.bzl", "csharp_common")
-load("//csharp/private:aspects.bzl", "CSharpGrpcGenInfo", "CSharpProtoGenInfo", "GRPC_TOOLCHAIN", "csharp_grpc_aspect", "csharp_proto_aspect", "grpc_generate", "lang_toolchain")
+load("@rules_csharp//csharp:defs.bzl", "CSharpInfo", "csharp_common")
+load("//csharp/private:aspects.bzl", "CSharpGrpcGenInfo", "CSharpProtoGenInfo", "CSharpProtoSourcesAspectInfo", "CSharpProtoSourcesInfo", "GRPC_TOOLCHAIN", "csharp_grpc_aspect", "csharp_proto_aspect", "csharp_proto_sources_aspect", "grpc_generate", "lang_toolchain")
 
 _PROTOBUF_REPO = Label("@protobuf//:BUILD").repo_name
-
-_CSharpProtoSourcesInfo = provider(
-    doc = "The .proto files a csharp_proto_library and its proto deps compile to C#.",
-    fields = {"sources": "depset of .proto Files"},
-)
 
 def _label(label):
     return str(label) if label.repo_name else "//{}:{}".format(label.package, label.name)
@@ -104,10 +99,10 @@ def _proto_common_impl(ctx, is_grpc = False):
     # from a csharp_proto_library in deps or exports. The protobuf module's own protos ship in
     # Google.Protobuf. Paths are compared by short_path because a dep on another target_framework
     # sees the same proto under another output root.
-    covered = depset(proto_info.direct_sources, transitive = [
-        d[_CSharpProtoSourcesInfo].sources
+    covered = depset(direct = proto_info.direct_sources, transitive = [
+        d[CSharpProtoSourcesAspectInfo].sources
         for d in ctx.attr.deps + ctx.attr.exports
-        if _CSharpProtoSourcesInfo in d
+        if CSharpProtoSourcesAspectInfo in d
     ])
     covered_set = {f.short_path: None for f in covered.to_list()}
     missing = [
@@ -151,7 +146,7 @@ def _proto_common_impl(ctx, is_grpc = False):
         deps = ctx.attr.deps,
         exports = ctx.attr.exports,
         target_framework = ctx.attr.target_framework,
-    ) + [_CSharpProtoSourcesInfo(sources = covered)]
+    ) + [CSharpProtoSourcesInfo(sources = covered)]
 
 def _csharp_proto_library_impl(ctx):
     return _proto_common_impl(ctx, is_grpc = False)
@@ -161,12 +156,24 @@ def _csharp_grpc_library_impl(ctx):
 
 _PROTO_DOC = ("The `proto_library` whose `.proto` files this target compiles to C#. Protos it " +
               "imports from other `proto_library` targets aren't compiled here. Put a " +
-              "`csharp_proto_library` for each of those directly in `deps` or `exports`, the same " +
-              "as a `ProjectReference` to the project that compiles them. A `csharp_library` that " +
-              "re-exports one isn't seen. Analysis fails and names the missing protos otherwise. The well-known types such as `google/protobuf/timestamp.proto` come " +
+              "`csharp_proto_library` for each of those in `deps` or `exports`, the same " +
+              "as a `ProjectReference` to the project that compiles them, directly or through a " +
+              "`csharp_library` that exports it. Analysis fails and names the missing protos otherwise. The well-known types such as `google/protobuf/timestamp.proto` come " +
               "from the `Google.Protobuf` package.")
 
-_PROTO_ATTRS = dict(csharp_common.library_attrs)
+def _with_sources_aspect(attrs):
+    # Follow deps and exports through csharp_library targets that re-export a csharp_proto_library.
+    attrs = dict(attrs)
+    for name in ("deps", "exports"):
+        attrs[name] = attr.label_list(
+            default = [],
+            doc = "Direct dependency libraries." if name == "deps" else "Dependencies exported to downstream consumers.",
+            providers = [[CSharpInfo]],
+            aspects = [csharp_proto_sources_aspect],
+        )
+    return attrs
+
+_PROTO_ATTRS = _with_sources_aspect(csharp_common.library_attrs)
 _PROTO_ATTRS.update({
     "srcs": attr.label_list(
         allow_files = [".cs"],

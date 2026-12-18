@@ -12,7 +12,7 @@ toolchain_type(name = "grpc_toolchain_type")
 
 proto_lang_toolchain(
     name = "csharp",
-    command_line = "--csharp_out=%s",
+    command_line = "--csharp_out=base_namespace=:%s",
     mnemonic = "ProtocGenCSharp",
     progress_message = "Generating C# proto bindings for %{label}",
     toolchain_type = ":proto_toolchain_type",
@@ -20,7 +20,7 @@ proto_lang_toolchain(
 
 proto_lang_toolchain(
     name = "grpc",
-    command_line = "--grpc_out=%s",
+    command_line = "--grpc_out=base_namespace=:%s",
     mnemonic = "ProtocGenCSharpGrpc",
     plugin = ":grpc_csharp_plugin",
     plugin_format_flag = "--plugin=protoc-gen-grpc=%s",

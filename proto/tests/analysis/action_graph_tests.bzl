@@ -1,4 +1,5 @@
 load("@bazel_skylib//lib:unittest.bzl", "analysistest", "asserts")
+load("@rules_csharp//csharp:ide.bzl", "CSharpIdeInfo", "csharp_ide")
 load("//csharp/private:aspects.bzl", "CSharpProtoGenInfo", "PROTO_TOOLCHAIN", "csharp_proto_aspect", "lang_toolchain")
 
 def _proto_action_test_impl(ctx):
@@ -13,13 +14,25 @@ def _proto_action_test_impl(ctx):
     compile_inputs = [f.basename for f in compile_actions[0].inputs.to_list()]
     asserts.true(
         env,
-        "Greeter.cs" in compile_inputs,
-        "Expected generated Greeter.cs in CSharpCompile inputs, got: %s" % compile_inputs,
+        "greeter_proto_cs" in compile_inputs,
+        "Expected generated greeter_proto_cs directory in CSharpCompile inputs, got: %s" % compile_inputs,
     )
 
     return analysistest.end(env)
 
 proto_action_test = analysistest.make(_proto_action_test_impl)
+
+def _proto_reference_aliases_test_impl(ctx):
+    env = analysistest.begin(ctx)
+
+    compile_actions = [a for a in analysistest.target_actions(env) if a.mnemonic == "CSharpCompile"]
+    asserts.equals(env, 1, len(compile_actions))
+    refs = [arg for arg in compile_actions[0].argv if arg.startswith("-reference:GP=")]
+    asserts.equals(env, 1, len(refs), "Expected one -reference:GP=, got: %s" % compile_actions[0].argv)
+
+    return analysistest.end(env)
+
+proto_reference_aliases_test = analysistest.make(_proto_reference_aliases_test_impl)
 
 def _missing_import_test_impl(ctx):
     env = analysistest.begin(ctx)
@@ -51,11 +64,30 @@ def _prebuilt_protoc_test_impl(ctx):
         "Expected protoc from the prebuilt proto toolchain, got: %s" % protoc,
     )
     outputs = [f.short_path for f in target[CSharpProtoGenInfo].srcs]
-    asserts.equals(env, ["tests/analysis/greeter_proto_cs/Greeter.cs"], outputs)
+    asserts.equals(env, ["tests/analysis/greeter_proto_cs"], outputs)
 
     return analysistest.end(env)
 
 prebuilt_protoc_test = analysistest.make(
     _prebuilt_protoc_test_impl,
     extra_target_under_test_aspects = [csharp_proto_aspect, _protoc_probe],
+)
+
+def _proto_ide_test_impl(ctx):
+    env = analysistest.begin(ctx)
+    project = analysistest.target_under_test(env)[CSharpIdeInfo].project
+
+    # protoc writes into a directory, which an IDE project compiles as a glob of the .cs files in it.
+    generated = [p.partition("/bin/")[2] for p in project.generated_sources]
+    asserts.true(
+        env,
+        "tests/analysis/greeter_proto_cs/**/*.cs" in generated,
+        "Expected greeter_proto_cs glob in generated_sources, got: %s" % generated,
+    )
+
+    return analysistest.end(env)
+
+proto_ide_test = analysistest.make(
+    _proto_ide_test_impl,
+    extra_target_under_test_aspects = [csharp_ide],
 )
