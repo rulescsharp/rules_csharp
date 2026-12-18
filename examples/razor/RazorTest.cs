@@ -11,7 +11,7 @@ await using var provider = services.BuildServiceProvider();
 await using var renderer = new HtmlRenderer(provider, provider.GetRequiredService<ILoggerFactory>());
 var html = await renderer.Dispatcher.InvokeAsync(async () =>
 {
-    var parameters = ParameterView.FromDictionary(new Dictionary<string, object?> { ["Name"] = "Bazel" });
+    var parameters = ParameterView.FromDictionary(new Dictionary<string, object?> { ["Name"] = "Bazel  rules" });
     return (await renderer.RenderComponentAsync<Hello>(parameters)).ToHtmlString();
 });
 Console.WriteLine(html);
@@ -29,4 +29,4 @@ using var response = await client.GetAsync(address + "/");
 var page = await response.Content.ReadAsStringAsync();
 Console.WriteLine($"{(int)response.StatusCode} {page}");
 await app.StopAsync();
-return html == "<p>Hello, Bazel!</p>" && response.IsSuccessStatusCode && page.Contains("<h1>Index 2</h1>") ? 0 : 1;
+return html == "<p>Hello, Bazel rules!</p>" && response.IsSuccessStatusCode && page.Contains("<h1>Index 2</h1>") ? 0 : 1;

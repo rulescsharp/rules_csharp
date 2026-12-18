@@ -1,18 +1,10 @@
-load("@rules_csharp//csharp:defs.bzl", "csharp_analyzer_library", "csharp_import", "csharp_library", "csharp_test")
-load(":roslyn.bzl", "roslyn")
-
-roslyn(name = "roslyn")
-
-csharp_import(
-    name = "roslyn_import",
-    compile_refs = [":roslyn"],
-)
+load("@rules_csharp//csharp:defs.bzl", "csharp_analyzer_library", "csharp_library", "csharp_test")
 
 # A source generator that turns the text of greeting.txt into a constant.
 csharp_analyzer_library(
     name = "greeting_generator",
     srcs = ["GreetingGenerator.cs"],
-    deps = [":roslyn_import"],
+    deps = ["@nuget//:Microsoft.CodeAnalysis.CSharp"],
 )
 
 # additional_files hands greeting.txt to the generator, like MSBuild AdditionalFiles.

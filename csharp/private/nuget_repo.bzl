@@ -522,6 +522,11 @@ def _nuget_package_repo_impl(repository_ctx):
 
     repository_ctx.file("BUILD.bazel", "\n".join(lines) + "\n")
 
+    # Only a package with a checksum is the same on every machine, so only that one goes to the repo contents cache.
+    if repository_ctx.attr.sha256 and hasattr(repository_ctx, "repo_metadata"):
+        return repository_ctx.repo_metadata(reproducible = True)
+    return None
+
 nuget_package_repo = repository_rule(
     doc = "Downloads and extracts individual NuGet packages and generates target definitions.",
     implementation = _nuget_package_repo_impl,

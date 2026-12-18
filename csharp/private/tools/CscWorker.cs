@@ -325,7 +325,7 @@ namespace RulesCsharp.Tools
             try
             {
                 compileArgs = PreprocessArgs(compileArgs, ref resxDir);
-                return Compile(compileArgs);
+                return compileArgs.Any(IsRazorGenerator) ? CompileRazor(compileArgs) : Compile(compileArgs);
             }
             catch (InvalidDataException ex)
             {
@@ -389,6 +389,61 @@ namespace RulesCsharp.Tools
             {
                 Console.SetOut(prevOut);
                 Console.SetError(prevErr);
+            }
+        }
+
+        private static bool IsRazorGenerator(string arg) =>
+            arg.StartsWith("-analyzer:") && arg.Replace('\\', '/').Contains("/Sdks/Microsoft.NET.Sdk.Razor/source-generators/");
+
+        // The Razor generator writes each .razor and .cshtml file's absolute path into its code, and csc embeds that
+        // code in the pdb, where -pathmap doesn't reach. So generate it first, map the paths like -pathmap does, and
+        // compile the mapped code as plain sources, which keeps the dll and pdb the same in any execroot. Both passes
+        // run the other generators too, since the sources need their output to compile.
+        private static (int exitCode, string output) CompileRazor(string[] compileArgs)
+        {
+            string outPath = compileArgs.Last(a => a.StartsWith("-out:")).Substring(5);
+            string genDir = outPath + ".razor";
+            try
+            {
+                // csc writes generated files only into an existing directory.
+                Directory.CreateDirectory(genDir);
+                var generate = compileArgs
+                    .Where(a => !(a.StartsWith("-out:") || a.StartsWith("-refout:") || a.StartsWith("-doc:")))
+                    .Concat(new[] { "-refonly", "-debug-", "-out:" + Path.Combine(genDir, "ref.dll"), "-generatedfilesout:" + genDir })
+                    .ToArray();
+                var (exitCode, output) = Compile(generate);
+                if (exitCode != 0)
+                {
+                    return (exitCode, output);
+                }
+                // Only the generator's own diagnostics, since the compile below reports the rest.
+                var razorOutput = string.Concat(output.Split('\n').Where(l => l.Contains(" RZ")).Select(l => l.TrimEnd('\r') + Environment.NewLine));
+
+                string cwd = Directory.GetCurrentDirectory() + Path.DirectorySeparatorChar;
+                var sources = new List<string>();
+                foreach (var dll in compileArgs.Where(IsRazorGenerator))
+                {
+                    string dir = Path.Combine(genDir, Path.GetFileNameWithoutExtension(dll.Substring(10)));
+                    if (!Directory.Exists(dir))
+                    {
+                        continue;
+                    }
+                    foreach (var file in Directory.GetFiles(dir, "*.cs", SearchOption.AllDirectories).OrderBy(f => f, StringComparer.Ordinal))
+                    {
+                        File.WriteAllText(file, File.ReadAllText(file).Replace(cwd, "/_/"));
+                        sources.Add(file);
+                    }
+                }
+                var compile = compileArgs.Where(a => !IsRazorGenerator(a)).Concat(sources).Concat(sources.Select(f => "-embed:" + f)).ToArray();
+                (exitCode, output) = Compile(compile);
+                return (exitCode, razorOutput + output);
+            }
+            finally
+            {
+                if (Directory.Exists(genDir))
+                {
+                    Directory.Delete(genDir, true);
+                }
             }
         }
 

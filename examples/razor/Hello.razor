@@ -1,4 +1,4 @@
-<p>Hello, @Name!</p>
+<p>Hello, @Spaces().Replace(Name, " ")!</p>
 
 @code {
     [Parameter] public string Name { get; set; } = "";

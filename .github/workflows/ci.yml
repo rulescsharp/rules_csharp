@@ -440,6 +440,45 @@ jobs:
         if: failure()
         run: tail -n 200 "$RUNNER_TEMP/nativelink.log"
 
+  reproducible:
+    name: Reproducible outputs (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Bazel
+        uses: bazel-contrib/setup-bazel@0.19.0
+        with:
+          bazelisk-cache: true
+          repository-cache: true
+
+      - name: Build the examples in two output bases
+        working-directory: examples
+        # Path mapping keeps the configuration out of the paths the compiler records.
+        run: ../.github/remote/check_reproducible.sh "$RUNNER_TEMP/digests.txt" //... --experimental_output_paths=strip
+
+      - name: Upload the digests
+        uses: actions/upload-artifact@v4
+        with:
+          name: digests-${{ runner.os }}
+          path: ${{ runner.temp }}/digests.txt
+
+  reproducible-across-os:
+    name: Reproducible outputs across OSes
+    needs: reproducible
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the digests
+        uses: actions/download-artifact@v4
+
+      - name: Compare Linux and macOS
+        run: diff digests-Linux/digests.txt digests-macOS/digests.txt
+
   release-stamp:
     name: Release version stamp
     runs-on: ubuntu-latest
