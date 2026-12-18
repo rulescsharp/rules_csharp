@@ -1,16 +1,23 @@
 #!/usr/bin/env bash
 # Builds one synthetic solution with Bazel and with dotnet build and prints the median times as a markdown table.
 # Both sides use the toolchain's SDK through bazel run @rules_csharp//csharp:dotnet, so no installed .NET is needed.
-# Usage: compare_dotnet_build.sh [-n LIBRARIES] [-r RUNS]
+# Usage: compare_dotnet_build.sh [-n LIBRARIES] [-r RUNS] [-c REMOTE_CACHE] [-t MAX_RATIO]
 # The solution has LIBRARIES libraries in a chain (lib2 references lib1 and so on), an app that references
 # every library and a test that references the last one. The edits change lib1, the deepest library.
+# With -c URL, the cached cold build uses --remote_cache=URL (instance main) instead of --disk_cache and fails
+# unless every non-internal spawn is a remote cache hit. With -t MAX_RATIO, exits nonzero if the cached cold
+# median divided by the dotnet cold median exceeds MAX_RATIO.
 set -euo pipefail
 n=8
 runs=3
-while getopts n:r: opt; do
+remote_cache=""
+max_ratio=""
+while getopts n:r:c:t: opt; do
   case $opt in
     n) n=$OPTARG ;;
     r) runs=$OPTARG ;;
+    c) remote_cache=$OPTARG ;;
+    t) max_ratio=$OPTARG ;;
     *) exit 2 ;;
   esac
 done
@@ -180,9 +187,22 @@ timed() {
   ms=$((($(date +%s%N) - start) / 1000000))
 }
 
-# The median of the arguments, which are milliseconds, printed in seconds.
-median() {
-  printf '%s\n' "$@" | sort -n | awk '{ v[NR] = $1 } END { m = NR % 2 ? v[(NR + 1) / 2] : (v[NR / 2] + v[NR / 2 + 1]) / 2; printf "%.2f s", m / 1000 }'
+# The median of the arguments, in milliseconds, and a seconds formatter.
+median_ms() {
+  printf '%s\n' "$@" | sort -n | awk '{ v[NR] = $1 } END { m = NR % 2 ? v[(NR + 1) / 2] : (v[NR / 2] + v[NR / 2 + 1]) / 2; printf "%.0f", m }'
+}
+fmt_s() {
+  awk -v m="$1" 'BEGIN { printf "%.2f s", m / 1000 }'
+}
+
+assert_all_remote_cached() {
+  local summary
+  summary=$(grep -E '^INFO: [0-9]+ process(es)?:' "$work/last.log" | tail -1 || true)
+  if [[ -z $summary ]] || echo "$summary" | sed -E 's/^INFO: [0-9]+ process(es)?://' | tr ',' '\n' | grep -Evq '^ *[0-9]+ (remote cache hit|internal)\.? *$' || ! echo "$summary" | grep -q ' remote cache hit'; then
+    echo "expected all spawns to be remote cache hits, got: $summary" >&2
+    cat "$work/last.log" >&2
+    exit 1
+  fi
 }
 
 edit=0
@@ -227,31 +247,55 @@ measure() {
     timed "${side}_build" "${@:2}"
     sig+=("$ms")
   done
-  results[$side.cold]=$(median "${cold[@]}")
-  results[$side.noop]=$(median "${noop[@]}")
-  results[$side.body]=$(median "${body[@]}")
-  results[$side.sig]=$(median "${sig[@]}")
+  results[$side.cold]=$(median_ms "${cold[@]}")
+  results[$side.noop]=$(median_ms "${noop[@]}")
+  results[$side.body]=$(median_ms "${body[@]}")
+  results[$side.sig]=$(median_ms "${sig[@]}")
 }
 
 measure dotnet
 "$dotnet" build-server shutdown > /dev/null
 measure bazel --disk_cache=
-# Fills the disk cache, then times clean builds that read from it.
-timed bazel_build --disk_cache="$work/disk_cache"
+
+if [[ -n $remote_cache ]]; then
+  cache_label="Cold with a warm remote cache"
+  cache_flags=(--remote_cache="$remote_cache" --remote_instance_name=main --disk_cache=)
+else
+  cache_label="Cold with a warm disk cache"
+  cache_flags=(--disk_cache="$work/disk_cache")
+fi
+
+# Fills the cache, then times clean builds that read from it.
+bazel_cold
+timed bazel_build "${cache_flags[@]}"
 cached=()
 for _ in $(seq "$runs"); do
   bazel_cold
-  timed bazel_build --disk_cache="$work/disk_cache"
+  timed bazel_build "${cache_flags[@]}"
+  if [[ -n $remote_cache ]]; then
+    assert_all_remote_cached
+  fi
   cached+=("$ms")
 done
 bazel shutdown
+cached_ms=$(median_ms "${cached[@]}")
 
 echo "$n libraries, $runs runs, $bazel_version, .NET SDK $sdk_version, $(uname -sm), $(nproc) cores"
 echo
 echo "| Build | dotnet build | Bazel |"
 echo "| --- | --- | --- |"
-echo "| Cold | ${results[dotnet.cold]} | ${results[bazel.cold]} |"
-echo "| Warm, nothing changed | ${results[dotnet.noop]} | ${results[bazel.noop]} |"
-echo "| Warm, method body edited in lib1 | ${results[dotnet.body]} | ${results[bazel.body]} |"
-echo "| Warm, public signature added in lib1 | ${results[dotnet.sig]} | ${results[bazel.sig]} |"
-echo "| Cold with a warm disk cache | | $(median "${cached[@]}") |"
+echo "| Cold | $(fmt_s "${results[dotnet.cold]}") | $(fmt_s "${results[bazel.cold]}") |"
+echo "| Warm, nothing changed | $(fmt_s "${results[dotnet.noop]}") | $(fmt_s "${results[bazel.noop]}") |"
+echo "| Warm, method body edited in lib1 | $(fmt_s "${results[dotnet.body]}") | $(fmt_s "${results[bazel.body]}") |"
+echo "| Warm, public signature added in lib1 | $(fmt_s "${results[dotnet.sig]}") | $(fmt_s "${results[bazel.sig]}") |"
+echo "| $cache_label | | $(fmt_s "$cached_ms") |"
+
+if [[ -n $max_ratio ]]; then
+  ratio=$(awk -v b="$cached_ms" -v d="${results[dotnet.cold]}" 'BEGIN { printf "%.2f", b / d }')
+  echo
+  echo "$cache_label / dotnet build cold: ${ratio}x (target <= ${max_ratio}x)"
+  if ! awk -v b="$cached_ms" -v d="${results[dotnet.cold]}" -v t="$max_ratio" 'BEGIN { exit !(b / d <= t) }'; then
+    echo "benchmark regression: ${ratio}x exceeds target ${max_ratio}x" >&2
+    exit 1
+  fi
+fi

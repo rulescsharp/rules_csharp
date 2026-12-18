@@ -416,18 +416,7 @@ jobs:
           fi
 
       - name: Start NativeLink with a local worker
-        run: |
-          curl -fsSLo "$RUNNER_TEMP/nativelink.tar.gz" \
-            https://github.com/TraceMachina/nativelink/releases/download/v1.9.3/nativelink-1.9.3-x86_64-unknown-linux-musl.tar.gz
-          echo "6eae087f7462f4d798cda01ffb8c543d3a45ff6618f170099fe97df77d1a8846  $RUNNER_TEMP/nativelink.tar.gz" | sha256sum -c
-          tar -xzf "$RUNNER_TEMP/nativelink.tar.gz" -C "$RUNNER_TEMP" nativelink
-          "$RUNNER_TEMP/nativelink" .github/remote/nativelink.json5 > "$RUNNER_TEMP/nativelink.log" 2>&1 &
-          for _ in $(seq 30); do
-            if (exec 3<>/dev/tcp/127.0.0.1/50051) 2>/dev/null; then exit 0; fi
-            sleep 1
-          done
-          cat "$RUNNER_TEMP/nativelink.log"
-          exit 1
+        run: .github/remote/start_nativelink.sh "$RUNNER_TEMP"
 
       - name: Test the rules on the remote worker
         run: .github/remote/check_remote.sh "$RUNNER_TEMP/root.log" test //...
@@ -445,8 +434,29 @@ jobs:
           bazel clean
           .github/remote/check_remote.sh --all-cached "$RUNNER_TEMP/cached.log" build //...
 
-      - name: Run the dotnet build comparison once
-        run: tools/bench/compare_dotnet_build.sh -n 3 -r 1
+      - name: Show the server log
+        if: failure()
+        run: tail -n 200 "$RUNNER_TEMP/nativelink.log"
+
+  benchmark:
+    name: Benchmark
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Bazel
+        uses: bazel-contrib/setup-bazel@0.19.0
+        with:
+          bazelisk-cache: true
+          repository-cache: true
+
+      - name: Start NativeLink
+        run: .github/remote/start_nativelink.sh "$RUNNER_TEMP"
+
+      - name: Compare remote-cache cold build against dotnet build
+        run: tools/bench/compare_dotnet_build.sh -n 30 -r 3 -c grpc://127.0.0.1:50051 -t 1.00
 
       - name: Show the server log
         if: failure()
