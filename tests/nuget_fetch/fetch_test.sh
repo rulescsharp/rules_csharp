@@ -404,6 +404,11 @@ fetch "$WORK/nuget config" "$WORK/output base 10"
 SDK_VERSION=8.0.404
 SDK_ARCHIVE="dotnet-sdk-$SDK_VERSION-linux-x64.tar.gz"
 SDK_SHA512=2f166f7f3bd508154d72d1783ffac6e0e3c92023ccc2c6de49d22b411fc8b9e6dd03e7576acc1bb5870a6951181129ba77f3bf94bb45fe9c70105b1b896b9bb9
+REF_PACK_VERSION=8.0.11
+NETCORE_REF_NUPKG="microsoft.netcore.app.ref.$REF_PACK_VERSION.nupkg"
+NETCORE_REF_SHA256=968e8c027bc54350c10e1fbda9dc73389320002b2f1638f67b96e1ade278bf42
+ASPNETCORE_REF_NUPKG="microsoft.aspnetcore.app.ref.$REF_PACK_VERSION.nupkg"
+ASPNETCORE_REF_SHA256=757275875c72788fa5cdda0d898b662c1ce44271ca65c59292c8eea3bd32a799
 SDK_MIRROR="$WORK/sdk mirror"
 COVERLET=coverlet.console.10.1.0.nupkg
 VSTEST=microsoft.testplatform.portable.18.12.0.nupkg
@@ -422,10 +427,14 @@ csharp = use_extension("@rules_csharp//csharp:extensions.bzl", "csharp")
 csharp.toolchain(
     dotnet_versions = ["$SDK_VERSION"],
     mirror_urls = ["$mirror_url"],
-    sdk_checksums = {"$SDK_ARCHIVE": "$SDK_SHA512"},
+    sdk_checksums = {
+        "$SDK_ARCHIVE": "$SDK_SHA512",
+        "$NETCORE_REF_NUPKG": "$NETCORE_REF_SHA256",
+        "$ASPNETCORE_REF_NUPKG": "$ASPNETCORE_REF_SHA256",
+    },
     use_public_sources = False,
 )
-use_repo(csharp, "csharp_coverlet", "csharp_vstest", "dotnet_exec_8_0_404_linux_x86_64")
+use_repo(csharp, "csharp_coverlet", "csharp_vstest", "dotnet_aspnetcore_ref_8_0_404", "dotnet_exec_8_0_404_linux_x86_64", "dotnet_ref_8_0_404")
 MODULE
   touch "$dir/BUILD.bazel"
 }
@@ -449,6 +458,16 @@ fi
 if grep -qE "builds\.dotnet\.microsoft\.com|azureedge\.net" "$WORK/sdk_missing.log"; then
   cat "$WORK/sdk_missing.log"
   echo "FAIL: the SDK fetch tried Microsoft's CDN" >&2
+  exit 1
+fi
+if (cd "$WORK/sdk missing" && bazel --output_base="$WORK/output base 7" query --repository_cache="$WORK/sdk repo cache" @dotnet_ref_8_0_404//:ref_pack) >"$WORK/ref_missing.log" 2>&1; then
+  cat "$WORK/ref_missing.log"
+  echo "FAIL: the ref pack fetched from a public source" >&2
+  exit 1
+fi
+if grep -qE "nuget\.org|builds\.dotnet\.microsoft\.com|azureedge\.net" "$WORK/ref_missing.log"; then
+  cat "$WORK/ref_missing.log"
+  echo "FAIL: the ref pack fetch tried a public host" >&2
   exit 1
 fi
 
@@ -475,6 +494,10 @@ echo "--- public sources off, SDK, coverlet and vstest from a mirror"
 mkdir -p "$SDK_MIRROR/dotnet/Sdk/$SDK_VERSION"
 curl -fsSL -o "$SDK_MIRROR/dotnet/Sdk/$SDK_VERSION/$SDK_ARCHIVE" \
   "https://builds.dotnet.microsoft.com/dotnet/Sdk/$SDK_VERSION/$SDK_ARCHIVE"
+curl -fsSL -o "$SDK_MIRROR/$NETCORE_REF_NUPKG" \
+  "https://api.nuget.org/v3-flatcontainer/microsoft.netcore.app.ref/$REF_PACK_VERSION/$NETCORE_REF_NUPKG"
+curl -fsSL -o "$SDK_MIRROR/$ASPNETCORE_REF_NUPKG" \
+  "https://api.nuget.org/v3-flatcontainer/microsoft.aspnetcore.app.ref/$REF_PACK_VERSION/$ASPNETCORE_REF_NUPKG"
 curl -fsSL -o "$SDK_MIRROR/$COVERLET" \
   "https://api.nuget.org/v3-flatcontainer/coverlet.console/10.1.0/$COVERLET"
 curl -fsSL -o "$SDK_MIRROR/$VSTEST" \
@@ -482,7 +505,7 @@ curl -fsSL -o "$SDK_MIRROR/$VSTEST" \
 write_sdk_module "$WORK/sdk" "$(file_url "$SDK_MIRROR")"
 OUTPUT_BASES+=("$WORK/output base 8")
 (cd "$WORK/sdk" && bazel --output_base="$WORK/output base 8" query \
-  --repository_cache="$WORK/sdk repo cache" "@dotnet_exec_8_0_404_linux_x86_64//:all + @csharp_coverlet//:files + @csharp_vstest//:vstest_files")
+  --repository_cache="$WORK/sdk repo cache" "@dotnet_exec_8_0_404_linux_x86_64//:all + @dotnet_ref_8_0_404//:ref_pack + @dotnet_aspnetcore_ref_8_0_404//:aspnetcore_ref_pack + @csharp_coverlet//:files + @csharp_vstest//:vstest_files")
 
 echo "--- targeting and apphost packs, coverlet and vstest from a mirror behind the tag's netrc"
 PACK_VERSION=10.0.15

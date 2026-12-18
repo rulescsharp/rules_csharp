@@ -1,6 +1,6 @@
 """Module extensions for rules_csharp."""
 
-load("//csharp:toolchains.bzl", "DOTNET_ARTIFACTS", "DOTNET_REF_PACKS", "DOTNET_RUNTIME_PACKS", "PLATFORMS", "csharp_toolchains_hub", "dotnet_archive", "merge_dotnet_versions", "sdk_archive_urls", "sdk_exec")
+load("//csharp:toolchains.bzl", "DOTNET_ARTIFACTS", "DOTNET_RUNTIME_PACKS", "PLATFORMS", "csharp_toolchains_hub", "dotnet_archive", "merge_dotnet_versions", "ref_pack_artifact", "sdk_archive_urls", "sdk_exec")
 load("//csharp/private:nuget_config.bzl", "check_patterns", "mapped_sources", "parse_nuget_config")
 load("//csharp/private:nuget_repo.bzl", "nuget_hub_repo", "nuget_package_repo", "package_auth", "package_urls")
 load("//csharp/private:nupkg.bzl", "base64_to_hex", "hex_to_sri", "sha512_files", "strip_signature")
@@ -19,10 +19,10 @@ download only from the mirrors.
 
 Like dotnet build, every target framework compiles with the newest SDK in
 `dotnet_versions`, so a build downloads one SDK for each platform it runs on.
-That holds with public sources on and versions rules_csharp knows. Otherwise
-each version's SDK still supplies its reference packs and runtime. Either way
-each target framework takes its reference assemblies, runtime and C# version
-from its own .NET version.
+Reference packs always come from their `Microsoft.NETCore.App.Ref` and
+`Microsoft.AspNetCore.App.Ref` `.nupkg` packages once per version, never from an
+SDK archive. With `use_public_sources = False` or a custom version, the target
+platform's SDK still supplies its runtime and apphost.
 """,
     attrs = {
         "auth_patterns": attr.string_dict(
@@ -48,15 +48,13 @@ SDK of the root module.""",
             doc = "Authentication netrc configuration file label.",
         ),
         "sdk_checksums": attr.string_dict(
-            doc = """Checksum of each SDK archive, keyed by archive file name.
+            doc = """Checksum of each SDK archive and targeting pack nupkg, keyed by file name.
 
 This pins any SDK version, including patch releases rules_csharp doesn't know
 about, so the download is checked and cached with no network access beyond
-the mirror. A value is the `hash` (hex sha512) that
+the mirror. A value is a hex sha256 or sha512 digest (such as the `hash` that
 https://builds.dotnet.microsoft.com/dotnet/release-metadata/<major.minor>/releases.json
-lists for the file, or an SRI value such as `sha256-...`. The closest MSBuild
-equivalent is the `contentHash` that packages.lock.json records for each
-package. `dotnet` itself doesn't download an SDK.
+lists for an SDK archive) or an SRI value such as `sha256-...`.
 
 ```starlark
 csharp.toolchain(
@@ -64,12 +62,15 @@ csharp.toolchain(
     mirror_urls = ["https://artifacts.example.com/dotnet"],
     sdk_checksums = {
         "dotnet-sdk-8.0.404-linux-x64.tar.gz": "<sha512 from releases.json>",
+        "microsoft.netcore.app.ref.8.0.11.nupkg": "<sha256 or SRI>",
+        "microsoft.aspnetcore.app.ref.8.0.11.nupkg": "<sha256 or SRI>",
     },
 )
 ```
 
-Each platform a build uses needs its archive here. An archive with no
-checksum fails when Bazel fetches it and names the file.""",
+Each platform a build uses needs its SDK archive here, and each custom SDK
+version needs its `microsoft.netcore.app.ref.<pack version>.nupkg` and
+`microsoft.aspnetcore.app.ref.<pack version>.nupkg` entries.""",
         ),
         "url_templates": attr.string_list(
             default = [
@@ -82,15 +83,13 @@ checksum fails when Bazel fetches it and names the file.""",
             default = True,
             doc = """Whether to fall back to Microsoft's download CDN and nuget.org.
 
-When False, the SDK archives, coverlet.console and the test runner come only from
-`mirror_urls`, and Bazel never contacts a public host for them. This is the
-same as a NuGet.Config whose `<packageSources>` starts with `<clear />`. The
-targeting packs, which otherwise come from nuget.org once for every platform
-(or from a mirror that serves the `.nupkg` at its root, like coverlet.console),
-then come from the SDK archive of the platform the build runs on, and the
+When False, the SDK archives, targeting pack `.nupkg` files, coverlet.console
+and the test runner come only from `mirror_urls`, and Bazel never contacts a
+public host for them. This is the same as a NuGet.Config whose `<packageSources>`
+starts with `<clear />`. Mirrors serve each `.nupkg` at `{mirror}/{nupkg}`. The
 runtime and apphost an app runs on, which otherwise come from the runtime
-archive and the Microsoft.NETCore.App.Host nupkg of the target platform, from
-that platform's SDK archive.
+archive and the Microsoft.NETCore.App.Host nupkg of the target platform, come
+from that platform's SDK archive.
 Setting it needs `mirror_urls`. Once any `csharp.toolchain` tag sets it to
 False, other tags can't turn it back on.""",
         ),
@@ -256,7 +255,6 @@ def _csharp_impl(module_ctx):
         fail("csharp.toolchain sets use_public_sources = False, so it needs mirror_urls to download the SDK from.")
     mirrors = [m[:-1] if m.endswith("/") else m for m in mirror_urls]
 
-    sdk_sources = {}
     for version in dotnet_versions:
         v_slug = version.replace(".", "_")
         for p_name, p_info in PLATFORMS.items():
@@ -271,8 +269,6 @@ def _csharp_impl(module_ctx):
             else:
                 integrity = DOTNET_ARTIFACTS.get(version, {}).get(rid, "")
 
-            if integrity:
-                sdk_sources.setdefault(version, []).append(struct(pinned = archive in sdk_checksums, integrity = integrity, type = ext, urls = candidate_urls))
             exec_name = "dotnet_exec_{}_{}".format(v_slug, p_name)
             sdk_exec(
                 name = exec_name,
@@ -292,46 +288,30 @@ def _csharp_impl(module_ctx):
                 version_slug = v_slug,
             )
 
-    # The targeting packs are the same for every RID, so each version gets one repository that every toolchain shares.
-    # Known packs come from nuget.org like coverlet. The rest come out of one SDK archive, a pinned one if there is one.
+    # The targeting packs are the same for every RID, so each version gets one nupkg repository
+    # that every toolchain shares, never an SDK archive.
     for version in dotnet_versions:
         v_slug = version.replace(".", "_")
-        sources = sdk_sources.get(version, [])
-        if not sources:
-            fail("No checksum for any .NET SDK {} archive. Add one to sdk_checksums on the csharp.toolchain tag.".format(version))
-        sdk = ([src for src in sources if src.pinned] + sources)[0]
         for name, pack, build in [
             ("dotnet_ref_" + v_slug, "Microsoft.NETCore.App.Ref", _REF_PACK_BUILD),
             ("dotnet_aspnetcore_ref_" + v_slug, "Microsoft.AspNetCore.App.Ref", _ASPNETCORE_REF_PACK_BUILD),
         ]:
-            if use_public_sources and version in DOTNET_REF_PACKS:
-                nupkg = "{}.{}.nupkg".format(pack.lower(), DOTNET_REF_PACKS[version]["version"])
+            pack_version, nupkg, digest = ref_pack_artifact(version, pack, sdk_checksums)
+            urls = [base + "/" + nupkg for base in mirrors]
+            if use_public_sources:
+                urls.append("https://api.nuget.org/v3-flatcontainer/{}/{}/{}".format(pack.lower(), pack_version.lower(), nupkg))
 
-                # Laid out like the packs/ directory of an SDK.
-                dotnet_archive(
-                    name = name,
-                    add_prefix = "packs/{}/{}".format(pack, DOTNET_REF_PACKS[version]["version"]),
-                    auth_patterns = auth_patterns,
-                    build_file_content = build,
-                    integrity = DOTNET_REF_PACKS[version][pack],
-                    netrc = netrc,
-                    type = "zip",
-                    urls = [base + "/" + nupkg for base in mirrors] + [
-                        "https://api.nuget.org/v3-flatcontainer/{}/{}/{}".format(pack.lower(), DOTNET_REF_PACKS[version]["version"], nupkg),
-                    ],
-                )
-            else:
-                dotnet_archive(
-                    name = name,
-                    add_prefix = "packs/" + pack,
-                    auth_patterns = auth_patterns,
-                    build_file_content = build,
-                    integrity = sdk.integrity,
-                    netrc = netrc,
-                    strip_prefix = "packs/" + pack,
-                    type = sdk.type,
-                    urls = sdk.urls,
-                )
+            # Laid out like the packs/ directory of an SDK.
+            dotnet_archive(
+                name = name,
+                add_prefix = "packs/{}/{}".format(pack, pack_version),
+                auth_patterns = auth_patterns,
+                build_file_content = build,
+                integrity = hex_to_sri(digest),
+                netrc = netrc,
+                type = "zip",
+                urls = urls,
+            )
 
     # The runtime and apphost of each target platform, so a cross build needs no SDK of the platform it targets.
     runtime_versions = [v for v in dotnet_versions if v in DOTNET_RUNTIME_PACKS] if use_public_sources else []
