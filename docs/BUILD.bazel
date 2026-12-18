@@ -34,8 +34,6 @@ stardoc(
     deps = ["//csharp:ide_bzl"],
 )
 
-# The proto stubs stay out of the reference. The module docstring already points to
-# rules_csharp_proto, and Bazel 7 renders their **kwargs differently from Bazel 8 and 9.
 stardoc(
     name = "docs",
     out = "defs_generated.md",

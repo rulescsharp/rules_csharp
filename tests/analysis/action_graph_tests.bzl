@@ -373,21 +373,6 @@ def _msbuild_parity_action_test_impl(ctx):
 
 msbuild_parity_action_test = analysistest.make(_msbuild_parity_action_test_impl)
 
-def _proto_moved_test_impl(ctx):
-    env = analysistest.begin(ctx)
-
-    asserts.expect_failure(env, "%s moved to the rules_csharp_proto module" % ctx.attr.rule_name)
-    asserts.expect_failure(env, 'bazel_dep(name = "rules_csharp_proto", version = "0.9.0")')
-    asserts.expect_failure(env, 'load("@rules_csharp_proto//csharp:defs.bzl", "%s")' % ctx.attr.rule_name)
-
-    return analysistest.end(env)
-
-proto_moved_test = analysistest.make(
-    _proto_moved_test_impl,
-    attrs = {"rule_name": attr.string(mandatory = True)},
-    expect_failure = True,
-)
-
 def _hermetic_sandbox_action_test_impl(ctx):
     env = analysistest.begin(ctx)
 

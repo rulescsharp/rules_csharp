@@ -1,5 +1,5 @@
 load("@bazel_skylib//rules:write_file.bzl", "write_file")
-load("//csharp:defs.bzl", "csharp_analyzer_import", "csharp_binary", "csharp_grpc_library", "csharp_import", "csharp_library", "csharp_proto_library", "csharp_test")
+load("//csharp:defs.bzl", "csharp_analyzer_import", "csharp_binary", "csharp_import", "csharp_library", "csharp_test")
 load(
     ":action_graph_tests.bzl",
     "abi_refout_action_test",
@@ -39,7 +39,6 @@ load(
     "output_assembly_action_test",
     "package_analyzer_language_action_test",
     "package_overrides_action_test",
-    "proto_moved_test",
     "public_compile",
     "public_compile_test",
     "razor_action_test",
@@ -271,20 +270,6 @@ public_compile(
 public_compile_test(
     name = "public_compile_test",
     target_under_test = ":public_compiled",
-)
-
-# The proto rules moved to rules_csharp_proto. Old call sites keep their attributes and fail
-# with the migration steps.
-csharp_proto_library(
-    name = "moved_cs_proto",
-    proto = ":unused_proto",
-    tags = ["manual"],
-)
-
-csharp_grpc_library(
-    name = "moved_cs_grpc",
-    proto = ":unused_proto",
-    tags = ["manual"],
 )
 
 abi_refout_action_test(
@@ -953,18 +938,6 @@ expect_failure_test(
 msbuild_parity_action_test(
     name = "msbuild_parity_action_test",
     target_under_test = ":lib_a",
-)
-
-proto_moved_test(
-    name = "proto_moved_test",
-    rule_name = "csharp_proto_library",
-    target_under_test = ":moved_cs_proto",
-)
-
-proto_moved_test(
-    name = "grpc_moved_test",
-    rule_name = "csharp_grpc_library",
-    target_under_test = ":moved_cs_grpc",
 )
 
 hermetic_sandbox_action_test(

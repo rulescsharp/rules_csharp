@@ -9,8 +9,7 @@ outputs are identical across machines and sandboxes. Map `/_/` to the workspace 
 step into sources.
 
 `csharp_proto_library` and `csharp_grpc_library` live in the separate `rules_csharp_proto` module, so
-the core module pulls in no protobuf. See [rules_csharp_proto](../proto/README.md) for setup. The old names
-remain as stubs that fail the build with migration steps.
+the core module pulls in no protobuf. See [rules_csharp_proto](../proto/README.md) for setup.
 
 The `csharp_ide` aspect and `CSharpIdeInfo` provider live in [`//csharp:ide.bzl`](../csharp/ide.bzl).
 They describe each C# target the way an IDE project needs it, and `@rules_csharp//csharp:sync` writes
