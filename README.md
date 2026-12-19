@@ -29,9 +29,9 @@ also holds that platform's `dotnet`, in `dotnet_runtime_<version>_<platform>`, a
 download the target platform's SDK at all.
 
 Like dotnet build, every target framework compiles with the newest configured SDK, so a build that targets
-`net8.0` and `net10.0` downloads one SDK for each platform it runs on. That holds with public sources on
-and versions rules_csharp knows. With `use_public_sources = False` or another version, each framework's
-reference packs and runtime come from its own SDK. An unset `langversion` is the target framework's default C#
+`net8.0` and `net10.0` downloads one SDK for each platform it runs on. Reference packs always come from
+their `.nupkg` packages once per version, never from an SDK archive. With `use_public_sources = False`
+or a custom version, each framework's runtime and apphost come from its own SDK. An unset `langversion` is the target framework's default C#
 version, so `net8.0` still compiles as C# 12. Library tests run vstest from the
 `Microsoft.TestPlatform.Portable` package in `csharp_vstest`, on each test's own runtime. Only `csharp_test` fetches it.
 
@@ -247,6 +247,8 @@ csharp.toolchain(
     mirror_urls = ["https://artifacts.example.com/dotnet"],
     sdk_checksums = {
         "dotnet-sdk-8.0.404-linux-x64.tar.gz": "<sha512 from releases.json>",
+        "microsoft.netcore.app.ref.8.0.11.nupkg": "<sha256 or SRI>",
+        "microsoft.aspnetcore.app.ref.8.0.11.nupkg": "<sha256 or SRI>",
     },
     use_public_sources = False,
 )
@@ -269,19 +271,20 @@ use_repo(nuget, "nuget")
   only from the sources whose pattern matches it best (an exact id, then the longest `Prefix.*`,
   then `*`), and a package that no pattern matches fails. With public sources on, nuget.org is
   the source with key `nuget.org`. `local_package_dirs` are not mapped.
-- `sdk_checksums` pins any SDK version by archive file name. Copy the `hash` for each file from
-  the version's [releases.json](https://builds.dotnet.microsoft.com/dotnet/release-metadata/8.0/releases.json).
-  The defaults in `dotnet_versions` are already pinned.
+- `sdk_checksums` pins any SDK version by archive and targeting pack `.nupkg` file name. Copy the `hash`
+  for each SDK archive from the version's [releases.json](https://builds.dotnet.microsoft.com/dotnet/release-metadata/8.0/releases.json),
+  and pin its `microsoft.netcore.app.ref.<pack version>.nupkg` and `microsoft.aspnetcore.app.ref.<pack version>.nupkg`
+  by sha256 or SRI. The built-in versions are already pinned.
 - A mirror or feed can also be a local directory as a `file://` URL, so a machine with no network
   can build from a copy on disk.
-- The mirror holds the archives at `{mirror}/dotnet/Sdk/{version}/{archive}` (see `url_templates`)
-  and `coverlet.console.10.1.0.nupkg` at `{mirror}/` for `bazel coverage`, and
-  `microsoft.testplatform.portable.18.12.0.nupkg` at `{mirror}/`, which only `csharp_test` needs. With public sources on, Bazel
-  also looks for the targeting and apphost pack nupkgs, such as `microsoft.netcore.app.ref.10.0.16.nupkg`, at
-  `{mirror}/` before nuget.org, and for the runtime archives at
-  `{mirror}/dotnet/aspnetcore/Runtime/{runtime version}/{archive}` before builds.dotnet.microsoft.com. With them
-  off, the targeting packs come from the SDK archive of the platform the build runs on and the runtime and
-  apphost from the SDK archive of the target platform. So does an SDK version the rules don't know.
+- The mirror holds the SDK archives at `{mirror}/dotnet/Sdk/{version}/{archive}` (see `url_templates`),
+  the targeting pack nupkgs (such as `microsoft.netcore.app.ref.10.0.16.nupkg` and
+  `microsoft.aspnetcore.app.ref.10.0.16.nupkg`) at `{mirror}/`, `coverlet.console.10.1.0.nupkg` at `{mirror}/`
+  for `bazel coverage`, and `microsoft.testplatform.portable.18.12.0.nupkg` at `{mirror}/` for `csharp_test`.
+  With public sources on, Bazel also looks for apphost pack nupkgs at `{mirror}/` before nuget.org, and for
+  runtime archives at `{mirror}/dotnet/aspnetcore/Runtime/{runtime version}/{archive}` before
+  builds.dotnet.microsoft.com. With public sources off or a custom SDK version, the runtime and apphost come
+  from the target platform's SDK archive.
 - With public sources off, a package whose `contentHash` is empty in `packages.lock.json` fails
   instead of downloading unverified.
 - On Bazel 8.5 and later, `MODULE.bazel.lock` keeps the sha256 of each package and the package

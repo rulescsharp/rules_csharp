@@ -1,7 +1,7 @@
 """Unit tests for the SDK version merge, SDK download URLs and targeting pack table of the csharp extension."""
 
 load("@bazel_skylib//lib:unittest.bzl", "asserts", "unittest")
-load("//csharp:toolchains.bzl", "DEFAULT_SDK_BASE", "DOTNET_REF_PACKS", "DOTNET_RUNTIME_PACKS", "PLATFORMS", "bazel_supports_path_mapping", "merge_dotnet_versions", "sdk_archive_urls")
+load("//csharp:toolchains.bzl", "DEFAULT_SDK_BASE", "DOTNET_ARTIFACTS", "DOTNET_REF_PACKS", "DOTNET_RUNTIME_PACKS", "PLATFORMS", "bazel_supports_path_mapping", "merge_dotnet_versions", "ref_pack_artifact", "sdk_archive_urls")
 
 _DEFAULTS = ["8.0.403", "9.0.200", "10.0.100"]
 
@@ -85,13 +85,37 @@ mirror_only_without_public_sources_test = unittest.make(_mirror_only_without_pub
 
 def _ref_packs_cover_builtin_sdks_impl(ctx):
     env = unittest.begin(ctx)
-    for sdk in ["8.0.428", "9.0.321", "10.0.115", "10.0.116", "11.0.100", "11.0.101"]:
+    for sdk in DOTNET_ARTIFACTS:
         asserts.true(env, sdk in DOTNET_REF_PACKS, "No targeting packs for SDK " + sdk)
     for sdk, packs in DOTNET_REF_PACKS.items():
         major_minor = ".".join(sdk.split(".")[:2]) + "."
         asserts.true(env, packs["version"].startswith(major_minor), "SDK {} bundles packs {}".format(sdk, packs["version"]))
         for pack in ["Microsoft.NETCore.App.Ref", "Microsoft.AspNetCore.App.Ref"]:
             asserts.true(env, packs[pack].startswith("sha512-"), "{} of SDK {} needs a sha512 integrity".format(pack, sdk))
+    asserts.equals(
+        env,
+        ("9.0.2", "microsoft.netcore.app.ref.9.0.2.nupkg", DOTNET_REF_PACKS["9.0.200"]["Microsoft.NETCore.App.Ref"]),
+        ref_pack_artifact("9.0.200", "Microsoft.NETCore.App.Ref"),
+    )
+    custom_pins = {
+        "Microsoft.NETCore.App.Ref.8.0.11.nupkg": "sha256-abc",
+        "microsoft.aspnetcore.app.ref.8.0.11.nupkg": "sha256-def",
+    }
+    asserts.equals(
+        env,
+        ("8.0.11", "microsoft.netcore.app.ref.8.0.11.nupkg", "sha256-abc"),
+        ref_pack_artifact("8.0.404", "Microsoft.NETCore.App.Ref", custom_pins),
+    )
+    asserts.equals(
+        env,
+        ("8.0.34", "microsoft.netcore.app.ref.8.0.34.nupkg", DOTNET_REF_PACKS["8.0.428"]["Microsoft.NETCore.App.Ref"]),
+        ref_pack_artifact("8.0.428", "Microsoft.NETCore.App.Ref", custom_pins),
+    )
+    asserts.equals(
+        env,
+        ("8.0.34", "microsoft.aspnetcore.app.ref.8.0.34.nupkg", DOTNET_REF_PACKS["8.0.428"]["Microsoft.AspNetCore.App.Ref"]),
+        ref_pack_artifact("8.0.428", "Microsoft.AspNetCore.App.Ref", custom_pins),
+    )
     return unittest.end(env)
 
 ref_packs_cover_builtin_sdks_test = unittest.make(_ref_packs_cover_builtin_sdks_impl)
@@ -99,7 +123,8 @@ ref_packs_cover_builtin_sdks_test = unittest.make(_ref_packs_cover_builtin_sdks_
 def _runtime_packs_cover_builtin_sdks_impl(ctx):
     env = unittest.begin(ctx)
     rids = sorted([p["rid"] for p in PLATFORMS.values()])
-    asserts.equals(env, sorted(DOTNET_REF_PACKS.keys()), sorted(DOTNET_RUNTIME_PACKS.keys()))
+    for sdk in DOTNET_RUNTIME_PACKS:
+        asserts.true(env, sdk in DOTNET_REF_PACKS, "No targeting packs for runtime SDK " + sdk)
     for sdk, packs in DOTNET_RUNTIME_PACKS.items():
         # The runtime an SDK bundles is the version of its targeting packs.
         asserts.equals(env, DOTNET_REF_PACKS[sdk]["version"], packs["version"])

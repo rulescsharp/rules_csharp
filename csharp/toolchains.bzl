@@ -34,6 +34,39 @@ def sdk_archive_urls(version, rid, archive_ext, mirrors = [], url_templates = []
         urls.append("{}/Sdk/{}/{}".format(DEFAULT_SDK_BASE, version, archive))
     return urls
 
+def ref_pack_artifact(version, pack, sdk_checksums = {}):
+    """Returns `(pack_version, nupkg, digest)` for a targeting pack of an SDK version.
+
+    Checks built-in `DOTNET_REF_PACKS[version]` first (taking precedence over
+    `sdk_checksums` band pins), then `sdk_checksums` for a matching
+    `<pack>.<major.minor>.*.nupkg` entry (case-insensitive). Fails if neither pins it.
+    """
+    if version in DOTNET_REF_PACKS:
+        pack_version = DOTNET_REF_PACKS[version]["version"]
+        return pack_version, "{}.{}.nupkg".format(pack.lower(), pack_version), DOTNET_REF_PACKS[version][pack]
+    major_minor = ".".join(version.split(".")[:2])
+    prefix = "{}.{}.".format(pack.lower(), major_minor)
+    matches = sorted([
+        (k, v)
+        for k, v in sdk_checksums.items()
+        if k.lower().startswith(prefix) and k.lower().endswith(".nupkg")
+    ])
+    if len(matches) > 1:
+        fail("Multiple {} entries in sdk_checksums for .NET {}: {}".format(
+            pack,
+            major_minor,
+            ", ".join([k for k, _ in matches]),
+        ))
+    if matches:
+        key, digest = matches[0]
+        pack_version = key[len(pack) + 1:-len(".nupkg")]
+        return pack_version, "{}.{}.nupkg".format(pack.lower(), pack_version.lower()), digest
+    fail("No checksum for {} of .NET SDK {}. Add {}.<pack version>.nupkg to sdk_checksums on the csharp.toolchain tag.".format(
+        pack,
+        version,
+        pack.lower(),
+    ))
+
 # SRI integrity of each built-in SDK archive, by version and runtime identifier.
 DOTNET_ARTIFACTS = {
     "8.0.403": {
@@ -113,15 +146,30 @@ DOTNET_ARTIFACTS = {
 # The targeting packs each built-in SDK bundles, as nuget.org publishes them: their version and the SRI
 # integrity of each nupkg. They hold no RID, so every target platform compiles against the same download.
 DOTNET_REF_PACKS = {
+    "8.0.403": {
+        "version": "8.0.10",
+        "Microsoft.AspNetCore.App.Ref": "sha512-jTH9mOX8W/5tZiOc2PUFxyePfG2PrkLbzfQc56BKUdPMz0HVnh4NI8XzzXXVb8xuBsi3vt99IKxAAJ7rjxvkoA==",
+        "Microsoft.NETCore.App.Ref": "sha512-62Hc/ZoMyaMlUfO2WLhRIZYCbcfqo7ArXMIwevBwDf0wW+aceaSD11iS601gBcGwp/Q1Hz/ZCTUfeYvyYeSNoA==",
+    },
     "8.0.428": {
         "version": "8.0.34",
         "Microsoft.AspNetCore.App.Ref": "sha512-U8ra1o/i+Sfb3QF30/f5MKfc7UVymmkhUd67UDxdx2cqZdMrX4mKS7ongx3mbRQmlX1YNnyUaW9IOtje/YTumw==",
         "Microsoft.NETCore.App.Ref": "sha512-QLps42KPNzKF1BPqXDJmCsUlImQbvXOs4J9ZaKJPAOGaH3Js0MCalnq213Hu93+meiiIu1GnajfDJb9EYOkBZg==",
     },
+    "9.0.200": {
+        "version": "9.0.2",
+        "Microsoft.AspNetCore.App.Ref": "sha512-5UdlvQgLHbSf3jWNIQsIgQXX8bpLPwT7Ula86VPEKYTNsxzati7wSst3w84cafWrQMIGkVrOWdhAbQWBM0LAFQ==",
+        "Microsoft.NETCore.App.Ref": "sha512-Vj3zAxAV4RbAOv84QgWXFWfAPD2899tCGxAWYoeA4lbK/+piihilqglICYNUOUaOpWZk9lp1JH8YqzvUGL8gSg==",
+    },
     "9.0.321": {
         "version": "9.0.23",
         "Microsoft.AspNetCore.App.Ref": "sha512-tTUJLRivsRqJGITvyAYp732ZU5byuuaFOx4dbfl8sOpIkCvUckkpjL+occOQmeTVOMo0PIjE18biHqDdewwETg==",
         "Microsoft.NETCore.App.Ref": "sha512-+Ry23+CwUQr6X/qIST4CXk5gqyvHInI/MSX1oqWAF0cwHcxiZN8uJqBYwgD3JytVDw4ToAqkV4G3FwXTe55YwA==",
+    },
+    "10.0.100": {
+        "version": "10.0.0",
+        "Microsoft.AspNetCore.App.Ref": "sha512-HcTzMfT74z2wx5virCUA8AgviXAfP9LO3ToUmCIg9AMGK4ohrUwhfQWHK4EE2egpEk1jKvDe1ZPPlX9csgCMlw==",
+        "Microsoft.NETCore.App.Ref": "sha512-DM2V40+lgsHLg7cUd7TWxRhdSwb5HgpHzImq4npVg3hAyh6xwKAZ9j/y+3nWG0qSLHc3t5FVLeR4bJO0PN3tsA==",
     },
     "10.0.115": {
         "version": "10.0.15",
@@ -558,7 +606,6 @@ def _dotnet_archive_impl(repository_ctx):
         auth = _resolve_netrc_auth(repository_ctx, repository_ctx.attr.urls),
         integrity = repository_ctx.attr.integrity,
         output = repository_ctx.attr.add_prefix,
-        stripPrefix = repository_ctx.attr.strip_prefix,
         type = repository_ctx.attr.type,
         url = repository_ctx.attr.urls,
     )
@@ -570,15 +617,13 @@ def _dotnet_archive_impl(repository_ctx):
 
 def _package_overrides(repository_ctx):
     # A targeting pack's data/PackageOverrides.txt lists the packages it replaces as id|version lines.
-    root = repository_ctx.path(repository_ctx.attr.add_prefix)
+    f = repository_ctx.path(repository_ctx.attr.add_prefix).get_child("data").get_child("PackageOverrides.txt")
     overrides = {}
-    for d in [root] + root.readdir():
-        f = d.get_child("data").get_child("PackageOverrides.txt")
-        if f.exists:
-            for line in repository_ctx.read(f).splitlines():
-                package, _, version = line.strip().partition("|")
-                if version:
-                    overrides[package.lower()] = version
+    if f.exists:
+        for line in repository_ctx.read(f).splitlines():
+            package, _, version = line.strip().partition("|")
+            if version:
+                overrides[package.lower()] = version
     return overrides
 
 # http_archive only takes netrc as a path, so the packs and coverlet get the SDK's netrc label and auth_patterns through this.
@@ -602,9 +647,6 @@ dotnet_archive = repository_rule(
         ),
         "netrc": attr.label(
             doc = "Authentication netrc configuration file label.",
-        ),
-        "strip_prefix": attr.string(
-            doc = "Directory of the archive to extract, without the rest.",
         ),
         "type": attr.string(
             doc = "Archive type, or empty to take it from the URL.",
