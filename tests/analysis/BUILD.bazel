@@ -45,6 +45,8 @@ load(
     "razor_action_test",
     "razor_app_parts_test",
     "razor_config_test",
+    "razor_binary_content_root_test",
+    "razor_sdk_action_test",
     "reference_aliases_action_test",
     "resolved_path_mapping",
     "runfiles_no_shadow_test",
@@ -453,9 +455,37 @@ csharp_library(
     tags = ["manual"],
 )
 
+# A Razor class library compiles its components with the Razor generator like a web target, but gets neither the
+# ASP.NET Core reference nor the web implicit usings.
+csharp_library(
+    name = "razor_class_lib",
+    srcs = ["Hello.razor"],
+    sdk = "Microsoft.NET.Sdk.Razor",
+    tags = ["manual"],
+    target_framework = "net10.0",
+)
+
+razor_sdk_action_test(
+    name = "razor_sdk_action_test",
+    target_under_test = ":razor_class_lib",
+)
+
+# Only the web and worker hosts default the content root, so a Razor class library binary keeps the run directory.
+csharp_binary(
+    name = "razor_class_app",
+    srcs = ["CrossApp.cs"],
+    sdk = "Microsoft.NET.Sdk.Razor",
+    tags = ["manual"],
+)
+
+razor_binary_content_root_test(
+    name = "razor_binary_content_root_test",
+    target_under_test = ":razor_class_app",
+)
+
 expect_failure_test(
     name = "razor_no_web_test",
-    message = 'need sdk = "Microsoft.NET.Sdk.Web"',
+    message = 'need sdk = "Microsoft.NET.Sdk.Razor" or "Microsoft.NET.Sdk.Web"',
     target_under_test = ":razor_no_web_lib",
 )
 

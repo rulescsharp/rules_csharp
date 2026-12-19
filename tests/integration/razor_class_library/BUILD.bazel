@@ -1,0 +1,20 @@
+load("//csharp:defs.bzl", "csharp_library", "csharp_test")
+
+# A Razor class library, as dotnet new razorclasslib writes it. The ASP.NET Core framework stands in for the
+# Microsoft.AspNetCore.Components.Web package, which the test lock lacks.
+csharp_library(
+    name = "razor_class_library",
+    srcs = [
+        "Component1.razor",
+        "_Imports.razor",
+    ],
+    output_assembly = "RazorClassLibrary",
+    framework_references = ["Microsoft.AspNetCore.App"],
+    sdk = "Microsoft.NET.Sdk.Razor",
+)
+
+csharp_test(
+    name = "razor_class_library_test",
+    srcs = ["RazorClassLibraryTest.cs"],
+    deps = [":razor_class_library"],
+)

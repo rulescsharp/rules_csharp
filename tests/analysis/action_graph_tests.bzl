@@ -1296,3 +1296,31 @@ def _razor_app_parts_test_impl(ctx):
     return analysistest.end(env)
 
 razor_app_parts_test = analysistest.make(_razor_app_parts_test_impl, attrs = {"parts": attr.string_list()})
+
+def _razor_sdk_action_test_impl(ctx):
+    env = analysistest.begin(ctx)
+
+    target = analysistest.target_under_test(env)
+    asserts.equals(env, [], target[CSharpInfo].framework_references.to_list())
+    compile_actions = [a for a in analysistest.target_actions(env) if a.mnemonic == "CSharpCompile"]
+    asserts.equals(env, 1, len(compile_actions))
+    argv = compile_actions[0].argv
+    inputs = [f.path for f in compile_actions[0].inputs.to_list()]
+    asserts.true(env, any([a.startswith("-analyzer:") and a.endswith("/Microsoft.CodeAnalysis.Razor.Compiler.dll") for a in argv]), "Expected the Razor generator, got: %s" % argv)
+    asserts.equals(env, [], [p for p in inputs if "Microsoft.AspNetCore.App.Ref" in p])
+    usings = _written_content(analysistest.target_actions(env), ".GlobalUsings.g.cs")
+    asserts.false(env, "Microsoft.AspNetCore" in usings or "Microsoft.Extensions" in usings, "Expected only the base implicit usings for the Razor SDK, got: %s" % usings)
+
+    return analysistest.end(env)
+
+razor_sdk_action_test = analysistest.make(_razor_sdk_action_test_impl)
+
+def _razor_binary_content_root_test_impl(ctx):
+    env = analysistest.begin(ctx)
+
+    environment = analysistest.target_under_test(env)[RunEnvironmentInfo].environment
+    asserts.false(env, "DOTNET_CONTENTROOT" in environment, "Expected no DOTNET_CONTENTROOT for a Razor class library binary, got: %s" % environment)
+
+    return analysistest.end(env)
+
+razor_binary_content_root_test = analysistest.make(_razor_binary_content_root_test_impl)

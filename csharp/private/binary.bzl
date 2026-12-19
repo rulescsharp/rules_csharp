@@ -922,7 +922,7 @@ exit $EXIT_CODE
             run_dotnet_root = ctx.workspace_name + "/" + "../" * (len(exe_file.path.split("/")) + 1) + runtime_owner.workspace_root
         # The web and worker hosts default the content root to the working directory, which bazel run
         # sets to the runfiles root. "." resolves against the app's own directory, where content lands.
-        run_env = {"DOTNET_CONTENTROOT": "."} if ctx.attr.sdk != "Microsoft.NET.Sdk" else {}
+        run_env = {"DOTNET_CONTENTROOT": "."} if ctx.attr.sdk in ("Microsoft.NET.Sdk.Web", "Microsoft.NET.Sdk.Worker") else {}
         for k, v in ctx.attr.env.items():
             run_env[k] = _expand_env(ctx, v)
         run_env["DOTNET_ROOT"] = run_dotnet_root
@@ -1159,6 +1159,7 @@ _BINARY_ATTRS = {
         doc = SDK_DOC,
         values = [
             "Microsoft.NET.Sdk",
+            "Microsoft.NET.Sdk.Razor",
             "Microsoft.NET.Sdk.Web",
             "Microsoft.NET.Sdk.Worker",
         ],

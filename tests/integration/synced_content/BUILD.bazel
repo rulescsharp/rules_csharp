@@ -1,0 +1,10 @@
+load("//csharp:defs.bzl", "csharp_test")
+
+csharp_test(
+    name = "synced_content_test",
+    srcs = ["SyncedContentTest.cs"],
+    content = [
+        "notes.txt",
+        "settings.json",
+    ],
+)
