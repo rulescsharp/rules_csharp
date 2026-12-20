@@ -381,6 +381,22 @@ def bazel_supports_path_mapping(bazel_version):
 def _version_key(version):
     return [int(p) for p in version.split(".")]
 
+def missing_sdk_hint(tfm):
+    """What to add to MODULE.bazel when no toolchain matches a target framework.
+
+    Names the newest SDK rules_csharp pins for the framework, else asks for a version with its checksums.
+    Both only apply when dotnet_versions has no SDK for the framework.
+    """
+    known = [v for v in DOTNET_ARTIFACTS if version_to_tfm(v) == tfm]
+    if known:
+        return "If dotnet_versions of csharp.toolchain in MODULE.bazel has no {} SDK, add \"{}\" to it".format(
+            tfm,
+            max(known, key = _version_key),
+        )
+    if tfm:
+        return "If dotnet_versions of csharp.toolchain in MODULE.bazel has no {} SDK, add its version to it along with its sdk_checksums".format(tfm)
+    return "Add its .NET version to dotnet_versions of csharp.toolchain in MODULE.bazel along with its sdk_checksums"
+
 def merge_dotnet_versions(root_versions, dep_versions):
     """Adds the SDKs dependencies ask for to the root module's SDKs.
 

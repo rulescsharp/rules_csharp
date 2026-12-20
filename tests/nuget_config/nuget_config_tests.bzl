@@ -99,6 +99,32 @@ def _no_match_is_empty_impl(ctx):
 
 no_match_is_empty_test = unittest.make(_no_match_is_empty_impl)
 
+def _xml_edge_cases_impl(ctx):
+    env = unittest.begin(ctx)
+    parsed = parse_nuget_config(
+        json.decode('"\\ufeff"') +
+        """<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE configuration>
+<configuration>
+  <packageSources xmlns="urn:example" extra="a > b">
+    <!-- comment before add -->
+    <add key = "a&amp;b" value = "https://feed.example/v3/index.json?x=1&amp;y=2" />
+    <add key="comment-like" value="https://feed.example/<!--not-a-comment-->" />
+  </packageSources>
+  <packageSourceMapping />
+</configuration>
+""",
+    )
+    asserts.equals(env, [
+        ("a&b", "https://feed.example/v3/index.json?x=1&y=2"),
+        ("comment-like", "https://feed.example/<!--not-a-comment-->"),
+    ], parsed.sources)
+    asserts.false(env, parsed.cleared)
+    asserts.equals(env, {}, parsed.mapping)
+    return unittest.end(env)
+
+xml_edge_cases_test = unittest.make(_xml_edge_cases_impl)
+
 def nuget_config_test_suite(name):
     unittest.suite(
         name,
@@ -108,4 +134,5 @@ def nuget_config_test_suite(name):
         ties_keep_every_source_test,
         ids_and_keys_ignore_case_test,
         no_match_is_empty_test,
+        xml_edge_cases_test,
     )

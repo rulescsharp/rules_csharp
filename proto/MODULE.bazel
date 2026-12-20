@@ -18,7 +18,6 @@ register_toolchains("//csharp/toolchains:all")
 nuget = use_extension("@rules_csharp//csharp:extensions.bzl", "nuget", dev_dependency = True)
 nuget.from_lock(
     packages_lock_json = "//tests/integration:packages.lock.json",
-    directory_packages_props = "//tests/integration:Directory.Packages.props",
 )
 use_repo(nuget, "nuget")
 

@@ -3,7 +3,7 @@
 load("//csharp:toolchains.bzl", "DOTNET_ARTIFACTS", "DOTNET_RUNTIME_PACKS", "PLATFORMS", "csharp_toolchains_hub", "dotnet_archive", "merge_dotnet_versions", "ref_pack_artifact", "sdk_archive_urls", "sdk_exec")
 load("//csharp/private:nuget_config.bzl", "check_patterns", "mapped_sources", "parse_nuget_config")
 load("//csharp/private:nuget_repo.bzl", "nuget_hub_repo", "nuget_package_repo", "package_auth", "package_urls")
-load("//csharp/private:nupkg.bzl", "base64_to_hex", "hex_to_sri", "sha512_files", "strip_signature")
+load("//csharp/private:nupkg.bzl", "base64_to_hex", "file_url", "hex_to_sri", "sha512_files", "strip_signature")
 
 _COVERLET = "coverlet.console.10.1.0.nupkg"
 _VSTEST = "microsoft.testplatform.portable.18.12.0.nupkg"
@@ -428,6 +428,8 @@ NuGet checks it. The extension then pins the sha256 of each downloaded file,
 which MODULE.bazel.lock records. Later fetches check that sha256 and are
 served from the repository cache. On Bazel 8.5 and later the pins also hold
 when `packages.lock.json` changes, so only new packages need the network.
+A repo that uses Central Package Management works as is, since the lock already
+holds every resolved version.
 
 Packages come from `local_package_dirs` first, then `feeds` (or the sources
 in `nuget_config`), then nuget.org. Set `use_public_sources = False` to
@@ -447,18 +449,22 @@ warns and downloads it unverified. With them off, it fails.
 
 Feeds must use https or local directories. Bazel does not download over plain
 http without a known checksum.
+
+When the root module has a tag for a hub, only the root's tags choose that
+hub's sources and credentials. Tags from other modules only add packages.
 """,
     attrs = {
         "auth_patterns": attr.string_dict(
             doc = "Host to authentication pattern mappings.",
         ),
         "directory_packages_props": attr.label(
-            doc = "Path to Directory.Packages.props file.",
+            doc = "Deprecated and ignored. Remove it, a later release drops it.",
         ),
         "feeds": attr.string_list(
             doc = """Package feed URLs, tried in order. Each is a v3 feed's `index.json`, the
 same URL a NuGet.Config `<add>` uses, or the package base URL that `index.json`
-lists as `PackageBaseAddress/3.0.0`.""",
+lists as `PackageBaseAddress/3.0.0`. A local folder feed is an absolute path or
+a `file://` URL.""",
         ),
         "local_package_dirs": attr.string_list(
             doc = "Local filesystem package directory paths.",
@@ -471,7 +477,8 @@ Each name is its own hub with its own packages, sources and settings, and its
 package repos are named `<name>_<package id>`. So a library module can keep
 its own NuGet packages under its own name without touching the root's
 `@nuget`, and two hubs can pin different versions of one package. Tags with
-the same name, from any module, share one hub.""",
+the same name, from any module, share one hub. When the root module uses the
+hub, only its tags set the sources.""",
         ),
         "netrc": attr.label(
             doc = "Authentication netrc configuration file label.",
@@ -505,7 +512,7 @@ sources in `nuget_config`, so Bazel never contacts nuget.org for them, and a
 package with an empty `contentHash` fails instead of downloading unverified.
 A `nuget_config` whose `<packageSources>` has `<clear />` turns this off too,
 as it does for `dotnet restore`. Setting it needs at least one directory or
-feed. Once any `nuget.from_lock` tag of a hub turns it off, other tags of
+feed. Once any tag that sets the hub's sources turns it off, other tags of
 that hub can't turn it back on.""",
         ),
     },
@@ -513,6 +520,25 @@ that hub can't turn it back on.""",
 
 def _sanitize_name(name):
     return name.replace(".", "_").replace("-", "_").lower()
+
+def _is_absolute(path):
+    return path.startswith("/") or path.startswith("\\") or (len(path) > 2 and path[1] == ":" and path[2] in "/\\")
+
+def _feed_url(feed, config_dir = None):
+    """Returns feed as a URL, turning a local folder path into a file:// URL.
+
+    A relative path resolves against config_dir, the NuGet.Config's folder, as
+    NuGet does. Without one it fails.
+    """
+    if "://" in feed:
+        return feed
+    if not _is_absolute(feed):
+        if config_dir == None:
+            fail("Feed \"{}\" is a relative path. Use an absolute path or a file:// URL.".format(feed))
+        if feed.startswith("./") or feed.startswith(".\\"):
+            feed = feed[2:]
+        feed = str(config_dir) + "/" + feed
+    return file_url(feed)
 
 def _package_base(module_ctx, feed, index, netrc, auth_patterns, known, facts):
     """Returns the PackageBaseAddress/3.0.0 a v3 index.json lists, or feed as it is.
@@ -659,36 +685,42 @@ def _nuget_hub(module_ctx, hub_name, tags, known, facts):
     mapping = None
     config = None
 
-    for mod, tag in tags:
-        # Once any tag or <clear /> turns public sources off they stay off.
-        use_public_sources = use_public_sources and tag.use_public_sources
-        if tag.feeds:
-            feeds = list(tag.feeds)
-            feed_keys = []
-            mapping = None
-        if tag.local_package_dirs:
-            local_dirs = list(tag.local_package_dirs)
-        if tag.netrc:
-            netrc = tag.netrc
-        if tag.auth_patterns:
-            auth_patterns = tag.auth_patterns
+    # A dependency must never redirect or break the root's fetch, so when the
+    # root uses the hub only its tags pick the sources. Other tags add packages.
+    has_root = any([mod.is_root for mod, _tag in tags])
 
-        if tag.nuget_config:
-            xml_content = module_ctx.read(tag.nuget_config)
-            parsed = parse_nuget_config(xml_content)
-            if parsed.sources:
-                feeds = [value for _key, value in parsed.sources]
-                feed_keys = [key for key, _value in parsed.sources]
-            if parsed.cleared:
-                use_public_sources = False
-            if parsed.mapping != None:
-                if not parsed.sources:
-                    fail("{} has a <packageSourceMapping> but no <packageSources> to map packages to.".format(tag.nuget_config))
-                check_patterns(parsed.mapping, tag.nuget_config)
-                mapping = parsed.mapping
-                config = tag.nuget_config
-            elif parsed.sources:
+    for mod, tag in tags:
+        if mod.is_root or not has_root:
+            # Once any tag or <clear /> turns public sources off they stay off.
+            use_public_sources = use_public_sources and tag.use_public_sources
+            if tag.feeds:
+                feeds = [_feed_url(feed) for feed in tag.feeds]
+                feed_keys = []
                 mapping = None
+            if tag.local_package_dirs:
+                local_dirs = list(tag.local_package_dirs)
+            if tag.netrc:
+                netrc = tag.netrc
+            if tag.auth_patterns:
+                auth_patterns = tag.auth_patterns
+
+            if tag.nuget_config:
+                xml_content = module_ctx.read(tag.nuget_config)
+                parsed = parse_nuget_config(xml_content)
+                if parsed.sources:
+                    config_dir = module_ctx.path(tag.nuget_config).dirname
+                    feeds = [_feed_url(value, config_dir) for _key, value in parsed.sources]
+                    feed_keys = [key for key, _value in parsed.sources]
+                if parsed.cleared:
+                    use_public_sources = False
+                if parsed.mapping != None:
+                    if not parsed.sources:
+                        fail("{} has a <packageSourceMapping> but no <packageSources> to map packages to.".format(tag.nuget_config))
+                    check_patterns(parsed.mapping, tag.nuget_config)
+                    mapping = parsed.mapping
+                    config = tag.nuget_config
+                elif parsed.sources:
+                    mapping = None
 
         content = module_ctx.read(tag.packages_lock_json)
         data = json.decode(content)

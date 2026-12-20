@@ -90,8 +90,14 @@ bzl_library(
 )
 
 bzl_library(
+    name = "xml_bzl",
+    srcs = ["xml.bzl"],
+)
+
+bzl_library(
     name = "nuget_config_bzl",
     srcs = ["nuget_config.bzl"],
+    deps = [":xml_bzl"],
 )
 
 bzl_library(
@@ -107,4 +113,5 @@ bzl_library(
 bzl_library(
     name = "nupkg_bzl",
     srcs = ["nupkg.bzl"],
+    deps = [":xml_bzl"],
 )

@@ -1,7 +1,7 @@
 """Defines common constants and utility definitions for compilation rules."""
 
 load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
-load("//csharp:toolchains.bzl", "DOTNET_ARTIFACTS", "version_to_tfm")
+load("//csharp:toolchains.bzl", "DOTNET_ARTIFACTS", "missing_sdk_hint", "version_to_tfm")
 
 CS_EXTENSION = ".cs"
 DLL_EXTENSION = ".dll"
@@ -111,11 +111,11 @@ def csharp_toolchain(ctx):
     if toolchain:
         return toolchain.csharp_info
     tfm = ctx.attr._target_framework_flag[BuildSettingInfo].value
-    fail("""{} has no .NET SDK for target_framework {} on this platform. Add its .NET version to \
-csharp.toolchain(dotnet_versions = [...]) in MODULE.bazel, or see why no SDK matches the platform with \
-'--toolchain_resolution_debug=\\Q{}\\E'.""".format(
+    fail("""{} has no .NET SDK for target_framework {} on this platform. {}, or see why no SDK \
+matches the platform with '--toolchain_resolution_debug=\\Q{}\\E'.""".format(
         ctx.label,
         tfm or "\"\"",
+        missing_sdk_hint(tfm),
         # The flag is a regex over canonical labels, and the root module's have no repo name.
         str(Label(_TOOLCHAIN_TYPE)).removeprefix("@@"),
     ))

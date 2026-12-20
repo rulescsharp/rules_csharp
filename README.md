@@ -190,7 +190,9 @@ failing.
 ### Per-test results in test.xml
 
 Each library test writes one `<testcase>` per test, with the failure message and stack trace, to the
-`test.xml` Bazel collects, so CI and result viewers that read JUnit XML show every case. The TRX report
+`test.xml` Bazel collects, so CI and result viewers that read JUnit XML show every case. A run that
+fails outside any one test, like a test that crashes the test host or a filter that matches nothing,
+also gets a `<testcase>` with an `<error>` that holds VSTest's reason. The TRX report
 VSTest writes is in the test's undeclared outputs (`test.outputs/`). A test that sets
 `target_framework` builds in a configuration for it, so its files are under
 `bazel-out/<config>-ST-<hash>/testlogs/` instead of behind the `bazel-testlogs` link. Tools that read
@@ -218,7 +220,7 @@ through Bazel's [test environment](https://bazel.build/reference/test-encycloped
 
   With 11.0.101 listed, targets without `target_framework` build on `net11.0`. Other versions need
   `sdk_checksums`. A target whose framework has no configured SDK fails with an error that names the
-  framework.
+  framework and, when rules_csharp knows one, the SDK version to add.
 - Linux and macOS on x86_64 and arm64, and Windows on x64 and Arm64. A binary built for macOS gets an
   ad hoc code signature like one from `dotnet build`, so it launches on Apple Silicon. Every framework
   signs with the newest configured SDK, so building one on Linux or Windows needs a .NET 10 or later SDK
@@ -277,6 +279,8 @@ use_repo(nuget, "nuget")
   by sha256 or SRI. The built-in versions are already pinned.
 - A mirror or feed can also be a local directory as a `file://` URL, so a machine with no network
   can build from a copy on disk.
+  Bazel 10 rejects a `file://` URL for another host, so reach a network share through a local
+  mount or mapped drive such as `Z:\pkgs`.
 - The mirror holds the SDK archives at `{mirror}/dotnet/Sdk/{version}/{archive}` (see `url_templates`),
   the targeting pack nupkgs (such as `microsoft.netcore.app.ref.10.0.16.nupkg` and
   `microsoft.aspnetcore.app.ref.10.0.16.nupkg`) at `{mirror}/`, `coverlet.console.10.1.0.nupkg` at `{mirror}/`
@@ -308,6 +312,8 @@ use_repo(nuget, "mylib_nuget")
 
 Its targets then depend on `@mylib_nuget//:Newtonsoft.Json`. Each hub has its own sources and
 versions, so two hubs can pin different versions of one package. Tags with the same name share a hub.
+When the root uses a hub, only the root's tags choose its sources, so a library that needs its own
+feeds uses its own hub name.
 A hub holds one version of each package, so two lock files of the root module that pin different
 versions of a package in one hub fail the build. The error names both versions. Align them or give
 the locks separate names. Locks in a dependency module only print the error, so they never break

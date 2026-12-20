@@ -490,6 +490,21 @@ csharp_test(
     ],
 )
 
+# The launcher's JUnit report for aborted and failed vstest runs.
+csharp_test(
+    name = "vstest_launcher_test",
+    srcs = [
+        "VstestLauncherTest.cs",
+        "//csharp/private/tools:VstestLauncher.cs",
+    ],
+    target_type = "library",
+    deps = [
+        "@nuget//:MSTest.TestAdapter",
+        "@nuget//:MSTest.TestFramework",
+        "@nuget//:Microsoft.NET.Test.Sdk",
+    ],
+)
+
 # Four shards for three tests, so one shard runs nothing and still passes.
 csharp_test(
     name = "mstest_sharded",

@@ -104,7 +104,7 @@ namespace RulesCsharp.Tools
 
             // Without a TRX, vstest crashed, so leave test.xml to Bazel, which keeps the log.
             if (!string.IsNullOrEmpty(xmlOutput) && File.Exists(trx))
-                ToJUnit(XDocument.Load(trx), Path.GetFileNameWithoutExtension(testDll)).Save(xmlOutput);
+                ToJUnit(XDocument.Load(trx), Path.GetFileNameWithoutExtension(testDll), exit).Save(xmlOutput);
             return exit;
         }
 
@@ -162,7 +162,7 @@ namespace RulesCsharp.Tools
             return p.ExitCode;
         }
 
-        internal static XDocument ToJUnit(XDocument trx, string suiteName)
+        internal static XDocument ToJUnit(XDocument trx, string suiteName, int exitCode)
         {
             var classes = trx.Descendants(Trx + "UnitTest").ToDictionary(
                 t => (string?)t.Attribute("id") ?? "",
@@ -203,7 +203,24 @@ namespace RulesCsharp.Tools
                 tests++;
                 time += seconds;
             }
-            suite.Add(new XAttribute("tests", tests), new XAttribute("failures", failures), new XAttribute("errors", 0),
+            // An aborted run, such as a crashed test host, keeps its reason only in RunInfos and often has
+            // no results, so it gets an error case like the one Bazel writes when there's no test.xml.
+            // A failed run with no failed test, such as one that found no tests, gets its warnings instead.
+            var infos = trx.Root.Element(Trx + "ResultSummary")?.Element(Trx + "RunInfos")?.Elements(Trx + "RunInfo")
+                .Select(i => (Error: (string?)i.Attribute("outcome") == "Error", Text: ((string?)i.Element(Trx + "Text") ?? "").Trim()))
+                .Where(i => i.Text.Length > 0).ToList() ?? new();
+            var reasons = infos.Where(i => i.Error).Select(i => i.Text).ToList();
+            if (reasons.Count == 0 && exitCode != 0 && failures == 0)
+                reasons = infos.Select(i => i.Text).DefaultIfEmpty("vstest exited with code " + exitCode).ToList();
+            if (reasons.Count > 0)
+            {
+                string text = string.Join(Environment.NewLine, reasons);
+                suite.Add(new XElement("testcase", new XAttribute("name", suiteName), new XAttribute("classname", suiteName),
+                    new XAttribute("time", "0"),
+                    new XElement("error", new XAttribute("message", text.Split('\n')[0].TrimEnd('\r')), text)));
+                tests++;
+            }
+            suite.Add(new XAttribute("tests", tests), new XAttribute("failures", failures), new XAttribute("errors", reasons.Count > 0 ? 1 : 0),
                 new XAttribute("skipped", skipped), new XAttribute("time", time.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)));
             return new XDocument(new XElement("testsuites", suite));
         }

@@ -1,7 +1,8 @@
 """Unit tests for the NuGet package helpers."""
 
 load("@bazel_skylib//lib:unittest.bzl", "asserts", "unittest")
-load("//csharp/private:nupkg.bzl", "base64_to_hex", "build_references", "file_url", "hex_to_sri", "nearest_framework", "strip_signature")
+load("//csharp/private:nupkg.bzl", "base64_to_hex", "build_references", "file_url", "hex_to_sri", "interceptors_namespaces", "nearest_framework", "removes_own_analyzers", "strip_signature")
+load("//csharp/private:xml.bzl", "parse_xml")
 
 # Stored zips written by Python's zipfile. UNSIGNED holds lib/a.txt and
 # lib/b.txt. The signed ones add a .signature.p7s entry after or between them,
@@ -146,6 +147,113 @@ def _nearest_framework_impl(ctx):
 
 nearest_framework_test = unittest.make(_nearest_framework_impl)
 
+def _parse_xml_impl(ctx):
+    env = unittest.begin(ctx)
+    asserts.equals(env, None, parse_xml(""))
+    asserts.equals(env, None, parse_xml("<!-- only a comment -->"))
+
+    doc = parse_xml(
+        "\357\273\277" +
+        """<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE root [ <!ENTITY x "a > b"> ]>
+<!-- leading comment -->
+<root a = "1 > 2 &amp; 3 < 4" b='x/y -> <!--c-->' c="&quot;&apos;&#65;&#x42;&#X43;&#x00E9;&amp;lt;">
+  <?pi ignored ?>
+  hello &amp; <![CDATA[<world> &amp;]]> &lt;end&gt;
+  <child k="v" />
+</root>
+""",
+    )
+    asserts.equals(env, "root", doc.tag)
+    asserts.equals(env, "1 > 2 & 3 < 4", doc.attrs["a"])
+    asserts.equals(env, "x/y -> <!--c-->", doc.attrs["b"])
+    asserts.equals(env, '"\'ABC' + json.decode('"\\u00e9"') + "&lt;", doc.attrs["c"])
+    asserts.equals(env, "hello & <world> &amp; <end>", doc.text.strip())
+    asserts.equals(env, 1, len(doc.children))
+    asserts.equals(env, "child", doc.children[0].tag)
+    asserts.equals(env, {"k": "v"}, doc.children[0].attrs)
+    return unittest.end(env)
+
+parse_xml_test = unittest.make(_parse_xml_impl)
+
+def _build_references_edge_cases_impl(ctx):
+    env = unittest.begin(ctx)
+    xml = """<Project>
+  <ItemGroup Condition="'$(N)' > '1'">
+    <Reference Include="Skipped.Because.Gt.In.Condition" />
+  </ItemGroup>
+  <Choose>
+    <Otherwise>
+      <ItemGroup><Reference Include="Skipped.Otherwise" /></ItemGroup>
+    </Otherwise>
+  </Choose>
+  <ItemGroup>
+    <Reference Include = "A&amp;B.Lib, Version=1.0" />
+  </ItemGroup>
+</Project>"""
+    asserts.equals(env, ["A&B.Lib"], build_references(xml))
+    return unittest.end(env)
+
+build_references_edge_cases_test = unittest.make(_build_references_edge_cases_impl)
+
+def _interceptors_namespaces_impl(ctx):
+    env = unittest.begin(ctx)
+    xml = """<Project>
+  <PropertyGroup>
+    <!-- <InterceptorsNamespaces>Commented.Out</InterceptorsNamespaces> -->
+    <InterceptorsNamespaces>$(InterceptorsNamespaces);My.Gen.Ns;My.Gen.Ns;@(Items);%(Meta)</InterceptorsNamespaces>
+    <InterceptorsNamespaces Condition="'$(X)' > '0'">Skipped.Cond</InterceptorsNamespaces>
+    <InterceptorsNamespaces><![CDATA[From.Cdata]]></InterceptorsNamespaces>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(OptIn)' == 'true'">
+    <InterceptorsNamespaces>Skipped.Group</InterceptorsNamespaces>
+  </PropertyGroup>
+  <Target Name="Later">
+    <PropertyGroup>
+      <InterceptorsNamespaces>Skipped.Target</InterceptorsNamespaces>
+    </PropertyGroup>
+  </Target>
+</Project>"""
+    asserts.equals(env, ["My.Gen.Ns", "From.Cdata"], interceptors_namespaces(xml))
+    asserts.equals(env, [], interceptors_namespaces("<Project />"))
+    return unittest.end(env)
+
+interceptors_namespaces_test = unittest.make(_interceptors_namespaces_impl)
+
+def _removes_own_analyzers_impl(ctx):
+    env = unittest.begin(ctx)
+    xml = """<Project>
+  <Target Name="_Remove" Condition = "'$(EnableGen)' != 'true'">
+    <ItemGroup>
+      <Analyzer Remove = "@(Analyzer->WithMetadataValue('NuGetPackageId', 'My.OptIn.Pkg'))" />
+    </ItemGroup>
+  </Target>
+</Project>"""
+    asserts.true(env, removes_own_analyzers(xml, "My.OptIn.Pkg"))
+    asserts.true(env, removes_own_analyzers(xml, "my.optin.pkg"))
+    asserts.false(env, removes_own_analyzers(xml, "Other.Pkg"))
+
+    commented = """<Project>
+  <Target Name="_Remove" Condition="'$(EnableGen)' != 'true'">
+    <ItemGroup>
+      <!-- <Analyzer Remove="@(Analyzer->WithMetadataValue('NuGetPackageId', 'My.OptIn.Pkg'))" /> -->
+    </ItemGroup>
+  </Target>
+</Project>"""
+    asserts.false(env, removes_own_analyzers(commented, "My.OptIn.Pkg"))
+
+    conditioned_item = """<Project>
+  <Target Name="_Remove" Condition="'$(EnableGen)' != 'true'">
+    <ItemGroup>
+      <Analyzer Condition="'$(Extra)' == '1'" Remove="@(Analyzer->WithMetadataValue('NuGetPackageId', 'My.OptIn.Pkg'))" />
+    </ItemGroup>
+  </Target>
+</Project>"""
+    asserts.false(env, removes_own_analyzers(conditioned_item, "My.OptIn.Pkg"))
+    return unittest.end(env)
+
+removes_own_analyzers_test = unittest.make(_removes_own_analyzers_impl)
+
 def nupkg_test_suite(name):
     unittest.suite(
         name,
@@ -158,4 +266,8 @@ def nupkg_test_suite(name):
         file_url_test,
         build_references_test,
         nearest_framework_test,
+        parse_xml_test,
+        build_references_edge_cases_test,
+        interceptors_namespaces_test,
+        removes_own_analyzers_test,
     )
