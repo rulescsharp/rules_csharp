@@ -1,0 +1,7 @@
+syntax = "proto3";
+
+package versioned.v1;
+
+message Order {
+  int64 id = 1;
+}

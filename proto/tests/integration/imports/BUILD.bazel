@@ -1,6 +1,6 @@
 load("@bazel_skylib//rules:build_test.bzl", "build_test")
 load("@protobuf//bazel:proto_library.bzl", "proto_library")
-load("@rules_csharp//csharp:defs.bzl", "csharp_test")
+load("@rules_csharp//csharp:defs.bzl", "csharp_library", "csharp_test")
 load("//csharp:defs.bzl", "csharp_proto_library")
 
 proto_library(
@@ -53,4 +53,29 @@ csharp_proto_library(
 build_test(
     name = "exports_build_test",
     targets = [":order_exports_cs_proto"],
+)
+
+# A csharp_library that re-exports money_cs_proto, and one more wrapper around that.
+csharp_library(
+    name = "money_wrap",
+    exports = [":money_cs_proto"],
+)
+
+csharp_library(
+    name = "money_wrap_wrap",
+    exports = [":money_wrap"],
+)
+
+csharp_proto_library(
+    name = "order_via_wrap_cs_proto",
+    proto = ":order_proto",
+    deps = [
+        ":money_wrap_wrap",
+        "@nuget//:Google.Protobuf",
+    ],
+)
+
+build_test(
+    name = "reexport_build_test",
+    targets = [":order_via_wrap_cs_proto"],
 )

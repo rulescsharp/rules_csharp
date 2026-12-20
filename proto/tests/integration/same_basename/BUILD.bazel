@@ -1,0 +1,46 @@
+load("@protobuf//bazel:proto_library.bzl", "proto_library")
+load("@rules_csharp//csharp:defs.bzl", "csharp_test")
+load("//csharp:defs.bzl", "csharp_grpc_library", "csharp_proto_library")
+
+# Two .proto files with the same basename in different packages, like versioned APIs.
+proto_library(
+    name = "orders_proto",
+    srcs = [
+        "v1/order.proto",
+        "v2/order.proto",
+    ],
+)
+
+csharp_proto_library(
+    name = "orders_cs_proto",
+    proto = ":orders_proto",
+    deps = ["@nuget//:Google.Protobuf"],
+)
+
+proto_library(
+    name = "svcs_proto",
+    srcs = [
+        "a/svc.proto",
+        "b/svc.proto",
+    ],
+)
+
+csharp_grpc_library(
+    name = "svcs_cs_grpc",
+    proto = ":svcs_proto",
+    deps = [
+        "@nuget//:Google.Protobuf",
+        "@nuget//:Grpc.Core.Api",
+    ],
+)
+
+csharp_test(
+    name = "same_basename_test",
+    srcs = ["SameBasenameTest.cs"],
+    deps = [
+        ":orders_cs_proto",
+        ":svcs_cs_grpc",
+        "@nuget//:Google.Protobuf",
+        "@nuget//:Grpc.Core.Api",
+    ],
+)
