@@ -54,7 +54,8 @@
   servers: [
     {
       name: "public",
-      listener: { http: { socket_address: "127.0.0.1:50051" } },
+      // Without tcp_nodelay each cache hit waits about 40 ms on a delayed TCP ACK.
+      listener: { http: { socket_address: "127.0.0.1:50051", tcp_nodelay: true } },
       services: {
         cas: [{ instance_name: "main", cas_store: "CAS" }],
         ac: [{ instance_name: "main", ac_store: "AC" }],

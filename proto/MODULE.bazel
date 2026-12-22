@@ -13,6 +13,10 @@ bazel_dep(name = "apple_support", version = "2.5.2", dev_dependency = True)
 grpc = use_extension("//csharp:extensions.bzl", "grpc")
 use_repo(grpc, "grpc_csharp_plugin")
 
+# protobuf releases no Windows Arm64 protoc, so csharp/toolchains runs its win64 one there.
+prebuilt_protoc = use_extension("@protobuf//bazel/private:prebuilt_protoc_extension.bzl", "protoc")
+use_repo(prebuilt_protoc, "prebuilt_protoc.win64")
+
 register_toolchains("//csharp/toolchains:all")
 
 nuget = use_extension("@rules_csharp//csharp:extensions.bzl", "nuget", dev_dependency = True)

@@ -28,6 +28,19 @@ proto_lang_toolchain(
     toolchain_type = ":grpc_toolchain_type",
 )
 
+# protobuf releases no Windows Arm64 protoc and would build it from source there, so run the x64
+# one, which Windows 11 emulates. This ignores prefer_prebuilt_protoc because protobuf doesn't let
+# other modules read it.
+toolchain(
+    name = "windows_arm64_prebuilt_protoc",
+    exec_compatible_with = [
+        "@platforms//cpu:aarch64",
+        "@platforms//os:windows",
+    ],
+    toolchain = "@prebuilt_protoc.win64//:prebuilt_protoc_toolchain",
+    toolchain_type = "@protobuf//bazel/private:proto_toolchain_type",
+)
+
 # proto_lang_toolchain takes the plugin as an executable target rather than a file.
 native_binary(
     name = "grpc_csharp_plugin",

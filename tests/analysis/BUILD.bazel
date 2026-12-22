@@ -9,6 +9,7 @@ load(
     "base64_test",
     "compilation_mode_action_test",
     "compile_reads_exec_sdk_only_test",
+    "cross_app_reads_target_runtime_linux_x64_test",
     "cross_app_reads_target_runtime_test",
     "content_once_test",
     "coverage_includes_action_test",
@@ -322,6 +323,19 @@ compile_reads_exec_sdk_only_test(
 # A cross build runs on the target's runtime and apphost and doesn't fetch the target platform's SDK.
 cross_app_reads_target_runtime_test(
     name = "cross_app_reads_target_runtime_test",
+    target_compatible_with = select({
+        "//csharp/constraints:linux_arm64": ["@platforms//:incompatible"],
+        "//conditions:default": [],
+    }),
+    target_under_test = ":cross_app",
+)
+
+cross_app_reads_target_runtime_linux_x64_test(
+    name = "cross_app_reads_target_runtime_linux_x64_test",
+    target_compatible_with = select({
+        "//csharp/constraints:linux_arm64": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
     target_under_test = ":cross_app",
 )
 

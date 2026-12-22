@@ -48,6 +48,9 @@ which needs a C++17 compiler. To use the prebuilt protoc that protobuf publishes
 common --@protobuf//bazel/toolchains:prefer_prebuilt_protoc
 ```
 
+protobuf publishes no Windows Arm64 protoc, so there the rules run the x64 one with or without that
+flag.
+
 On Bazel 7 and 8 also add `common --incompatible_enable_proto_toolchain_resolution`, or
 `proto_library` keeps building protoc from source. Bazel 7's default C++ toolchain can't build it.
 Under `--incompatible_auto_exec_groups`, every `proto_library` fails analysis while proto

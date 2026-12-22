@@ -169,7 +169,6 @@ use_repo(csharp, "dotnet_toolchains")
 register_toolchains("@dotnet_toolchains//:all")
 BZL
 cp "$repo/.bazelversion" "$ws/.bazelversion"
-echo "common --lockfile_mode=off" > "$ws/.bazelrc"
 cd "$ws"
 
 # A launcher for the toolchain's dotnet that runs without Bazel, so Bazel is not part of the dotnet timings.
