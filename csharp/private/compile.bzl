@@ -654,7 +654,8 @@ build_property._SupportedPlatformList = Linux,macOS,Windows
     for f in editorconfig_files:
         args.append(("-analyzerconfig:%s", f))
 
-    additional_files = getattr(ctx.files, "additional_files", [])
+    user_additional_files = getattr(ctx.files, "additional_files", [])
+    additional_files = user_additional_files
     razor_target_paths = []
     if razor_srcs:
         # The generator reads each file's TargetPath from a non-global editorconfig in the directory of links to the
@@ -997,6 +998,8 @@ implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
             references = all_compile_refs,
             reference_aliases = reference_aliases,
             resources = [struct(file = f, logical_name = n) for f, n in zip(resource_files, resource_names)],
+            additional_files = user_additional_files,
+            editorconfig_files = editorconfig_files,
         )),
         compile_ref = refout_dll,
         compile_refs = (public_ref,),

@@ -208,7 +208,7 @@ var home = Path.Combine(tmp, "home");
 // which is in the execution root of the output base.
 void StageBuilt(JsonElement description)
 {
-    var built = new[] { "references", "generated_sources" }
+    var built = new[] { "references", "generated_sources", "analyzers", "additional_files", "editorconfig_files" }
         .SelectMany(field => description.GetProperty(field).EnumerateArray().Select(e => e.GetString()!))
         .Concat(description.GetProperty("resources").EnumerateArray().Select(e => e.GetProperty("path").GetString()!))
         .Where(p => p.StartsWith("bazel-out/", StringComparison.Ordinal) && !p.EndsWith("/**/*.cs", StringComparison.Ordinal));
@@ -306,6 +306,8 @@ Has(razor, "<Compile Include=\"Use.cs\" />");
 Has(razor, "<Content Include=\"Hello.razor\" Link=\"Hello.razor\" />");
 Has(razor, "<Content Include=\"_Imports.razor\" Link=\"_Imports.razor\" />");
 Expect(!razor.Contains("<Compile Include=\"Hello.razor\"", StringComparison.Ordinal), "razor_lib compiles Hello.razor as C#.");
+var razorProps = File.ReadAllText(Path.Combine(razorPackage, "obj", "razor_lib", "bazel.props"));
+Expect(!razorProps.Contains("_razor/", StringComparison.Ordinal), $"razor_lib leaked internal _razor/ links into bazel.props:\n{razorProps}");
 using (var json = JsonDocument.Parse(File.ReadAllText(descriptions)))
 {
     var sources = json.RootElement.GetProperty("sources").EnumerateArray().Select(e => e.GetString()!)
@@ -386,9 +388,15 @@ foreach (var name in new[] { "ide_secret", "ide_friend" })
         Expect(references.Contains(secretRef), $"ide_friend does not reference {secretRef}, the reference assembly of ide_secret:\n{string.Join("\n", references)}");
     var sources = json.RootElement.GetProperty("sources").EnumerateArray().Select(e => e.GetString()!)
         .Concat(json.RootElement.GetProperty("resources").EnumerateArray().Select(e => e.GetProperty("path").GetString()!))
+        .Concat(json.RootElement.GetProperty("additional_files").EnumerateArray().Select(e => e.GetString()!))
+        .Concat(json.RootElement.GetProperty("editorconfig_files").EnumerateArray().Select(e => e.GetString()!))
         .Where(p => !p.StartsWith("bazel-out/", StringComparison.Ordinal));
     foreach (var path in sources)
-        File.Copy(Runfiles.Find(path, key => key == "_main/" + path), Path.Combine(workspace, path), overwrite: true);
+    {
+        var dest = Path.Combine(workspace, path);
+        Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
+        File.Copy(Runfiles.Find(path, key => key == "_main/" + path), dest, overwrite: true);
+    }
     StageBuilt(json.RootElement);
 }
 var friend = File.ReadAllText(Path.Combine(package, "ide_friend.bazel.csproj"));
@@ -397,6 +405,13 @@ Has(friend, "<Version>2.3.4-beta.1</Version>");
 Has(friend, "<EmbeddedResource Include=\"IdeStrings.resx\" LogicalName=\"ide_friend.IdeStrings.resources\" />");
 Has(friend, "<EmbeddedResource Include=\"IdeStrings.fr.resx\" LogicalName=\"ide_friend.IdeStrings.fr.resources\" />");
 Has(friend, "<EmbeddedResource Include=\"IdeData.txt\" LogicalName=\"ide_friend.%24%28Data%29%40%27x%27%3B%281%29.txt\" />");
+Has(friend, "<AdditionalFiles Include=\"additional_files/greeting.txt\" />");
+Has(friend, "<EditorConfigFiles Include=\"Ide.editorconfig\" />");
+var friendProps = File.ReadAllText(Path.Combine(package, "obj", "ide_friend", "bazel.props"));
+Has(friendProps, "<AdditionalFiles Include=\"$(BazelExecRoot)bazel-out/");
+Has(friendProps, "gen_extra.txt\" />");
+Has(friendProps, "<EditorConfigFiles Include=\"$(BazelExecRoot)bazel-out/");
+Has(friendProps, "gen.editorconfig\" />");
 solutionFile = Path.Combine(workspace, "bazel.slnx");
 Expect(Dotnet("restore", solutionFile).ExitCode == 0, "dotnet restore of ide_friend exited nonzero.");
 var friendBuild = Dotnet("build", solutionFile, "--no-restore", "-tl:off", "-nodeReuse:false", "-p:UseSharedCompilation=false");
@@ -408,7 +423,7 @@ var friendBin = Path.Combine(outputBase, "csharp_ide", "tests", "integration", "
 File.Delete(Path.Combine(friendBin, "ide_friend.deps.json"));
 File.Copy(Path.Combine(outputBase, "csharp_ide", "tests", "integration", "ide_secret", "bin", "Debug", "net10.0", "ide_secret.dll"), Path.Combine(friendBin, "ide_secret.dll"), overwrite: true);
 var friendRun = Dotnet(Path.Combine(friendBin, "ide_friend.dll"));
-Expect(friendRun.ExitCode == 0 && friendRun.Output.Trim() == "friend Hello Bonjour data", $"The IDE build of ide_friend printed {friendRun.Output}");
+Expect(friendRun.ExitCode == 0 && friendRun.Output.Trim() == "friend Hello Bonjour data hello from an additional file", $"The IDE build of ide_friend printed {friendRun.Output}");
 
 // Rerunning IDE sync on a synced workspace leaves every file it wrote, and its mtime, as it was.
 var synced = Directory.EnumerateFiles(workspace, "*", SearchOption.AllDirectories)

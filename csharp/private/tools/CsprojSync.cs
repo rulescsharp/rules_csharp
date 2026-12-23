@@ -371,14 +371,19 @@ namespace RulesCsharp.Tools
             items.AddRange(Strings("sources").Select(p => $"<Compile Include=\"{Source(p)}\" />"));
             // The Web SDK takes .razor and .cshtml Content items as the inputs of its Razor source generator, even without
             // default items. Each keeps the path in its owner's package that Bazel compiles it as, which sets its namespace.
-            string Razor((string Path, string Link) r) => $"<Content Include=\"{(r.Path.StartsWith("bazel-out/") || r.Path.StartsWith("external/") ? ExecRoot(r.Path) : Source(r.Path))}\" Link=\"{M(r.Link)}\" />";
+            string FilePath(string p) => p.StartsWith("bazel-out/") || p.StartsWith("external/") ? ExecRoot(p) : Source(p);
+            string Razor((string Path, string Link) r) => $"<Content Include=\"{FilePath(r.Path)}\" Link=\"{M(r.Link)}\" />";
             items.AddRange(razorSources.Where(r => !r.Path.StartsWith("bazel-out/")).Select(Razor));
             // Resources keep the manifest names Bazel embeds them under. MSBuild puts Strings.fr.resx into the fr
             // satellite assembly the way Bazel does.
             var resources = project.GetProperty("resources").EnumerateArray()
                 .Select(e => (Path: e.GetProperty("path").GetString()!, Name: e.GetProperty("logical_name").GetString()!)).ToList();
-            string Resource((string Path, string Name) r) => $"<EmbeddedResource Include=\"{(r.Path.StartsWith("bazel-out/") || r.Path.StartsWith("external/") ? ExecRoot(r.Path) : Source(r.Path))}\" LogicalName=\"{M(r.Name)}\" />";
+            string Resource((string Path, string Name) r) => $"<EmbeddedResource Include=\"{FilePath(r.Path)}\" LogicalName=\"{M(r.Name)}\" />";
             items.AddRange(resources.Where(r => !r.Path.StartsWith("bazel-out/")).Select(Resource));
+            var additionalFiles = Strings("additional_files");
+            var editorconfigFiles = Strings("editorconfig_files");
+            items.AddRange(additionalFiles.Where(p => !p.StartsWith("bazel-out/")).Select(p => $"<AdditionalFiles Include=\"{FilePath(p)}\" />"));
+            items.AddRange(editorconfigFiles.Where(p => !p.StartsWith("bazel-out/")).Select(p => $"<EditorConfigFiles Include=\"{FilePath(p)}\" />"));
             items.AddRange(Strings("usings").Select(u => $"<Using Include=\"{M(u)}\" />"));
             // The Web SDK already references ASP.NET Core.
             items.AddRange(Strings("framework_references")
@@ -399,6 +404,8 @@ namespace RulesCsharp.Tools
             outputs.AddRange(Strings("generated_sources").Select(p => $"<Compile Include=\"{ExecRoot(p)}\" />"));
             outputs.AddRange(razorSources.Where(r => r.Path.StartsWith("bazel-out/")).Select(Razor));
             outputs.AddRange(resources.Where(r => r.Path.StartsWith("bazel-out/")).Select(Resource));
+            outputs.AddRange(additionalFiles.Where(p => p.StartsWith("bazel-out/")).Select(p => $"<AdditionalFiles Include=\"{ExecRoot(p)}\" />"));
+            outputs.AddRange(editorconfigFiles.Where(p => p.StartsWith("bazel-out/")).Select(p => $"<EditorConfigFiles Include=\"{ExecRoot(p)}\" />"));
             outputs.AddRange(Strings("analyzers").Select(p => $"<Analyzer Include=\"{ExecRoot(p)}\" />"));
             built = $"  <PropertyGroup>\n    <TargetRefPath>{ExecRoot(project.GetProperty("ref_assembly").GetString()!)}</TargetRefPath>\n  </PropertyGroup>\n"
                 + (outputs.Count > 0 ? "  <ItemGroup>\n" + string.Concat(outputs.Select(o => "    " + o + "\n")) + "  </ItemGroup>\n" : "");
@@ -474,9 +481,11 @@ namespace RulesCsharp.Tools
                 foreach (var item in PackageItems(items))
                 {
                     string id = Meta(item, "Identity"), version = Meta(item, "Version");
-                    // Central versions fill in PackageReferences that carry no Version.
+                    // Central versions fill in PackageReferences that carry no Version, and VersionOverride replaces them.
                     if (version == "")
                         version = Items(items, "PackageVersion").Where(i => Is(Meta(i, "Identity"), id)).Select(i => Meta(i, "Version")).LastOrDefault() ?? "";
+                    if (Meta(item, "VersionOverride") is { Length: > 0 } own)
+                        version = own;
                     // The workspace gets one version of each package, so projects that differ take the highest.
                     if (version != "")
                         Raise(packages, id, version);
@@ -668,14 +677,17 @@ namespace RulesCsharp.Tools
 
         private static readonly string[] EvaluatedProperties =
             { "OutputType", "AssemblyName", "TargetFramework", "TargetFrameworks", "DefineConstants", "IsTestProject", "AllowUnsafeBlocks", "LangVersion", "GenerateDocumentationFile", "WarningLevel", "EnableDefaultCompileItems",
-              "TreatWarningsAsErrors", "NoWarn", "ImplicitUsings", "Nullable", "UsingMicrosoftNETSdkWeb", "UsingMicrosoftNETSdkWorker", "UsingMicrosoftNETSdkRazor",
+              "TreatWarningsAsErrors", "WarningsNotAsErrors", "NoWarn", "CheckForOverflowUnderflow", "ImplicitUsings", "Nullable", "UsingMicrosoftNETSdkWeb", "UsingMicrosoftNETSdkWorker", "UsingMicrosoftNETSdkRazor",
               "GenerateAssemblyInfo", "Version", "AssemblyVersion", "FileVersion", "InformationalVersion", "Company", "Product", "Copyright" };
         // Each turns off one generated attribute in dotnet build. generate_assembly_info turns them all off together.
         private static readonly string[] AssemblyInfoSwitches =
             { "GenerateAssemblyCompanyAttribute", "GenerateAssemblyConfigurationAttribute", "GenerateAssemblyTitleAttribute", "GenerateAssemblyProductAttribute",
               "GenerateAssemblyVersionAttribute", "GenerateAssemblyFileVersionAttribute", "GenerateAssemblyInformationalVersionAttribute" };
         private static readonly string[] EvaluatedItems =
-            { "Compile", "ProjectReference", "PackageReference", "PackageVersion", "FrameworkReference", "Using", "InternalsVisibleTo", "EmbeddedResource", "Content", "None" };
+            { "Compile", "ProjectReference", "PackageReference", "PackageVersion", "Reference", "FrameworkReference", "Using", "InternalsVisibleTo", "EmbeddedResource", "Content", "None", "AdditionalFiles", "EditorConfigFiles" };
+        // MSBuild default globs follow bazel-* convenience symlinks at the workspace root.
+        private static bool IsBazelOutput(string rel) =>
+            rel.IndexOf('/') is var slash && slash > 0 && rel.AsSpan(0, slash).StartsWith("bazel-");
         // Codes the SDK puts in NoWarn itself. compile always passes CS1701 and CS1702, and NU codes are for restore.
         private static bool ImplicitNoWarn(string code) =>
             code is "1701" or "1702" or "CS1701" or "CS1702" || code.StartsWith("NU", StringComparison.OrdinalIgnoreCase);
@@ -752,12 +764,17 @@ namespace RulesCsharp.Tools
                 Line(sb, $"{rule}(");
                 Line(sb, $"    name = {Q(name)},");
                 string Rel(JsonElement i) => Path.GetRelativePath(dir, i.GetProperty("FullPath").GetString()!).Replace('\\', '/');
+                List<string> LocalFiles(IEnumerable<string> paths)
+                {
+                    var files = paths.Where(f => !IsBazelOutput(f)).Distinct(StringComparer.Ordinal).OrderBy(f => f, StringComparer.Ordinal).ToList();
+                    foreach (var outside in files.Where(f => f.StartsWith("../")))
+                        Console.WriteLine($"{where}: {outside} is outside the package, add it by hand.");
+                    files.RemoveAll(f => f.StartsWith("../"));
+                    return files;
+                }
                 // The Web SDK compiles its .razor and .cshtml Content items with the Razor source generator, and so does srcs.
-                var razor = sdk is "Microsoft.NET.Sdk.Web" or "Microsoft.NET.Sdk.Razor" ? I("Content").Select(Rel).Where(IsRazor).ToList() : new List<string>();
-                var compile = I("Compile").Select(Rel).Concat(razor).OrderBy(f => f, StringComparer.Ordinal).ToList();
-                foreach (var outside in compile.Where(f => f.StartsWith("../")))
-                    Console.WriteLine($"{where}: {outside} is outside the package, add it by hand.");
-                compile.RemoveAll(f => f.StartsWith("../"));
+                var razor = sdk is "Microsoft.NET.Sdk.Web" or "Microsoft.NET.Sdk.Razor" ? I("Content").Select(Rel).Where(f => !IsBazelOutput(f) && IsRazor(f)).ToList() : new List<string>();
+                var compile = LocalFiles(I("Compile").Select(Rel).Concat(razor));
                 // Bazel fails on a glob pattern that matches nothing, so the glob names only the extensions the project has.
                 var extensions = compile.Select(f => Path.GetExtension(f)).Distinct().OrderBy(e => e, StringComparer.Ordinal).ToArray();
                 var globbed = Walk(dir, "*", skipHidden: false)
@@ -803,6 +820,15 @@ namespace RulesCsharp.Tools
                 var nowarn = P("NoWarn").Split(new[] { ';', ',' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(c => !ImplicitNoWarn(c)).Distinct().ToList();
                 if (nowarn.Count > 0)
                     Line(sb, $"    nowarn = {List(nowarn)},");
+                var compilerOptions = new List<string>();
+                if (PIs("CheckForOverflowUnderflow", "true"))
+                    compilerOptions.Add("-checked+");
+                if (PIs("TreatWarningsAsErrors", "true"))
+                    foreach (var code in P("WarningsNotAsErrors").Split(new[] { ';', ',' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                        .Where(c => !c.StartsWith("NU", StringComparison.OrdinalIgnoreCase)).Distinct())
+                        compilerOptions.Add("-warnaserror-:" + code);
+                if (compilerOptions.Count > 0)
+                    Line(sb, $"    additional_compiler_options = {List(compilerOptions)},");
                 if (sdk != "")
                     Line(sb, $"    sdk = {Q(sdk)},");
                 // MSBuild adds implicit usings only when ImplicitUsings is enable or true, the rules by default.
@@ -825,16 +851,28 @@ namespace RulesCsharp.Tools
                     Console.WriteLine($"{where}: target framework {framework} is not supported, only net5.0 and later build. Change target_framework by hand.");
                 // Content and None items that dotnet build copies next to the assembly at their own path are what content does.
                 string Landing(JsonElement i) => (Meta(i, "TargetPath") is { Length: > 0 } tp ? tp : Meta(i, "Link") is { Length: > 0 } lk ? lk : Rel(i)).Replace('\\', '/');
-                bool Copied(JsonElement i) => Is(Meta(i, "CopyToOutputDirectory"), "PreserveNewest", "Always", "IfDifferent") && !Rel(i).StartsWith("../") && Landing(i) == Rel(i);
-                var copied = I("Content").Concat(I("None")).Where(i => !razor.Contains(Rel(i)) && Copied(i)).Select(Rel).Distinct().OrderBy(f => f, StringComparer.Ordinal).ToList();
+                bool Copied(JsonElement i) => Is(Meta(i, "CopyToOutputDirectory"), "PreserveNewest", "Always", "IfDifferent") && !IsBazelOutput(Rel(i)) && !Rel(i).StartsWith("../") && Landing(i) == Rel(i);
+                var copied = I("Content").Concat(I("None")).Where(i => !IsBazelOutput(Rel(i)) && !razor.Contains(Rel(i)) && Copied(i)).Select(Rel).Distinct().OrderBy(f => f, StringComparer.Ordinal).ToList();
                 if (copied.Count > 0)
                     Line(sb, $"    content = {List(copied)},");
-                bool CopiedElsewhere(JsonElement i) => Is(Meta(i, "CopyToOutputDirectory"), "PreserveNewest", "Always", "IfDifferent") && !Copied(i);
+                bool CopiedElsewhere(JsonElement i) => Is(Meta(i, "CopyToOutputDirectory"), "PreserveNewest", "Always", "IfDifferent") && !IsBazelOutput(Rel(i)) && !Copied(i);
                 foreach (var kind in new[] { "Content", "None" })
                     foreach (var item in I(kind).Where(CopiedElsewhere))
                         Console.WriteLine($"{where}: {kind} {Id(item).Replace('\\', '/')} is copied to another path, add it to copy_to_output by hand.");
+                var additional = LocalFiles(I("AdditionalFiles").Select(Rel));
+                if (additional.Count > 0)
+                    Line(sb, $"    additional_files = {List(additional)},");
+                var editorconfigs = LocalFiles(I("EditorConfigFiles").Select(Rel));
+                if (editorconfigs.Count > 0)
+                    Line(sb, $"    editorconfig_files = {List(editorconfigs)},");
+                foreach (var reference in I("Reference"))
+                {
+                    string hint = Meta(reference, "HintPath");
+                    if (hint != "")
+                        Console.WriteLine($"{where}: Reference {Id(reference)} ({hint.Replace('\\', '/')}) is a DLL reference. Add a csharp_import target by hand.");
+                }
                 foreach (var kind in new[] { "EmbeddedResource", "Content" })
-                    foreach (var item in I(kind).Where(i => !razor.Contains(Rel(i)) && !copied.Contains(Rel(i)) && !CopiedElsewhere(i)))
+                    foreach (var item in I(kind).Where(i => !IsBazelOutput(Rel(i)) && !razor.Contains(Rel(i)) && !copied.Contains(Rel(i)) && !CopiedElsewhere(i)))
                         Console.WriteLine(kind == "Content" && IsRazor(Id(item))
                             ? $"{where}: Content {Id(item).Replace('\\', '/')} is a Razor file, which builds only with sdk = \"Microsoft.NET.Sdk.Razor\" or \"Microsoft.NET.Sdk.Web\", so it was left out."
                             : $"{where}: {kind} {Id(item).Replace('\\', '/')} has no attribute here, add it to resources or content by hand.");

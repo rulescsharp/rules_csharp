@@ -94,4 +94,47 @@ Expect(FileHas(bootProps, "<PackageVersion Include=\"Local.Pkg\" Version=\"1.0.0
 Expect(!Directory.Exists(Path.Combine(bootRoot, ".bootstrap-lock")), "--bootstrap-lock left its scratch project behind.");
 Console.WriteLine("--bootstrap-lock restored a lock file with content hashes.");
 
+// Under central package management a project's VersionOverride wins over the central version, so the lock holds it.
+var cpmRoot = Path.Combine(Environment.GetEnvironmentVariable("TEST_TMPDIR") ?? Path.GetTempPath(), "cpm_ws");
+var cpmFeed = Path.Combine(cpmRoot, "feed");
+Directory.CreateDirectory(cpmFeed);
+foreach (var version in new[] { "1.0.0", "2.0.0" })
+{
+    using var nupkg = System.IO.Compression.ZipFile.Open(Path.Combine(cpmFeed, $"local.pkg.{version}.nupkg"), System.IO.Compression.ZipArchiveMode.Create);
+    using var nuspec = new StreamWriter(nupkg.CreateEntry("Local.Pkg.nuspec").Open());
+    nuspec.Write($"<package><metadata><id>Local.Pkg</id><version>{version}</version><authors>test</authors><description>test</description></metadata></package>");
+}
+File.WriteAllText(Path.Combine(cpmRoot, "NuGet.Config"), $"<configuration>\n  <packageSources>\n    <clear />\n    <add key=\"local\" value=\"{cpmFeed}\" />\n  </packageSources>\n</configuration>\n");
+File.WriteAllText(Path.Combine(cpmRoot, "Directory.Packages.props"), """
+    <Project>
+      <PropertyGroup>
+        <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+      </PropertyGroup>
+      <ItemGroup>
+        <PackageVersion Include="Local.Pkg" Version="1.0.0" />
+      </ItemGroup>
+    </Project>
+    """);
+File.WriteAllText(Path.Combine(cpmRoot, "App.csproj"), """
+    <Project Sdk="Microsoft.NET.Sdk">
+      <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+      </PropertyGroup>
+      <ItemGroup>
+        <PackageReference Include="Local.Pkg" VersionOverride="2.0.0" />
+      </ItemGroup>
+    </Project>
+    """);
+var cpmPsi = new ProcessStartInfo(sync) { UseShellExecute = false };
+cpmPsi.ArgumentList.Add("--workspace=" + cpmRoot);
+cpmPsi.ArgumentList.Add("--bootstrap-lock");
+IsolateDotnet(cpmPsi, Path.Combine(cpmRoot, "home"));
+using (var p = Process.Start(cpmPsi)!)
+{
+    p.WaitForExit();
+    Expect(p.ExitCode == 0, "sync --bootstrap-lock of a VersionOverride project exited nonzero.");
+}
+var cpmLock = File.ReadAllText(Path.Combine(cpmRoot, "packages.lock.json"));
+Expect(cpmLock.Contains("\"resolved\": \"2.0.0\"", StringComparison.Ordinal), "--bootstrap-lock locked the central version instead of VersionOverride:\n" + cpmLock);
+
 return 0;
