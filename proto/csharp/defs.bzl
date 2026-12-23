@@ -46,6 +46,9 @@ which needs a C++17 compiler. To use the prebuilt protoc that protobuf publishes
 common --@protobuf//bazel/toolchains:prefer_prebuilt_protoc
 ```
 
+protobuf publishes no Windows Arm64 protoc, so there the rules run the x64 one with or without that
+flag.
+
 On Bazel 7 and 8 also add `common --incompatible_enable_proto_toolchain_resolution`, or
 `proto_library` keeps building protoc from source. Bazel 7's default C++ toolchain can't build it.
 Under `--incompatible_auto_exec_groups`, every `proto_library` fails analysis while proto
@@ -203,7 +206,7 @@ _GRPC_ATTRS.update({
         doc = "A protoc plugin that writes the gRPC client and service code, instead of the one from " +
               "the `@rules_csharp_proto//csharp/toolchains:grpc_toolchain_type` toolchain. That " +
               "toolchain's default is `grpc_csharp_plugin` from the `Grpc.Tools` 2.85.0 NuGet package, " +
-              "picked for the exec platform (Linux x64, arm64 and x86, macOS, Windows x64 and x86). " +
+              "picked for the exec platform (Linux x64, arm64 and x86, macOS, Windows x64, x86 and Arm64). " +
               "Register another `proto_lang_toolchain` for that type, or set this, to use another build " +
               "of the plugin, for example one built from source with the `grpc` module.",
     ),

@@ -190,7 +190,7 @@
   "moduleExtensions": {
     "//csharp:extensions.bzl%grpc": {
       "general": {
-        "bzlTransitiveDigest": "F+gM2BBm+UFEN+7Qk3HZbQu4CbcmLfeQBdcscUbjrQQ=",
+        "bzlTransitiveDigest": "Fr/nLlCjp6K+MhQKy85sr9Oydc/6to+Oisdw4ZkMuUY=",
         "usagesDigest": "aHGohtZ2eoQ/Ar3ZRo8dcxhvMIoq0bUBJ6SVrm0HnMA=",
         "recordedInputs": [
           "REPO_MAPPING:,bazel_tools bazel_tools"

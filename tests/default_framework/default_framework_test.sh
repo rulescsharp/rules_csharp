@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Builds a target without target_framework in a module whose only SDK is
 # 9.0, outside the rules_csharp workspace. Its NuGet package must load the
-# lib/net9.0 assembly, not the package's newer lib/net10.0.
+# lib/net9.0 assembly, not the package's newer lib/net10.0. Extra arguments
+# go to bazel test, e.g. --repository_cache=DIR.
 set -euo pipefail
 
 RULES_CSHARP="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -37,4 +38,4 @@ csharp_test(
 BUILD_BAZEL
 
 cd "$MODULE"
-bazel --output_base="$WORK/output_base" test --lockfile_mode=off --test_output=errors //:package_assets_test
+bazel --output_base="$WORK/output_base" test --lockfile_mode=off --test_output=errors //:package_assets_test "$@"
