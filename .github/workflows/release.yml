@@ -27,11 +27,11 @@ jobs:
           VERSION="${TAG#v}"
           ARCHIVE="rules_csharp-${TAG}.tar.gz"
 
-          # 1. Stamp the version into both modules, and proto's rules_csharp dep
+          # 1. Stamp the version into both modules, proto's rules_csharp dep, and README install pins
           .github/workflows/stamp_version.sh "${VERSION}"
 
-          # 2. Create release archive from the tag with the stamped MODULE.bazel files
-          git add MODULE.bazel proto/MODULE.bazel
+          # 2. Create release archive from the tag with the stamped files
+          git add MODULE.bazel proto/MODULE.bazel README.md proto/README.md proto/csharp/defs.bzl
           git archive --format=tar.gz --prefix="rules_csharp-${VERSION}/" "$(git write-tree)" > "${ARCHIVE}"
 
           # 3. Compute archive SRI hash

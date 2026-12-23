@@ -47,7 +47,6 @@ bzl_library(
         ":csharp_common_bzl",
         "//csharp/private:binary_bzl",
         "//csharp/private:compile_bzl",
-        "//csharp/private:proto_moved_bzl",
         "//csharp/private:providers_bzl",
     ],
 )
