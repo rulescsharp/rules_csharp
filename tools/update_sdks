@@ -1,0 +1,265 @@
+#!/usr/bin/env python3
+"""Regenerate csharp/private/sdk_versions.bzl from Microsoft's .NET release metadata and NuGet."""
+
+from __future__ import annotations
+
+import argparse
+import ast
+import base64
+import concurrent.futures
+import difflib
+import hashlib
+import json
+import pathlib
+import sys
+import urllib.request
+
+METADATA_BASE = "https://builds.dotnet.microsoft.com/dotnet/release-metadata"
+NUGET_FLAT = "https://api.nuget.org/v3-flatcontainer"
+RIDS = ("linux-arm64", "linux-x64", "osx-arm64", "osx-x64", "win-arm64", "win-x64")
+REF_PACKS = ("Microsoft.AspNetCore.App.Ref", "Microsoft.NETCore.App.Ref")
+DEFAULT_OUTPUT = pathlib.Path(__file__).resolve().parent.parent / "csharp" / "private" / "sdk_versions.bzl"
+
+
+def version_key(version: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in version.split("."))
+
+
+def hex_to_sri(hex_digest: str) -> str:
+    raw = bytes.fromhex(hex_digest.strip())
+    if len(raw) != 64:
+        raise ValueError(f"expected 512-bit hex digest, got {len(raw) * 8} bits")
+    return "sha512-" + base64.b64encode(raw).decode("ascii")
+
+
+def fetch_json(url: str) -> dict:
+    req = urllib.request.Request(url, headers={"User-Agent": "rules_csharp-update_sdks"})
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        return json.load(resp)
+
+
+def fetch_nupkg_sri(package_id: str, version: str) -> str:
+    pkg = package_id.lower()
+    url = f"{NUGET_FLAT}/{pkg}/{version}/{pkg}.{version}.nupkg"
+    req = urllib.request.Request(url, headers={"User-Agent": "rules_csharp-update_sdks"})
+    digest = hashlib.sha512()
+    with urllib.request.urlopen(req, timeout=120) as resp:
+        while True:
+            chunk = resp.read(65536)
+            if not chunk:
+                break
+            digest.update(chunk)
+    return "sha512-" + base64.b64encode(digest.digest()).decode("ascii")
+
+
+def find_archive_hash(files: list[dict], prefix: str, rid: str) -> str:
+    ext = "zip" if rid.startswith("win-") else "tar.gz"
+    suffix = f"-{rid}.{ext}"
+    for entry in files:
+        name = entry.get("name", "")
+        if entry.get("rid") == rid and name.startswith(prefix) and name.endswith(suffix):
+            return hex_to_sri(entry["hash"])
+    raise KeyError(f"missing {prefix}*{suffix} in release metadata")
+
+
+def parse_existing(path: pathlib.Path) -> tuple[dict, dict, dict]:
+    if not path.exists():
+        return {}, {}, {}
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    tables = {"DOTNET_ARTIFACTS": {}, "DOTNET_REF_PACKS": {}, "DOTNET_RUNTIME_PACKS": {}}
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            name = node.targets[0].id
+            if name in tables:
+                tables[name] = ast.literal_eval(node.value)
+    return tables["DOTNET_ARTIFACTS"], tables["DOTNET_REF_PACKS"], tables["DOTNET_RUNTIME_PACKS"]
+
+
+def resolve_latest_sdks(specs: list[str], index_fetcher=fetch_json, channel_fetcher=fetch_json) -> list[str]:
+    index = index_fetcher(f"{METADATA_BASE}/releases-index.json")
+    channels = {c["channel-version"]: c for c in index["releases-index"]}
+    resolved = []
+    for spec in specs:
+        parts = spec.split(".")
+        if len(parts) == 2:
+            if spec not in channels:
+                raise KeyError(f"unknown .NET channel {spec}")
+            resolved.append(channels[spec]["latest-sdk"])
+        elif len(parts) == 3 and parts[2].endswith("xx") and len(parts[2]) == 3 and parts[2][0].isdigit():
+            channel = f"{parts[0]}.{parts[1]}"
+            band_prefix = f"{channel}.{parts[2][0]}"
+            if channel not in channels:
+                raise KeyError(f"unknown .NET channel {channel}")
+            data = channel_fetcher(channels[channel]["releases.json"])
+            matches = []
+            for rel in data["releases"]:
+                for sdk in rel.get("sdks") or ([rel["sdk"]] if rel.get("sdk") else []):
+                    ver = sdk.get("version", "")
+                    if ver.startswith(band_prefix) and "-" not in ver:
+                        matches.append(ver)
+            if not matches:
+                raise KeyError(f"no SDK matching band {spec}")
+            resolved.append(max(matches, key=version_key))
+        else:
+            raise ValueError(f"channel spec must be MAJOR.MINOR or MAJOR.MINOR.Nxx, got {spec}")
+    return resolved
+
+
+def resolve_sdk_entry(
+    sdk_version: str,
+    channel_data: dict,
+    nupkg_hasher=fetch_nupkg_sri,
+) -> tuple[dict, dict, dict]:
+    matched_rel = None
+    matched_sdk = None
+    for rel in channel_data["releases"]:
+        for sdk in rel.get("sdks") or ([rel["sdk"]] if rel.get("sdk") else []):
+            if sdk.get("version") == sdk_version:
+                matched_rel = rel
+                matched_sdk = sdk
+                break
+        if matched_sdk is not None:
+            break
+    if matched_rel is None or matched_sdk is None:
+        raise KeyError(f"SDK {sdk_version} not found in release metadata")
+
+    runtime_version = matched_rel["runtime"]["version"]
+    aspnetcore_files = matched_rel["aspnetcore-runtime"]["files"]
+
+    artifacts = {rid: find_archive_hash(matched_sdk["files"], "dotnet-sdk-", rid) for rid in RIDS}
+    aspnetcore = {rid: find_archive_hash(aspnetcore_files, "aspnetcore-runtime-", rid) for rid in RIDS}
+
+    nupkg_jobs = [(pack, runtime_version) for pack in REF_PACKS] + [
+        (f"Microsoft.NETCore.App.Host.{rid}", runtime_version) for rid in RIDS
+    ]
+    hashes: dict[str, str] = {}
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+        future_map = {pool.submit(nupkg_hasher, pkg, ver): pkg for pkg, ver in nupkg_jobs}
+        for future in concurrent.futures.as_completed(future_map):
+            hashes[future_map[future]] = future.result()
+
+    ref_packs = {"version": runtime_version}
+    for pack in REF_PACKS:
+        ref_packs[pack] = hashes[pack]
+
+    runtime_packs = {
+        "version": runtime_version,
+        "aspnetcore-runtime": aspnetcore,
+        "Microsoft.NETCore.App.Host": {rid: hashes[f"Microsoft.NETCore.App.Host.{rid}"] for rid in RIDS},
+    }
+    return artifacts, ref_packs, runtime_packs
+
+
+def format_bzl(artifacts: dict, ref_packs: dict, runtime_packs: dict) -> str:
+    lines = [
+        '"""Built-in .NET SDK, targeting-pack, and runtime-pack checksums.',
+        "",
+        "Generated by tools/update_sdks. Do not edit by hand.",
+        '"""',
+        "",
+        "# SRI integrity of each built-in SDK archive, by version and runtime identifier.",
+        "DOTNET_ARTIFACTS = {",
+    ]
+    for ver in sorted(artifacts, key=version_key):
+        lines.append(f'    "{ver}": {{')
+        for rid in sorted(artifacts[ver]):
+            lines.append(f'        "{rid}": "{artifacts[ver][rid]}",')
+        lines.append("    },")
+    lines.extend([
+        "}",
+        "",
+        "# The targeting packs each built-in SDK bundles, as nuget.org publishes them: their version and the SRI",
+        "# integrity of each nupkg. They hold no RID, so every target platform compiles against the same download.",
+        "DOTNET_REF_PACKS = {",
+    ])
+    for ver in sorted(ref_packs, key=version_key):
+        entry = ref_packs[ver]
+        lines.append(f'    "{ver}": {{')
+        lines.append(f'        "version": "{entry["version"]}",')
+        for pack in REF_PACKS:
+            lines.append(f'        "{pack}": "{entry[pack]}",')
+        lines.append("    },")
+    lines.extend([
+        "}",
+        "",
+        "# What a built-in SDK's apps run on, per runtime identifier, from builds.dotnet.microsoft.com and nuget.org: the",
+        "# ASP.NET Core runtime archive (dotnet, host/fxr and the shared frameworks of the version the SDK bundles) and the",
+        "# Microsoft.NETCore.App.Host nupkg with the apphost, each as an SRI integrity. A cross build needs only these for its target.",
+        "DOTNET_RUNTIME_PACKS = {",
+    ])
+    for ver in sorted(runtime_packs, key=version_key):
+        entry = runtime_packs[ver]
+        lines.append(f'    "{ver}": {{')
+        lines.append(f'        "version": "{entry["version"]}",')
+        for kind in ("aspnetcore-runtime", "Microsoft.NETCore.App.Host"):
+            lines.append(f'        "{kind}": {{')
+            for rid in sorted(entry[kind]):
+                lines.append(f'            "{rid}": "{entry[kind][rid]}",')
+            lines.append("        },")
+        lines.append("    },")
+    lines.append("}")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Regenerate built-in .NET SDK tables from Microsoft release metadata.")
+    parser.add_argument("--add", nargs="+", default=[], metavar="VERSION", help="SDK version(s) to add or refresh.")
+    parser.add_argument(
+        "--latest",
+        nargs="+",
+        default=[],
+        metavar="CHANNEL",
+        help="Channel(s) (e.g. 11.0 or 10.0.1xx) whose latest SDK should be added.",
+    )
+    parser.add_argument("--remove", nargs="+", default=[], metavar="VERSION", help="SDK version(s) to remove.")
+    parser.add_argument("--refresh", action="store_true", help="Re-fetch checksums for all existing SDK versions.")
+    parser.add_argument("--check", action="store_true", help="Exit non-zero if the output file would change.")
+    parser.add_argument("--output", type=pathlib.Path, default=DEFAULT_OUTPUT, help="Path to sdk_versions.bzl.")
+    args = parser.parse_args(argv)
+
+    artifacts, ref_packs, runtime_packs = parse_existing(args.output)
+
+    for ver in args.remove:
+        artifacts.pop(ver, None)
+        ref_packs.pop(ver, None)
+        runtime_packs.pop(ver, None)
+
+    to_fetch = list(args.add)
+    if args.latest:
+        to_fetch.extend(resolve_latest_sdks(args.latest))
+    if args.refresh or (not args.add and not args.latest and not args.remove):
+        to_fetch.extend(artifacts.keys())
+
+    # Deduplicate while preserving version order.
+    unique_fetch = sorted(set(to_fetch), key=version_key)
+    channel_cache: dict[str, dict] = {}
+    for ver in unique_fetch:
+        channel = ".".join(ver.split(".")[:2])
+        if channel not in channel_cache:
+            channel_cache[channel] = fetch_json(f"{METADATA_BASE}/{channel}/releases.json")
+        sdk_art, sdk_ref, sdk_rt = resolve_sdk_entry(ver, channel_cache[channel])
+        artifacts[ver] = sdk_art
+        ref_packs[ver] = sdk_ref
+        runtime_packs[ver] = sdk_rt
+
+    rendered = format_bzl(artifacts, ref_packs, runtime_packs)
+    if args.check:
+        current = args.output.read_text(encoding="utf-8") if args.output.exists() else ""
+        if current != rendered:
+            diff = difflib.unified_diff(
+                current.splitlines(keepends=True),
+                rendered.splitlines(keepends=True),
+                fromfile=str(args.output),
+                tofile="generated",
+            )
+            sys.stdout.writelines(diff)
+            return 1
+        return 0
+
+    args.output.write_text(rendered, encoding="utf-8")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
