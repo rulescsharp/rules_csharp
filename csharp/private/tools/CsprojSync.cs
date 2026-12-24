@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -7,6 +8,7 @@ using System.Security;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 
 namespace RulesCsharp.Tools
 {
@@ -461,7 +463,9 @@ namespace RulesCsharp.Tools
         {
             var packages = new SortedDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             var frameworks = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var file in CsprojFiles(workspace))
+            var projects = CsprojFiles(workspace).ToList();
+            EvaluateAll(dotnet, projects);
+            foreach (var file in projects)
             {
                 var eval = Evaluate(dotnet, file);
                 if (eval == null)
@@ -699,6 +703,7 @@ namespace RulesCsharp.Tools
         private static int FromCsproj(string workspace, string dotnet)
         {
             var projects = CsprojFiles(workspace).ToList();
+            EvaluateAll(dotnet, projects);
             var labels = projects.ToDictionary(p => p, p => Label(workspace, p), StringComparer.Ordinal);
             var targets = new SortedDictionary<string, List<string>>(StringComparer.Ordinal);
             int status = 0;
@@ -933,40 +938,57 @@ namespace RulesCsharp.Tools
         }
 
         // FromCsproj and PackageReferences both read each project, so it's evaluated once.
-        private static readonly Dictionary<string, (JsonElement, JsonElement)> Evaluated = new(StringComparer.Ordinal);
+        private static readonly ConcurrentDictionary<string, ((JsonElement Properties, JsonElement Items)? Value, string? Error)> Evaluated = new(StringComparer.Ordinal);
+
+        private static void EvaluateAll(string dotnet, IReadOnlyList<string> projects)
+        {
+            if (projects.Count <= 1)
+                return;
+            // Evaluate independent projects concurrently while callers still iterate in sorted order for deterministic output.
+            Parallel.ForEach(
+                projects,
+                new ParallelOptions { MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount, 1, 8) },
+                project => EvaluateRaw(dotnet, project));
+        }
 
         private static (JsonElement Properties, JsonElement Items)? Evaluate(string dotnet, string project, string framework = "")
         {
+            var (value, error) = EvaluateRaw(dotnet, project, framework);
+            if (value == null && error != null)
+                Console.Error.WriteLine(error);
+            return value;
+        }
+
+        private static ((JsonElement Properties, JsonElement Items)? Value, string? Error) EvaluateRaw(string dotnet, string project, string framework = "")
+        {
             string key = framework == "" ? project : project + "|" + framework;
-            if (Evaluated.TryGetValue(key, out var cached))
-                return cached;
-            var psi = new ProcessStartInfo(dotnet) { UseShellExecute = false, RedirectStandardOutput = true, WorkingDirectory = Path.GetDirectoryName(project)! };
-            psi.ArgumentList.Add("msbuild");
-            psi.ArgumentList.Add(project);
-            if (framework != "")
-                psi.ArgumentList.Add("-p:TargetFramework=" + framework);
-            foreach (var p in EvaluatedProperties.Concat(AssemblyInfoSwitches))
-                psi.ArgumentList.Add($"-getProperty:{p}");
-            foreach (var i in EvaluatedItems)
-                psi.ArgumentList.Add($"-getItem:{i}");
-            try
+            return Evaluated.GetOrAdd(key, _ =>
             {
-                using var proc = Process.Start(psi)!;
-                string output = proc.StandardOutput.ReadToEnd();
-                proc.WaitForExit();
-                if (proc.ExitCode != 0)
+                var psi = new ProcessStartInfo(dotnet) { UseShellExecute = false, RedirectStandardOutput = true, WorkingDirectory = Path.GetDirectoryName(project)! };
+                psi.ArgumentList.Add("msbuild");
+                psi.ArgumentList.Add("-nr:false");
+                psi.ArgumentList.Add(project);
+                if (framework != "")
+                    psi.ArgumentList.Add("-p:TargetFramework=" + framework);
+                foreach (var p in EvaluatedProperties.Concat(AssemblyInfoSwitches))
+                    psi.ArgumentList.Add($"-getProperty:{p}");
+                foreach (var i in EvaluatedItems)
+                    psi.ArgumentList.Add($"-getItem:{i}");
+                try
                 {
-                    Console.Error.WriteLine($"dotnet msbuild could not evaluate {project}:\n{output}");
-                    return null;
+                    using var proc = Process.Start(psi)!;
+                    string output = proc.StandardOutput.ReadToEnd();
+                    proc.WaitForExit();
+                    if (proc.ExitCode != 0)
+                        return (null, $"dotnet msbuild could not evaluate {project}:\n{output}");
+                    var root = JsonDocument.Parse(output).RootElement;
+                    return ((root.GetProperty("Properties"), root.GetProperty("Items")), null);
                 }
-                var root = JsonDocument.Parse(output).RootElement;
-                return Evaluated[key] = (root.GetProperty("Properties"), root.GetProperty("Items"));
-            }
-            catch (System.ComponentModel.Win32Exception e)
-            {
-                Console.Error.WriteLine($"--from-csproj needs a .NET SDK to evaluate projects. Run it with bazel run @rules_csharp//csharp:sync or put dotnet on PATH. ({e.Message})");
-                return null;
-            }
+                catch (System.ComponentModel.Win32Exception e)
+                {
+                    return (null, $"--from-csproj needs a .NET SDK to evaluate projects. Run it with bazel run @rules_csharp//csharp:sync or put dotnet on PATH. ({e.Message})");
+                }
+            });
         }
 
         // Writes a file only when its bytes would change, so a rerun leaves unchanged files, their mtimes and inodes alone.
