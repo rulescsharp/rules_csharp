@@ -671,6 +671,7 @@ def _nuget_impl(module_ctx):
 
 def _nuget_hub(module_ctx, hub_name, tags, known, facts):
     packages = {}
+
     # (module, package) -> {lock label: versions that lock pins}
     locked = {}
     feeds = []

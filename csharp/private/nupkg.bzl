@@ -217,7 +217,6 @@ def removes_own_analyzers(content, pkg_id):
                 stack.extend(node.children)
     return False
 
-
 def hex_to_sri(value):
     """Returns the SRI form of a sha256 or sha512 hex digest, or value if it is already SRI."""
     if "-" in value:

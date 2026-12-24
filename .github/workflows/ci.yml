@@ -6,9 +6,11 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '0 9 * * 1'
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   test:
@@ -28,10 +30,10 @@ jobs:
         shell: bash
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup Bazel
-        uses: bazel-contrib/setup-bazel@0.19.0
+        uses: bazel-contrib/setup-bazel@c5acdfb288317d0b5c0bbd7a396a3dc868bb0f86 # 0.19.0
         with:
           bazelisk-cache: true
           disk-cache: ${{ github.workflow }}
@@ -318,10 +320,10 @@ jobs:
       USE_BAZEL_VERSION: ${{ matrix.bazel }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup Bazel
-        uses: bazel-contrib/setup-bazel@0.19.0
+        uses: bazel-contrib/setup-bazel@c5acdfb288317d0b5c0bbd7a396a3dc868bb0f86 # 0.19.0
         with:
           bazelisk-cache: true
           disk-cache: ${{ github.workflow }}-${{ matrix.bazel }}
@@ -358,10 +360,10 @@ jobs:
       USE_BAZEL_VERSION: ${{ matrix.bazel }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup Bazel
-        uses: bazel-contrib/setup-bazel@0.19.0
+        uses: bazel-contrib/setup-bazel@c5acdfb288317d0b5c0bbd7a396a3dc868bb0f86 # 0.19.0
         with:
           bazelisk-cache: true
 
@@ -384,7 +386,7 @@ jobs:
         run: proto/tests/grpc_fetch/fetch_test.sh
 
       - name: Cache the 9.0 SDK
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ${{ runner.temp }}/default-framework-cache
           key: default-framework-${{ hashFiles('csharp/toolchains.bzl', 'tests/integration/packages.lock.json') }}
@@ -399,10 +401,10 @@ jobs:
     timeout-minutes: 60
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup Bazel
-        uses: bazel-contrib/setup-bazel@0.19.0
+        uses: bazel-contrib/setup-bazel@c5acdfb288317d0b5c0bbd7a396a3dc868bb0f86 # 0.19.0
         with:
           bazelisk-cache: true
           repository-cache: true
@@ -444,10 +446,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup Bazel
-        uses: bazel-contrib/setup-bazel@0.19.0
+        uses: bazel-contrib/setup-bazel@c5acdfb288317d0b5c0bbd7a396a3dc868bb0f86 # 0.19.0
         with:
           bazelisk-cache: true
           repository-cache: true
@@ -471,10 +473,10 @@ jobs:
         os: [ubuntu-latest, macos-latest]
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup Bazel
-        uses: bazel-contrib/setup-bazel@0.19.0
+        uses: bazel-contrib/setup-bazel@c5acdfb288317d0b5c0bbd7a396a3dc868bb0f86 # 0.19.0
         with:
           bazelisk-cache: true
           repository-cache: true
@@ -485,7 +487,7 @@ jobs:
         run: ../.github/remote/check_reproducible.sh "$RUNNER_TEMP/digests.txt" //... --experimental_output_paths=strip
 
       - name: Upload the digests
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: digests-${{ runner.os }}
           path: ${{ runner.temp }}/digests.txt
@@ -496,7 +498,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Download the digests
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
 
       - name: Compare Linux and macOS
         run: diff digests-Linux/digests.txt digests-macOS/digests.txt
@@ -506,7 +508,33 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Stamp a version into both modules
         run: .github/workflows/stamp_version.sh 9.9.9
+
+  starlark:
+    name: Starlark formatting and lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Download buildifier
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/buildifier" https://github.com/bazelbuild/buildtools/releases/download/v10.3.0/buildifier-linux-amd64
+          echo "5593d3228f4b1d81a43d6f9672dccd9c09bb760352e5c990250475f03f541e0a  $RUNNER_TEMP/buildifier" | sha256sum -c
+          chmod +x "$RUNNER_TEMP/buildifier"
+
+      - name: Check formatting and lint
+        # examples/from_csproj BUILD files are written by sync --from-csproj and compared byte for byte.
+        # The excluded lint warnings are docstring style, private .bzl loads from tests, and $(location),
+        # which additional_compiler_options supports on purpose.
+        run: |
+          git ls-files | grep -E '(^|/)(BUILD|BUILD\.bazel|MODULE\.bazel|WORKSPACE|WORKSPACE\.bazel|REPO\.bazel|.*\.bzl|.*\.scl)$' \
+            | grep -v '^examples/from_csproj/' > "$RUNNER_TEMP/starlark_files"
+          wc -l < "$RUNNER_TEMP/starlark_files"
+          xargs "$RUNNER_TEMP/buildifier" --mode=check < "$RUNNER_TEMP/starlark_files"
+          xargs "$RUNNER_TEMP/buildifier" --mode=check --lint=warn \
+            --warnings=-function-docstring-args,-function-docstring-return,-module-docstring,-bzl-visibility,-make-location \
+            < "$RUNNER_TEMP/starlark_files"

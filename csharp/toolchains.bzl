@@ -6,7 +6,6 @@ load(
     "read_user_netrc",
     "use_netrc",
 )
-
 load(
     "//csharp/private:sdk_versions.bzl",
     _DOTNET_ARTIFACTS = "DOTNET_ARTIFACTS",

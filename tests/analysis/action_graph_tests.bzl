@@ -3,7 +3,6 @@ load("@dotnet_toolchains//:defs.bzl", "SUPPORTS_PATH_MAPPING")
 load("//csharp:defs.bzl", "CSharpInfo", "csharp_common")
 load("//csharp/private:common.bzl", "base64")
 
-
 def _abi_refout_action_test_impl(ctx):
     env = analysistest.begin(ctx)
 
@@ -411,9 +410,6 @@ def _hermetic_sandbox_action_test_impl(ctx):
 
 hermetic_sandbox_action_test = analysistest.make(_hermetic_sandbox_action_test_impl)
 
-
-
-
 def _target_framework_action_test_impl(ctx):
     env = analysistest.begin(ctx)
 
@@ -473,6 +469,7 @@ def _older_csharp_info_dep_test_impl(ctx):
     return analysistest.end(env)
 
 older_csharp_info_dep_test = analysistest.make(_older_csharp_info_dep_test_impl)
+
 def _written_content(actions, suffix):
     for a in actions:
         if a.mnemonic == "FileWrite" and a.outputs.to_list()[0].basename.endswith(suffix):
@@ -795,7 +792,6 @@ def _keyfile_option_action_test_impl(ctx):
     return analysistest.end(env)
 
 keyfile_option_action_test = analysistest.make(_keyfile_option_action_test_impl)
-
 
 def _default_outputs_test_impl(ctx):
     env = analysistest.begin(ctx)

@@ -6,6 +6,7 @@ def _proto_action_test_impl(ctx):
     env = analysistest.begin(ctx)
 
     actions = analysistest.target_actions(env)
+
     # protoc runs in the aspect on the proto_library, so this target only has the compile.
     asserts.equals(env, [], [a for a in actions if a.mnemonic.startswith("ProtocGen")])
 
@@ -43,7 +44,7 @@ missing_import_test = analysistest.make(_missing_import_test_impl, expect_failur
 
 _ProtocInfo = provider(doc = "The protoc the C# proto toolchain runs.", fields = ["path"])
 
-def _protoc_probe_impl(target, ctx):
+def _protoc_probe_impl(_target, ctx):
     return [_ProtocInfo(path = lang_toolchain(ctx, PROTO_TOOLCHAIN).proto_compiler.executable.path)]
 
 # Resolves the C# proto toolchain on the proto_library the same way csharp_proto_aspect does.

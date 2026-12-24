@@ -343,7 +343,7 @@ def _nuget_package_repo_impl(repository_ctx):
         '"""Generated BUILD.bazel for NuGet package: {}"""'.format(pkg_id),
         'load("@rules_csharp//csharp:defs.bzl", "csharp_import", "csharp_analyzer_import", "csharp_analyzer_library")',
         'package(default_visibility = ["//visibility:public"])',
-        '',
+        "",
     ]
 
     has_analyzers = bool(analyzer_dlls)
@@ -352,18 +352,18 @@ def _nuget_package_repo_impl(repository_ctx):
         # and its targets pass the one for the project's AnalysisLevel. Other analyzer packages, such as
         # Microsoft.CodeAnalysis.Analyzers, ship configs there too, which dotnet build leaves alone.
         if pkg_id.lower() == "microsoft.codeanalysis.netanalyzers" and _has_files(repository_ctx.path("buildTransitive/config")):
-            lines.append('csharp_analyzer_import(')
+            lines.append("csharp_analyzer_import(")
             lines.append('    name = "analyzers",')
             lines.append("    analyzers = {},".format(analyzer_dlls))
             lines.append('    analysis_level_configs = glob(["buildTransitive/config/analysislevel_*_default.globalconfig"], allow_empty = True),')
             lines.append('    nuget_package = "{}",'.format(nuget_package))
         else:
-            lines.append('csharp_analyzer_library(')
+            lines.append("csharp_analyzer_library(")
             lines.append('    name = "analyzers",')
             lines.append("    dlls = {},".format(analyzer_dlls))
             lines.append('    nuget_package = "{}",'.format(nuget_package))
-        lines.append(')')
-        lines.append('')
+        lines.append(")")
+        lines.append("")
 
     # Dependencies mapping
     dep_labels = []
@@ -392,19 +392,19 @@ def _nuget_package_repo_impl(repository_ctx):
     )
 
     for t in TARGET_FRAMEWORKS:
-        lines.append('config_setting(')
+        lines.append("config_setting(")
         lines.append('    name = "{}",'.format(t))
         lines.append('    flag_values = {{"{}": "{}"}},'.format(_TFM_FLAG, t))
-        lines.append(')')
-        lines.append('')
+        lines.append(")")
+        lines.append("")
         if any([d for d in rid_lib_dirs.values()]):
             for rid in SUPPORTED_RIDS.keys():
-                lines.append('config_setting(')
+                lines.append("config_setting(")
                 lines.append('    name = "{}_{}",'.format(rid, t))
-                lines.append('    constraint_values = {},'.format(repr(_RID_CONSTRAINTS[rid])))
+                lines.append("    constraint_values = {},".format(repr(_RID_CONSTRAINTS[rid])))
                 lines.append('    flag_values = {{"{}": "{}"}},'.format(_TFM_FLAG, t))
-                lines.append(')')
-                lines.append('')
+                lines.append(")")
+                lines.append("")
 
     # Native libs expression
     if rid_native_dirs:
@@ -415,46 +415,46 @@ def _nuget_package_repo_impl(repository_ctx):
             else:
                 select_cases.append('        "{}": [],'.format(constraint))
         select_cases.append('        "//conditions:default": [],')
-        native_libs_expr = 'select({\n' + '\n'.join(select_cases) + '\n    })'
+        native_libs_expr = "select({\n" + "\n".join(select_cases) + "\n    })"
     else:
-        native_libs_expr = '[]'
+        native_libs_expr = "[]"
 
-    plugins_expr = '[":analyzers"]' if has_analyzers else '[]'
-    deps_expr = '[\n        ' + ',\n        '.join(dep_labels) + '\n    ]' if dep_labels else '[]'
+    plugins_expr = '[":analyzers"]' if has_analyzers else "[]"
+    deps_expr = "[\n        " + ",\n        ".join(dep_labels) + "\n    ]" if dep_labels else "[]"
 
-    lines.append('csharp_import(')
+    lines.append("csharp_import(")
     lines.append('    name = "{}",'.format(pkg_id))
     lines.append('    nuget_package = "{}",'.format(nuget_package))
     if build_refs_expr != "[]":
         compile_refs_expr += " + " + build_refs_expr
         runtime_dlls_expr += " + " + build_refs_expr
-    lines.append('    compile_refs = {},'.format(compile_refs_expr))
-    lines.append('    runtime_dlls = {},'.format(runtime_dlls_expr))
-    lines.append('    native_libs = {},'.format(native_libs_expr))
+    lines.append("    compile_refs = {},".format(compile_refs_expr))
+    lines.append("    runtime_dlls = {},".format(runtime_dlls_expr))
+    lines.append("    native_libs = {},".format(native_libs_expr))
     if satellites_expr != "[]":
-        lines.append('    satellites = {},'.format(satellites_expr))
+        lines.append("    satellites = {},".format(satellites_expr))
     if test_runtime_dlls_expr != "[]":
-        lines.append('    test_runtime_dlls = {},'.format(test_runtime_dlls_expr))
-    lines.append('    deps = {},'.format(deps_expr))
-    lines.append('    plugins = {},'.format(plugins_expr))
+        lines.append("    test_runtime_dlls = {},".format(test_runtime_dlls_expr))
+    lines.append("    deps = {},".format(deps_expr))
+    lines.append("    plugins = {},".format(plugins_expr))
     if interceptors_namespaces:
-        lines.append('    interceptors_namespaces = {},'.format(repr(interceptors_namespaces)))
-    lines.append(')')
-    lines.append('')
+        lines.append("    interceptors_namespaces = {},".format(repr(interceptors_namespaces)))
+    lines.append(")")
+    lines.append("")
 
     # Aliases
-    lines.append('alias(')
+    lines.append("alias(")
     lines.append('    name = "pkg",')
     lines.append('    actual = ":{}",'.format(pkg_id))
-    lines.append(')')
-    lines.append('')
+    lines.append(")")
+    lines.append("")
 
     if pkg_id.lower() != pkg_id:
-        lines.append('alias(')
+        lines.append("alias(")
         lines.append('    name = "{}",'.format(pkg_id.lower()))
         lines.append('    actual = ":{}",'.format(pkg_id))
-        lines.append(')')
-        lines.append('')
+        lines.append(")")
+        lines.append("")
 
     repository_ctx.file("BUILD.bazel", "\n".join(lines) + "\n")
 
@@ -509,30 +509,30 @@ def _nuget_hub_repo_impl(repository_ctx):
     lines = [
         '"""Generated hub BUILD.bazel for NuGet packages."""',
         'package(default_visibility = ["//visibility:public"])',
-        '',
+        "",
     ]
 
     for pkg_id, repo_name in packages.items():
-        lines.append('alias(')
+        lines.append("alias(")
         lines.append('    name = "{}",'.format(pkg_id))
         lines.append('    actual = "@{}//:{}",'.format(repo_name, pkg_id))
-        lines.append(')')
-        lines.append('')
+        lines.append(")")
+        lines.append("")
 
         if pkg_id.lower() != pkg_id:
-            lines.append('alias(')
+            lines.append("alias(")
             lines.append('    name = "{}",'.format(pkg_id.lower()))
             lines.append('    actual = "@{}//:{}",'.format(repo_name, pkg_id))
-            lines.append(')')
-            lines.append('')
+            lines.append(")")
+            lines.append("")
 
         sanitized = _sanitize_name(pkg_id)
         if sanitized != pkg_id and sanitized != pkg_id.lower():
-            lines.append('alias(')
+            lines.append("alias(")
             lines.append('    name = "{}",'.format(sanitized))
             lines.append('    actual = "@{}//:{}",'.format(repo_name, pkg_id))
-            lines.append(')')
-            lines.append('')
+            lines.append(")")
+            lines.append("")
 
     repository_ctx.file("BUILD.bazel", "\n".join(lines) + "\n")
 
@@ -545,4 +545,3 @@ nuget_hub_repo = repository_rule(
         ),
     },
 )
-

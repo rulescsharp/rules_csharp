@@ -1,11 +1,12 @@
 module(
     name = "rules_csharp",
-    version = "0.2.0",
+    version = "0.0.0",
     bazel_compatibility = [">=7.2.0"],
 )
 
 bazel_dep(name = "bazel_skylib", version = "1.8.2")
 bazel_dep(name = "platforms", version = "1.0.0")
+
 bazel_dep(name = "stardoc", version = "0.7.2", dev_dependency = True)
 bazel_dep(name = "apple_support", version = "2.5.2", dev_dependency = True)
 bazel_dep(name = "rules_cc", version = "0.2.17", dev_dependency = True)
@@ -16,7 +17,12 @@ use_repo(csharp, "csharp_coverlet", "csharp_vstest", "dotnet_toolchains")
 # This repo's own tests also cover net11.0, so its unset targets build on the newest one.
 # The IDE project test builds the generated projects with the 10.0.116 SDK.
 csharp_dev = use_extension("//csharp:extensions.bzl", "csharp", dev_dependency = True)
-csharp_dev.toolchain(dotnet_versions = ["8.0.428", "9.0.321", "10.0.116", "11.0.101"])
+csharp_dev.toolchain(dotnet_versions = [
+    "8.0.428",
+    "9.0.321",
+    "10.0.116",
+    "11.0.101",
+])
 use_repo(
     csharp_dev,
     "dotnet_sdk_10_0_116_darwin_arm64",
@@ -64,6 +70,6 @@ local_repository = use_repo_rule("@bazel_tools//tools/build_defs/repo:local.bzl"
 
 local_repository(
     name = "external_tests",
-    path = "tests/external_repo",
     dev_dependency = True,
+    path = "tests/external_repo",
 )

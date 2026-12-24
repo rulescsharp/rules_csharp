@@ -39,7 +39,7 @@ def parse_nuget_config(content):
                 if child.tag == "packageSource":
                     key = child.attrs.get("key")
                     if key != None:
-                        patterns = mapping.setdefault(key, [])
+                        patterns = mapping.setdefault(key, [])  # buildifier: disable=unused-variable
                         for pkg in child.children:
                             if pkg.tag == "package":
                                 pattern = pkg.attrs.get("pattern")

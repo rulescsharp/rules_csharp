@@ -44,7 +44,10 @@ csharp_test(
         name = "worker_files_{}".format(tfm.replace(".", "")),
         target_framework = tfm,
     )
-    for tfm in ["net8.0", "net10.0"]
+    for tfm in [
+        "net8.0",
+        "net10.0",
+    ]
 ]
 
 # net8.0 and net10.0 compile with one CscWorker, and each compile runs the source generators of its own reference pack.

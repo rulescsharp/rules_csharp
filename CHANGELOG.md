@@ -1,0 +1,128 @@
+# Changelog
+
+All notable changes to rules_csharp are listed here by release tag.
+
+## [v0.14.0] - 2026-12-23
+
+- Compile `.razor` and `.cshtml` sources, and make Razor builds reproducible with shared reference pack repositories.
+- Write BUILD files from csproj files with `sync --from-csproj`, and sync copied content, Razor class libraries and reruns.
+- Evaluate csproj files in parallel in sync, and build a synced workspace in dotnet while carrying IDE project settings.
+- Add assembly version, `runtime_config_options`, and analysis-time pack clash settlement.
+- Expand `$(location)` in `additional_compiler_options`.
+- Always fetch reference packs as nupkgs, never SDK archives.
+- Build protos that share a file name and follow re-exported proto deps.
+- Fix NuGet folder feeds, XML parsing, aborted vstest reports and SDK errors.
+- Keep machine paths and IDE output out of synced projects, and run the root tests on every supported Bazel.
+- Stamp README install pins on release and remove the `proto_moved` stubs.
+- Expand the native platform matrix, gate the remote-cache benchmark, and test BCR entries on debian13 and ubuntu2404.
+
+## [v0.13.0] - 2026-12-14
+
+- Describe IDE projects from what each target compiled.
+- Run the tests on a local NativeLink remote executor.
+
+## [v0.12.0] - 2026-12-13
+
+- Generate the same assembly info as dotnet build.
+
+## [v0.11.1] - 2026-12-12
+
+- Resolve files inside a data directory from the runfiles manifest.
+- Point the install steps at rules_csharp 0.9.0.
+
+## [v0.11.0] - 2026-12-11
+
+- Fetch vstest only for tests.
+- Keep compiling in CscWorker after an analyzer is rebuilt.
+
+## [v0.10.0] - 2026-12-10
+
+- Add `additional_files` and `Runfiles.EnvVars`, and fix test and apphost gaps.
+- Print a `toolchain_resolution_debug` value that matches.
+
+## [v0.9.0] - 2026-12-09
+
+- Build every target framework with the newest SDK.
+
+## [v0.8.1] - 2026-12-09
+
+- Move the default SDKs to the December .NET security release.
+
+## [v0.8.0] - 2026-12-08
+
+- Generate IDE projects from the build graph.
+- Generate proto C# in aspects with `proto_lang_toolchain`.
+- Put install lines at the top of each release's notes.
+
+## [v0.7.1] - 2026-12-07
+
+- Keep CscWorker analyzer loaders and reload rebuilt analyzers.
+
+## [v0.7.0] - 2026-12-06
+
+- Add `csharp_common.compile` for custom rules.
+- Add NuGet lock pins, Project entries, source mapping and `bazel run` for dotnet.
+
+## [v0.6.0] - 2026-12-05
+
+- Split the .NET toolchain so cross builds skip the target SDK, and build CscWorker for every exec platform.
+- Support net11.0 and build with the latest SDK patches.
+- Ship the .NET runtime with each `csharp_binary`, and run it as a build tool and straight from bazel-bin.
+- Add a public C# runfiles library with `Create` and `Rlocation`.
+- Compile `-c opt` like Release, allow unsafe code, and write XML docs with `generate_documentation_file`.
+- Add `additional_compiler_options` as an escape hatch for extra csc flags.
+- Generate real gRPC code in `csharp_grpc_library`.
+- Match dotnet build defines, runtimeconfig defaults, and default warnings and analyzers.
+- Run the source generators that ship in the targeting packs, and ship culture resources as satellite assemblies.
+- Fix runfiles, content, native library and framework reference handling, and keep one copy of a library built for two frameworks.
+- Read every source in a `nuget_config`, pick NuGet runtime files along the RID fallback chain, and match restore for package assets.
+- Compile the same way outside the persistent worker, run compiles in parallel, and pass the toolchain to toolchain actions for auto exec groups.
+- Fail at analysis when a `csharp_proto_library` misses an imported proto, and release rules_csharp_proto against the rules_csharp of the same tag.
+- Pin Bazel 9.3.1 and keep the lockfiles current.
+
+## [v0.5.0] - 2026-11-04
+
+- Carry framework references and runfiles to dependents, and let targets set their assembly name.
+- Shard library-mode tests and write per-test results to test.xml.
+- Download only from your own mirrors and feeds when you turn off public sources.
+
+## [v0.4.0] - 2026-11-02
+
+- Move proto rules into the separate rules_csharp_proto module.
+- Check signed NuGet packages against their lock contentHash.
+- Run protoc from the proto toolchain in rules_csharp_proto.
+- Support Windows and test Bazel 7, 8 and 9 in CI.
+
+## [v0.3.0] - 2026-11-01
+
+- Collect real coverage for `csharp_test` with Coverlet.
+- Pick the toolchain from `target_framework`.
+- Set `DOTNET_ROOT` for `bazel run` of `csharp_binary`.
+- Publish to BCR without archive attestations.
+
+## [v0.2.1] - 2026-10-31
+
+- Map the real execroot in `-pathmap` so outputs are reproducible.
+- Make stardoc and the test nuget extension dev dependencies.
+- Register Apple C++ toolchains only as a dev dependency.
+- Open BCR publish PRs ready for review.
+
+## [v0.2.0] - 2026-10-14
+
+- Add osx-x64 host support and Windows runfiles manifest resolution.
+- Use CscWorker.bat on Windows and populate System32 in the toolchain PATH.
+- Register default Bzlmod toolchains and enforce a relocatable sandbox environment.
+- Synthesize implicit usings, assembly info and resources, and add gRPC rules.
+- Pin SDK digests, wire the multiplex worker, and add the AspNetCore.App pack.
+- Add a csproj lockfile bootstrapper and an enterprise integration test suite.
+- Configure BCR publishing.
+
+## [v0.1.0] - 2026-10-14
+
+- Initial release.
+- Hermetic .NET SDK and runtime pack repository rules, with air-gapped mirror URLs and netrc authentication.
+- `csharp_library`, `csharp_binary` and `csharp_test`, compiled through csc response files with reference assemblies and a persistent multiplex csc worker.
+- Apphost patching and runtimeconfig generation for binaries.
+- NuGet packages from `packages.lock.json` with SRI verification, multi-feed fallback and analyzer binding.
+- Bidirectional csproj and BUILD file synchronizer.
+- Stardoc reference and BCR release workflows.

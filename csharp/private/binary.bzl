@@ -1,8 +1,8 @@
 """Binary and test rules for rules_csharp."""
 
 load(":common.bzl", "CSHARP_TOOLCHAIN", "TARGET_FRAMEWORKS", "TARGET_FRAMEWORK_DOC", "TARGET_FRAMEWORK_FLAG_ATTR", "assembly_copies", "csharp_toolchain", "target_framework_transition")
-load(":compile.bzl", "ADDITIONAL_COMPILER_OPTIONS_DOC", "ADDITIONAL_FILES_DOC", "ALLOW_UNSAFE_BLOCKS_DOC", "COPY_TO_OUTPUT_DOC", "DATA_DOC", "DEFINES_DOC", "EDITORCONFIG_FILES_DOC", "FRAMEWORK_REFERENCES_DOC", "GENERATE_ASSEMBLY_INFO_DOC", "GENERATE_DOCUMENTATION_FILE_DOC", "INTERNALS_VISIBLE_TO_DOC", "LANGVERSION_DOC", "NULLABLE_DOC", "NATIVE_LIBS_DOC", "OUTPUT_ASSEMBLY_DOC", "REFERENCE_ALIASES_DOC", "RESOURCES_DOC", "SDK_DOC", "SRCS_DOC", "USINGS_DOC", "VERSION_DOC", "WARNING_LEVEL_DOC", "compile_assembly", "library_runfiles", "output_assembly", "own_content")
-load(":providers.bzl", "CSharpAnalyzerInfo", "CSharpInfo", "CSharpToolchainInfo")
+load(":compile.bzl", "ADDITIONAL_COMPILER_OPTIONS_DOC", "ADDITIONAL_FILES_DOC", "ALLOW_UNSAFE_BLOCKS_DOC", "COPY_TO_OUTPUT_DOC", "DATA_DOC", "DEFINES_DOC", "EDITORCONFIG_FILES_DOC", "FRAMEWORK_REFERENCES_DOC", "GENERATE_ASSEMBLY_INFO_DOC", "GENERATE_DOCUMENTATION_FILE_DOC", "INTERNALS_VISIBLE_TO_DOC", "LANGVERSION_DOC", "NATIVE_LIBS_DOC", "NULLABLE_DOC", "OUTPUT_ASSEMBLY_DOC", "REFERENCE_ALIASES_DOC", "RESOURCES_DOC", "SDK_DOC", "SRCS_DOC", "USINGS_DOC", "VERSION_DOC", "WARNING_LEVEL_DOC", "compile_assembly", "library_runfiles", "output_assembly", "own_content")
+load(":providers.bzl", "CSharpAnalyzerInfo", "CSharpInfo")
 load(":toolchain_impl.bzl", "SEALED_DOTNET_ENV")
 
 def _rlocation_path(ctx, f):
@@ -52,6 +52,7 @@ def _expand_env(ctx, value):
             break
         function, _, arg = rest[start + 2:end].partition(" ")
         key = _label_key(ctx, arg.strip()) if function in _SINGULAR_LOCATIONS else None
+
         # An apparent repo name may match several targets, so leave anything but one executable to Bazel.
         hits = [k for k in keys if key and k[1:] == key[1:] and key[0] in (None, k[0])]
         out += rest[:start]
@@ -306,6 +307,7 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
     # 3. Stamp target platform's native apphost template binary
     is_windows = "win" in toolchain.target_rid
     exe_file = ctx.actions.declare_file(ctx.label.name + (".exe" if is_windows else ""))
+
     # The apphost and the runner sit next to the app directory, which a name with a slash already includes.
     local_app_dir = ctx.label.name.rpartition("/")[2] + "_/"
 
@@ -449,6 +451,7 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
         use_default_shell_env = False,
     )
     extra_output_files.append(dotnet_tree)
+
     # Everything the rule puts in the app dir, which content must not land on. The apphost sits next to it in the runfiles.
     app_files = {f.basename: f for f in [main_dll, pdb, csharp_info.compile_ref, csharp_info.xml_doc, runtimeconfig_json, deps_json, exe_file, dotnet_tree] + [a for a, _ in apphosts[1:]] if f}
     native_libs = csharp_info.transitive_native_libs.to_list()
@@ -502,6 +505,7 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
     own = own_content(ctx)
     own_paths = {entry.path: True for entry in own}
     content_paths = {}
+
     # A library built for two frameworks brings its content twice, and only the kept copy's lands.
     deps_content = [e for e in csharp_info.transitive_content.to_list() if e.path not in own_paths and e.dll not in dropped]
     for entry in own + deps_content:
@@ -560,6 +564,7 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
             # The app dir already holds it.
             runfiles_symlinks[prefix + pdb.basename] = pdb
             coverage_includes.append(pdb.basename[:-len(".pdb")])
+
         # Instrument only Bazel-built assemblies, never the test frameworks that ship pdbs.
         # An empty list would mean every assembly, so match none instead. Coverlet drops a filter with
         # any character outside [A-Za-z0-9_.], and '?' is a regex quantifier there, so those become '*'.
@@ -901,7 +906,7 @@ exit $EXIT_CODE
 
     if is_test:
         test_env = dict(toolchain.dotnet_env) if toolchain.dotnet_env else dict(SEALED_DOTNET_ENV)
-        if not invariant_default:
+        if not invariant_default:  # buildifier: disable=uninitialized
             test_env.pop("DOTNET_SYSTEM_GLOBALIZATION_INVARIANT", None)
         for k, v in ctx.attr.env.items():
             test_env[k] = _expand_env(ctx, v)
@@ -920,6 +925,7 @@ exit $EXIT_CODE
             # instead of <exe>.runfiles/<workspace>. Windows resolves ".." without touching the disk,
             # so going through <workspace>/.. reaches the execroot from either one.
             run_dotnet_root = ctx.workspace_name + "/" + "../" * (len(exe_file.path.split("/")) + 1) + runtime_owner.workspace_root
+
         # The web and worker hosts default the content root to the working directory, which bazel run
         # sets to the runfiles root. "." resolves against the app's own directory, where content lands.
         run_env = {"DOTNET_CONTENTROOT": "."} if ctx.attr.sdk in ("Microsoft.NET.Sdk.Web", "Microsoft.NET.Sdk.Worker") else {}
@@ -1282,5 +1288,3 @@ coverage wrapper there.
     test = True,
     toolchains = [CSHARP_TOOLCHAIN],
 )
-
-
