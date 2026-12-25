@@ -111,3 +111,8 @@ bzl_library(
     srcs = ["nupkg.bzl"],
     deps = [":xml_bzl"],
 )
+
+bzl_library(
+    name = "sdk_versions_bzl",
+    srcs = ["sdk_versions.bzl"],
+)

@@ -61,6 +61,7 @@ bzl_library(
     name = "toolchains_bzl",
     srcs = ["toolchains.bzl"],
     deps = [
+        "//csharp/private:sdk_versions_bzl",
         "//csharp/private:toolchain_impl_bzl",
         "@bazel_tools//tools/build_defs/repo:utils.bzl",
     ],
