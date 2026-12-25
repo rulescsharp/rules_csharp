@@ -3,7 +3,7 @@
 load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
 load("@dotnet_toolchains//:defs.bzl", "DEFAULT_TARGET_FRAMEWORK")
 load(":common.bzl", "CSHARP_TOOLCHAIN", "TARGET_FRAMEWORKS", "TARGET_FRAMEWORK_DOC", "TARGET_FRAMEWORK_FLAG_ATTR", "assembly_copies", "base64", "csharp_toolchain", "target_framework_transition")
-load(":providers.bzl", "CSharpAnalyzerInfo", "CSharpInfo", "CSharpToolchainInfo")
+load(":providers.bzl", "CSharpAnalyzerInfo", "CSharpInfo")
 load(":toolchain_impl.bzl", "SEALED_DOTNET_ENV")
 
 _ASPNETCORE_APP = "Microsoft.AspNetCore.App"
@@ -316,7 +316,7 @@ def _nuget_version(version):
     # letters beat numbers and case doesn't matter. Build metadata after + doesn't count.
     core, _, pre = version.split("+")[0].partition("-")
     numbers = [int(n) for n in core.split(".")[:4] if n.isdigit()]
-    labels = [(0, int(l), "") if l.isdigit() else (1, 0, l.lower()) for l in pre.split(".")] if pre else []
+    labels = [(0, int(l), "") if l.isdigit() else (1, 0, l.lower()) for l in pre.split(".")] if pre else []  # buildifier: disable=confusing-name
     return (numbers + [0, 0, 0, 0])[:4], not pre, labels
 
 def _settle_pack_clashes(ctx, files, pack_files, origins, overrides):
@@ -340,7 +340,7 @@ def _settle_pack_clashes(ctx, files, pack_files, origins, overrides):
     for f in files:
         by_name.setdefault(f.basename.lower(), []).append(f)
     dropped = {}
-    for name, same in by_name.items():
+    for _, same in by_name.items():
         if len(same) < 2:
             continue
         packs = [f for f in same if f in pack_files]
@@ -354,6 +354,7 @@ def _settle_pack_clashes(ctx, files, pack_files, origins, overrides):
                 else:
                     for p in packs:
                         dropped[p] = True
+
         # The same prebuilt dll can arrive through two configurations, such as a library built for two frameworks.
         kept = {f: True for f in same if f not in dropped}.keys()
         for first, f in zip(kept, kept[1:]):
@@ -456,6 +457,7 @@ def compile_assembly(ctx, srcs, deps, exports, target_framework, is_analyzer = F
     args.append("-debug:portable")
     args.append("-highentropyva+")
     args.append("-nullable:" + compilation.nullable)
+
     # Language and diagnostic invariant flags
     # MSBuild always turns off these assembly version unification warnings.
     args.append("-nowarn:1701,1702")
@@ -501,6 +503,7 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
         args.append("-define:" + d)
     for nw in compilation.nowarn:
         args.append("-nowarn:" + nw)
+
     # csc keeps only the last -features:InterceptorsNamespaces=, so the packages' namespaces and the user's
     # go into one flag.
     # https://github.com/dotnet/roslyn/blob/9d42b6a3daa5f222206978ef2bd59ebd14d3926b/src/Compilers/Core/Portable/InternalUtilities/CompilerOptionParseUtilities.cs#L66
@@ -565,6 +568,7 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
         for f in friend_refs.to_list()
         if assembly.lower() in f.friends
     }
+
     # Only the copy of a library built for two frameworks that the app also loads.
     dep_assemblies = depset(order = "preorder", transitive = [
         dep[CSharpInfo].transitive_assemblies
@@ -578,6 +582,7 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
         if ref not in dropped
     ]
     ref_aliases = {}
+
     # By label, since a rule can wrap deps in an aspect and then the Target keys differ.
     deps_by_label = {dep.label: dep for dep in direct_deps_and_exports}
     for key, names in getattr(ctx.attr, "reference_aliases", {}).items():
@@ -695,9 +700,11 @@ build_property._SupportedPlatformList = Linux,macOS,Windows
             "System.Threading",
             "System.Threading.Tasks",
         ]
+
         # The SDK adds System.Net.Http.Json from net11.0 on, the Web SDK for every framework.
         if major >= 11 or sdk_flavor == "Microsoft.NET.Sdk.Web":
             namespaces.append("System.Net.Http.Json")
+
         # The same usings the Web and Worker SDKs add in MSBuild
         if sdk_flavor == "Microsoft.NET.Sdk.Web":
             namespaces.extend([
@@ -726,6 +733,7 @@ implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
     for ns in compilation.usings:
         if not ns or " " in ns or "=" in ns:
             fail('{}: usings entry "{}" is not a namespace. Only plain namespaces such as "System.Text" work, not the Alias or Static forms.'.format(ctx.label, ns))
+
         # MSBuild collapses repeated <Using> items, and a repeated global using is CS0105.
         if ns not in namespaces:
             namespaces.append(ns)
@@ -783,6 +791,7 @@ implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
             for res_target, logical_name in ctx.attr.resources.items():
                 for f in res_target.files.to_list():
                     resource_files.append(f)
+
                     # A .resx compiles to .resources, which ResourceManager("<assembly>.<name>") looks up.
                     default_name = f.basename[:-len(".resx")] + ".resources" if f.extension == "resx" else f.basename
                     log_name = logical_name if logical_name else (assembly + "." + default_name)
@@ -1489,5 +1498,3 @@ csharp_analyzer_import = rule(
 )
 
 COMMON_ATTRS = _COMMON_ATTRS
-
-

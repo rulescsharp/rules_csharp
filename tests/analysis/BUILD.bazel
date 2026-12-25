@@ -9,28 +9,28 @@ load(
     "base64_test",
     "compilation_mode_action_test",
     "compile_reads_exec_sdk_only_test",
-    "cross_app_reads_target_runtime_linux_x64_test",
-    "cross_app_reads_target_runtime_test",
     "content_once_test",
     "coverage_includes_action_test",
+    "cross_app_reads_target_runtime_linux_x64_test",
+    "cross_app_reads_target_runtime_test",
     "cross_linux_action_test",
     "cross_windows_action_test",
     "cross_windows_arm64_action_test",
-    "default_outputs_test",
     "csc_worker_action_test",
+    "default_outputs_test",
     "dependency_pdb_test",
     "editorconfig_action_test",
     "env_location_collision_test",
-    "newest_exec_sdk_only_test",
-    "friend_ref_action_test",
     "expect_failure_test",
     "framework_reference_action_test",
+    "friend_ref_action_test",
     "hermetic_sandbox_action_test",
     "http_json_using_action_test",
     "interceptors_namespaces_action_test",
     "keyfile_option_action_test",
     "msbuild_parity_action_test",
     "net_analyzers_real_package_action_test",
+    "newest_exec_sdk_only_test",
     "no_sdk_framework_failure_test",
     "no_sdk_platform_failure_test",
     "older_csharp_info",
@@ -44,8 +44,8 @@ load(
     "public_compile_test",
     "razor_action_test",
     "razor_app_parts_test",
-    "razor_config_test",
     "razor_binary_content_root_test",
+    "razor_config_test",
     "razor_sdk_action_test",
     "reference_aliases_action_test",
     "resolved_path_mapping",
@@ -400,8 +400,8 @@ base64_test(name = "base64_test")
 csharp_library(
     name = "razor_same_name_lib",
     srcs = [
-        "Sub/Hello.razor",
         "Hello.razor",
+        "Sub/Hello.razor",
     ],
     output_assembly = "RazorSameName",
     sdk = "Microsoft.NET.Sdk.Web",
@@ -783,8 +783,8 @@ csharp_test(
     name = "two_frameworks_net8_first_test",
     srcs = ["TwoFrameworksApp.cs"],
     deps = [
-        ":two_framework_lib",
         ":lib_a",
+        ":two_framework_lib",
     ],
 )
 
@@ -859,19 +859,19 @@ csharp_library(
 csharp_library(
     name = "prebuilt_content_net8",
     srcs = ["LibB.cs"],
+    tags = ["manual"],
     target_framework = "net8.0",
     deps = [":prebuilt_content_lib"],
-    tags = ["manual"],
 )
 
 csharp_binary(
     name = "prebuilt_content_app",
     srcs = ["CrossApp.cs"],
+    tags = ["manual"],
     deps = [
         ":prebuilt_content_lib",
         ":prebuilt_content_net8",
     ],
-    tags = ["manual"],
 )
 
 content_once_test(
@@ -885,15 +885,15 @@ csharp_library(
     name = "content_dll_clash_lib",
     srcs = ["LibB.cs"],
     copy_to_output = {"LibA.cs": "lib_a.dll"},
-    deps = [":lib_a"],
     tags = ["manual"],
+    deps = [":lib_a"],
 )
 
 csharp_binary(
     name = "content_dll_clash_app",
     srcs = ["CrossApp.cs"],
-    deps = [":content_dll_clash_lib"],
     tags = ["manual"],
+    deps = [":content_dll_clash_lib"],
 )
 
 expect_failure_test(
@@ -1150,8 +1150,6 @@ compilation_mode_action_test(
     unexpected_flags = ["-warn:10"],
 )
 
-
-
 csharp_library(
     name = "checked_lib",
     srcs = ["LibA.cs"],
@@ -1172,7 +1170,7 @@ genrule(
 csharp_library(
     name = "keyfile_lib",
     srcs = ["LibA.cs"],
-    additional_compiler_options = ["-keyfile:$(location :generated_key)"],
+    additional_compiler_options = ["-keyfile:$(location :generated_key)"],  # buildifier: disable=make-location
     additional_files = [":generated_key"],
     # The empty key only checks the action, csc rejects it.
     tags = ["manual"],
@@ -1302,12 +1300,21 @@ write_file(
     out = "net_analyzers_package/config/analysislevel_%d_default.globalconfig" % level,
     content = ["is_global = true"],
     tags = ["manual"],
-) for level in [9, 10]]
+) for level in [
+    9,
+    10,
+]]
 
 csharp_analyzer_import(
     name = "net_analyzers_package",
-    analysis_level_configs = [":net_analyzers_package_config_9", ":net_analyzers_package_config_10"],
-    analyzers = [":net_analyzers_package_dll", ":net_analyzers_package_cs_dll"],
+    analysis_level_configs = [
+        ":net_analyzers_package_config_9",
+        ":net_analyzers_package_config_10",
+    ],
+    analyzers = [
+        ":net_analyzers_package_dll",
+        ":net_analyzers_package_cs_dll",
+    ],
     tags = ["manual"],
 )
 
@@ -1330,7 +1337,10 @@ sdk_ca_analyzers_package_action_test(
 csharp_analyzer_import(
     name = "net_analyzers_package_9",
     analysis_level_configs = [":net_analyzers_package_config_9"],
-    analyzers = [":net_analyzers_package_dll", ":net_analyzers_package_cs_dll"],
+    analyzers = [
+        ":net_analyzers_package_dll",
+        ":net_analyzers_package_cs_dll",
+    ],
     tags = ["manual"],
 )
 

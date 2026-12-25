@@ -217,7 +217,7 @@
     "@@rules_csharp_proto+//csharp:extensions.bzl%grpc": {
       "general": {
         "bzlTransitiveDigest": "Fr/nLlCjp6K+MhQKy85sr9Oydc/6to+Oisdw4ZkMuUY=",
-        "usagesDigest": "ikp85wOaNTdHNSr/so5aYEMvNGK5YweTC8YZFiawovY=",
+        "usagesDigest": "G0SdaE8mn0qpI7quPREeNtP92iT1aJrH+b6kWXoKfS4=",
         "recordedInputs": [
           "REPO_MAPPING:rules_csharp_proto+,bazel_tools bazel_tools"
         ],

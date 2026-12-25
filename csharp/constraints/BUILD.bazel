@@ -80,7 +80,6 @@ platform(
     ],
 )
 
-
 platform(
     name = "windows_arm64_platform",
     constraint_values = [

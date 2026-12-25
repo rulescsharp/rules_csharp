@@ -1,6 +1,6 @@
 """Builds a binary for another platform so a test can check the cross-built output."""
 
-def _platform_transition_impl(settings, attr):
+def _platform_transition_impl(_settings, attr):
     return {"//command_line_option:platforms": str(attr.platform)}
 
 _platform_transition = transition(

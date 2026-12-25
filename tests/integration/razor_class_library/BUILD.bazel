@@ -8,8 +8,8 @@ csharp_library(
         "Component1.razor",
         "_Imports.razor",
     ],
-    output_assembly = "RazorClassLibrary",
     framework_references = ["Microsoft.AspNetCore.App"],
+    output_assembly = "RazorClassLibrary",
     sdk = "Microsoft.NET.Sdk.Razor",
 )
 

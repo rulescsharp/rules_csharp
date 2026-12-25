@@ -1,12 +1,13 @@
 module(
     name = "rules_csharp_proto",
-    version = "0.2.0",
+    version = "0.0.0",
 )
 
-bazel_dep(name = "rules_csharp", version = "0.4.0")
+bazel_dep(name = "rules_csharp", version = "0.0.0")
 bazel_dep(name = "bazel_skylib", version = "1.8.2")
 bazel_dep(name = "platforms", version = "1.0.0")
 bazel_dep(name = "protobuf", version = "33.4")
+
 bazel_dep(name = "stardoc", version = "0.7.2", dev_dependency = True)
 bazel_dep(name = "apple_support", version = "2.5.2", dev_dependency = True)
 
@@ -30,6 +31,6 @@ local_repository = use_repo_rule("@bazel_tools//tools/build_defs/repo:local.bzl"
 
 local_repository(
     name = "external_protos",
-    path = "tests/external_repo",
     dev_dependency = True,
+    path = "tests/external_repo",
 )

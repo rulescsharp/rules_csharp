@@ -46,8 +46,8 @@ csharp_test(
 csharp_proto_library(
     name = "order_exports_cs_proto",
     proto = ":order_proto",
-    deps = ["@nuget//:Google.Protobuf"],
     exports = [":money_cs_proto"],
+    deps = ["@nuget//:Google.Protobuf"],
 )
 
 build_test(

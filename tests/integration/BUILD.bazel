@@ -233,12 +233,12 @@ csharp_binary(
         "Ide.editorconfig",
         ":ide_gen_editorconfig",
     ],
+    reference_aliases = {":ide_secret": "Secret"},
     resources = {
         "IdeData.txt": "ide_friend.$(Data)@'x';(1).txt",
         "IdeStrings.fr.resx": "",
         "IdeStrings.resx": "",
     },
-    reference_aliases = {":ide_secret": "Secret"},
     version = "2.3.4-beta.1",
     warn_as_error = True,
     deps = [
@@ -272,8 +272,6 @@ csharp_binary(
 csharp_test(
     name = "ide_project_test",
     srcs = ["IdeProjectTest.cs"],
-    # The host's ICU culture data, so dotnet build puts IdeStrings.fr.resx into the fr satellite assembly.
-    env = {"DOTNET_SYSTEM_GLOBALIZATION_INVARIANT": "0"},
     data = [
         ":app_ide_descriptions",
         ":fake_bazel",
@@ -289,6 +287,8 @@ csharp_test(
         "//csharp/constraints:win_arm64": ["@dotnet_sdk_10_0_116_windows_arm64//:sdk_files"],
         "//csharp/constraints:win_x64": ["@dotnet_sdk_10_0_116_windows_x86_64//:sdk_files"],
     }),
+    # The host's ICU culture data, so dotnet build puts IdeStrings.fr.resx into the fr satellite assembly.
+    env = {"DOTNET_SYSTEM_GLOBALIZATION_INVARIANT": "0"},
     deps = ["//tests/support:runfiles"],
 )
 
@@ -426,7 +426,10 @@ csharp_test(
         target_framework = tfm,
         deps = ["@nuget//:Microsoft.Extensions.Logging.Abstractions"],
     )
-    for tfm in ["net8.0", "net10.0"]
+    for tfm in [
+        "net8.0",
+        "net10.0",
+    ]
 ]
 
 # A package newer than the framework's copy of an assembly replaces it at compile and run time, and one
