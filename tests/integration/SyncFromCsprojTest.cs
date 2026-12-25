@@ -78,6 +78,8 @@ Write("flags/Flags.csproj", """
     <Project Sdk="Microsoft.NET.Sdk">
       <PropertyGroup>
         <TreatWarningsAsErrors>True</TreatWarningsAsErrors>
+        <WarningsNotAsErrors>$(WarningsNotAsErrors);CS0219</WarningsNotAsErrors>
+        <CheckForOverflowUnderflow>true</CheckForOverflowUnderflow>
         <NoWarn>$(NoWarn);CS0168;NU1603</NoWarn>
         <ImplicitUsings>disable</ImplicitUsings>
         <Nullable>disable</Nullable>
@@ -98,6 +100,11 @@ Write("flags/Flags.csproj", """
         <None Update="ifdiff.txt" CopyToOutputDirectory="IfDifferent" />
         <Content Include="ifdiff_linked.json" Link="linked/ifdiff_linked.json" CopyToOutputDirectory="IfDifferent" />
         <None Include="ifdiff_renamed.txt" TargetPath="renamed/ifdiff_renamed.txt" CopyToOutputDirectory="IfDifferent" />
+        <AdditionalFiles Include="data.txt" />
+        <EditorConfigFiles Include=".editorconfig" />
+        <Reference Include="Legacy">
+          <HintPath>vendor\Legacy.dll</HintPath>
+        </Reference>
         <Using Include="System.Math" Static="True" />
         <Using Include="System.Text.StringBuilder" Alias="SB" />
       </ItemGroup>
@@ -389,6 +396,56 @@ var fourth = RunSync();
 Expect(fourth.Code == 0 && !fourth.Output.Contains("Restored lockfile", StringComparison.Ordinal) && !Directory.Exists(Path.Combine(root, ".bootstrap-lock")), "a rerun with every package in the lock restored it again:\n" + fourth.Output);
 foreach (var file in files)
     Expect(File.GetLastWriteTimeUtc(file) == old, $"a rerun of sync --from-csproj rewrote {Path.GetRelativePath(root, file)}.");
+Expect(flags.Contains("additional_compiler_options = [\n        \"-checked+\",\n        \"-warnaserror-:CS0219\",\n    ],", StringComparison.Ordinal), "CheckForOverflowUnderflow or WarningsNotAsErrors was dropped:\n" + flags);
+Expect(!flags.Contains("-warnaserror-:NU", StringComparison.Ordinal), "SDK NuGet audit codes leaked into additional_compiler_options:\n" + flags);
+Expect(flags.Contains("additional_files = [\"data.txt\"],", StringComparison.Ordinal), "AdditionalFiles was dropped:\n" + flags);
+Expect(flags.Contains("editorconfig_files = [\".editorconfig\"],", StringComparison.Ordinal), "EditorConfigFiles was dropped:\n" + flags);
+Expect(output.Contains("flags/Flags.csproj: Reference Legacy (vendor/Legacy.dll) is a DLL reference. Add a csharp_import target by hand.", StringComparison.Ordinal), "Reference with HintPath was not reported:\n" + output);
+
+// A root-level .csproj ignores bazel-* convenience symlinks that bazel run creates before sync starts.
+var rootWs = Path.Combine(Environment.GetEnvironmentVariable("TEST_TMPDIR") ?? Path.GetTempPath(), "root_csproj_ws");
+var fakeOutputBase = Path.Combine(Environment.GetEnvironmentVariable("TEST_TMPDIR") ?? Path.GetTempPath(), "fake_output_base");
+Directory.CreateDirectory(rootWs);
+Directory.CreateDirectory(Path.Combine(fakeOutputBase, "external", "rules_csharp+", "src"));
+File.WriteAllText(Path.Combine(fakeOutputBase, "external", "rules_csharp+", "src", "Leaked.cs"), "public class Leaked { }");
+File.WriteAllText(Path.Combine(fakeOutputBase, "external", "rules_csharp+", "src", "Leaked.resx"), "<root />");
+Directory.CreateSymbolicLink(Path.Combine(rootWs, "bazel-bin"), fakeOutputBase);
+File.WriteAllText(Path.Combine(rootWs, "RootApp.csproj"), """
+    <Project Sdk="Microsoft.NET.Sdk">
+      <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net10.0</TargetFramework>
+      </PropertyGroup>
+    </Project>
+    """);
+File.WriteAllText(Path.Combine(rootWs, "Program.cs"), "System.Console.WriteLine(\"ok\");");
+var rootPsi = new ProcessStartInfo(sync) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
+rootPsi.ArgumentList.Add("--from-csproj");
+rootPsi.ArgumentList.Add($"--workspace={rootWs}");
+rootPsi.Environment.Remove("DOTNET_ROOT");
+rootPsi.Environment["DOTNET_CLI_HOME"] = home;
+rootPsi.Environment["NUGET_PACKAGES"] = Path.Combine(home, "packages");
+rootPsi.Environment["HOME"] = home;
+rootPsi.Environment["USERPROFILE"] = home;
+rootPsi.Environment["APPDATA"] = home;
+rootPsi.Environment["LOCALAPPDATA"] = home;
+rootPsi.Environment["ProgramFiles"] = home;
+rootPsi.Environment["ProgramFiles(x86)"] = home;
+rootPsi.Environment["DOTNET_NOLOGO"] = "1";
+rootPsi.Environment["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1";
+using (var rp = Process.Start(rootPsi)!)
+{
+    var rErr = rp.StandardError.ReadToEndAsync();
+    string rOut = rp.StandardOutput.ReadToEnd();
+    rp.WaitForExit();
+    Console.Write(rOut);
+    Console.Error.Write(rErr.Result);
+    Expect(rp.ExitCode == 0, "root .csproj sync --from-csproj exited nonzero.");
+    Expect(!rOut.Contains("Leaked", StringComparison.Ordinal), "root .csproj sync reported files under bazel-bin:\n" + rOut);
+}
+var rootBuild = File.ReadAllText(Path.Combine(rootWs, "BUILD.bazel"));
+Expect(rootBuild.Contains("srcs = glob([\"**/*.cs\"], exclude = [\"bin/**\", \"obj/**\"]),", StringComparison.Ordinal), "root .csproj did not emit default glob:\n" + rootBuild);
+Expect(!rootBuild.Contains("bazel-bin", StringComparison.Ordinal) && !rootBuild.Contains("Leaked", StringComparison.Ordinal), "root .csproj leaked bazel-bin paths:\n" + rootBuild);
 
 Console.WriteLine("sync --from-csproj wrote BUILD files that match the projects.");
 return 0;

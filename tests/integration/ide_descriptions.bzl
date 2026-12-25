@@ -16,7 +16,7 @@ def _compile_inputs_impl(target, ctx):
         transitive.append(target[CSharpInfo].transitive_compile_refs)
         compilation = target[CSharpInfo].compilation
         if compilation:
-            transitive.append(depset(compilation.generated_sources + compilation.references + [r.file for r in compilation.resources]))
+            transitive.append(depset(compilation.generated_sources + compilation.references + [r.file for r in compilation.resources] + compilation.additional_files + compilation.editorconfig_files))
     if CSharpAnalyzerInfo in target:
         transitive.append(target[CSharpAnalyzerInfo].analyzers)
     return [_CompileInputsInfo(files = depset(getattr(ctx.rule.files, "srcs", []), transitive = transitive))]

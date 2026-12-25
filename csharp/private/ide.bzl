@@ -56,6 +56,8 @@ def _csharp_ide_impl(target, ctx):
         # Each with the path in its owner's package that Bazel compiles it as, which sets its namespace.
         razor_sources = [struct(path = f.path, target_path = p) for f, p in zip(compilation.razor_sources, compilation.razor_target_paths)],
         resources = [struct(path = r.file.path, logical_name = r.logical_name) for r in compilation.resources],
+        additional_files = _paths(compilation.additional_files),
+        editorconfig_files = _paths(compilation.editorconfig_files),
         defines = compilation.defines,
         langversion = compilation.langversion,
         allow_unsafe_blocks = compilation.allow_unsafe_blocks,
@@ -80,7 +82,7 @@ def _csharp_ide_impl(target, ctx):
 
     # The generated project points at these files under the execution root, and Bazel creates them only
     # when the output group asks for them.
-    inputs = depset(compilation.generated_sources + [f for f in compilation.razor_sources if not f.is_source] + [f for f in resource_files if not f.is_source] + reference_files + compilation.analyzers + [info.compile_ref], transitive = transitive_inputs)
+    inputs = depset(compilation.generated_sources + [f for f in compilation.razor_sources if not f.is_source] + [f for f in resource_files if not f.is_source] + [f for f in compilation.additional_files if not f.is_source] + [f for f in compilation.editorconfig_files if not f.is_source] + reference_files + compilation.analyzers + [info.compile_ref], transitive = transitive_inputs)
     return [
         CSharpIdeInfo(project = project, files = files, inputs = inputs),
         OutputGroupInfo(csharp_ide = depset(transitive = [files, inputs])),

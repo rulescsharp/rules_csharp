@@ -210,9 +210,29 @@ csharp_library(
     internals_visible_to = ["ide_friend"],
 )
 
+genrule(
+    name = "ide_gen_additional",
+    outs = ["gen_extra.txt"],
+    cmd = "printf 'generated\n' > $@",
+)
+
+genrule(
+    name = "ide_gen_editorconfig",
+    outs = ["gen.editorconfig"],
+    cmd = "printf 'is_global = true\ndotnet_diagnostic.CS0219.severity = none\n' > $@",
+)
+
 csharp_binary(
     name = "ide_friend",
     srcs = ["IdeFriend.cs"],
+    additional_files = [
+        ":ide_gen_additional",
+        "//tests/integration/additional_files:greeting.txt",
+    ],
+    editorconfig_files = [
+        "Ide.editorconfig",
+        ":ide_gen_editorconfig",
+    ],
     resources = {
         "IdeData.txt": "ide_friend.$(Data)@'x';(1).txt",
         "IdeStrings.fr.resx": "",
@@ -220,7 +240,11 @@ csharp_binary(
     },
     reference_aliases = {":ide_secret": "Secret"},
     version = "2.3.4-beta.1",
-    deps = [":ide_secret"],
+    warn_as_error = True,
+    deps = [
+        ":ide_secret",
+        "//tests/integration/additional_files:greeting_generator",
+    ],
 )
 
 ide_descriptions(
