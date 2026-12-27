@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for bench/scale generator and benchmark runner."""
+"""Unit tests for tools/bench/scale generator and benchmark runner."""
 
 from __future__ import annotations
 
