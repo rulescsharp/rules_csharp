@@ -125,6 +125,17 @@ class RunHelperTests(unittest.TestCase):
         self.assertIn("| 1000 | 4.4 | 5.0 | 210.0 | - | - | - |", table)
         self.assertIn("| 500 -> 1000 | 2.2x | 2.1x |", table)
 
+    def test_find_regressions(self) -> None:
+        baseline = {"results": [{"libraries": 2000, "analysis_s": 4.0, "retained_heap_mb": 80.0}]}
+        ok = [{"libraries": 2000, "analysis_s": 5.0, "retained_heap_mb": 100.0}]
+        self.assertEqual(run.find_regressions(ok, baseline, 0.25), [])
+        slow = [{"libraries": 2000, "analysis_s": 5.1, "retained_heap_mb": 100.1}]
+        found = run.find_regressions(slow, baseline, 0.25)
+        self.assertEqual(len(found), 2)
+        self.assertIn("analysis_s is 5.1, baseline 4.0, limit 5.0", found[0])
+        with self.assertRaises(ValueError):
+            run.find_regressions([{"libraries": 500, "analysis_s": 1.0, "retained_heap_mb": 1.0}], baseline, 0.25)
+
 
 if __name__ == "__main__":
     unittest.main()

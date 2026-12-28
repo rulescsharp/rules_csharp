@@ -120,6 +120,24 @@ def format_summary_table(results: list[dict[str, object]], ratios: list[dict[str
     return "\n".join(lines)
 
 
+def find_regressions(
+    results: list[dict[str, object]], baseline: dict[str, object], max_regression: float
+) -> list[str]:
+    """List analysis time and heap values that grew more than max_regression over a baseline report."""
+    base = {int(r["libraries"]): r for r in baseline["results"]}
+    matched = [r for r in results if int(r["libraries"]) in base]
+    if not matched:
+        raise ValueError("Baseline has none of the measured sizes")
+    found: list[str] = []
+    for r in matched:
+        b = base[int(r["libraries"])]
+        for key in ("analysis_s", "retained_heap_mb"):
+            limit = round(float(b[key]) * (1 + max_regression), 3)
+            if float(r[key]) > limit:
+                found.append(f"{r['libraries']} libraries: {key} is {r[key]}, baseline {b[key]}, limit {limit}")
+    return found
+
+
 def _clean_env() -> dict[str, str]:
     env = dict(os.environ)
     env.pop("GH_TOKEN", None)
@@ -293,10 +311,20 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--work-dir", type=Path, default=None, help="Working directory for temporary workspaces.")
     parser.add_argument("--rules-csharp", type=Path, default=None, help="Path to rules_csharp checkout.")
     parser.add_argument("--bazel", default="bazel", help="Bazel executable.")
+    parser.add_argument("--runs", type=int, default=1, help="Measure each size this many times and keep the best values.")
+    parser.add_argument("--baseline", type=Path, default=None, help="JSON report to compare against. Exits 1 on a regression.")
+    parser.add_argument(
+        "--max-regression",
+        type=float,
+        default=0.25,
+        help="Allowed growth over --baseline for analysis time and retained heap (default: 0.25).",
+    )
     parser.add_argument("--keep", action="store_true", help="Keep generated workspaces and output bases.")
     args = parser.parse_args(argv)
 
     sizes = parse_sizes(args.sizes)
+    if args.runs < 1:
+        parser.error("--runs must be at least 1")
     rules_path = (args.rules_csharp or repo_root()).resolve()
 
     temp_root: Path | None = None
@@ -318,18 +346,24 @@ def main(argv: list[str] | None = None) -> int:
         for size in sizes:
             run_builds = not args.analysis_only and (args.build_max_size is None or size <= args.build_max_size)
             print(f"Benchmarking {size} libraries (builds={'on' if run_builds else 'off'})...", file=sys.stderr, flush=True)
-            row = benchmark_size(
-                size=size,
-                work_dir=work_dir,
-                repo_cache=repo_cache,
-                rules_path=rules_path,
-                bazel=args.bazel,
-                layers=args.layers,
-                deps_per_lib=args.deps_per_lib,
-                target_framework=args.target_framework,
-                run_builds=run_builds,
-                keep=args.keep,
-            )
+            rows = [
+                benchmark_size(
+                    size=size,
+                    work_dir=work_dir,
+                    repo_cache=repo_cache,
+                    rules_path=rules_path,
+                    bazel=args.bazel,
+                    layers=args.layers,
+                    deps_per_lib=args.deps_per_lib,
+                    target_framework=args.target_framework,
+                    run_builds=run_builds,
+                    keep=args.keep,
+                )
+                for _ in range(args.runs)
+            ]
+            # Shared runners are noisy, so keep the fastest analysis and the smallest heap.
+            row = min(rows, key=lambda r: float(r["analysis_s"]))
+            row["retained_heap_mb"] = min(float(r["retained_heap_mb"]) for r in rows)
             results.append(row)
             print(
                 f"  done: analysis={row['analysis_s']}s heap={row['retained_heap_mb']}MB "
@@ -362,6 +396,14 @@ def main(argv: list[str] | None = None) -> int:
             out_path = Path(args.json_out)
             out_path.parent.mkdir(parents=True, exist_ok=True)
             out_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+
+    if args.baseline:
+        baseline = json.loads(args.baseline.read_text(encoding="utf-8"))
+        regressions = find_regressions(results, baseline, args.max_regression)
+        for line in regressions:
+            print(f"Regression: {line}", file=sys.stderr)
+        if regressions:
+            return 1
 
     return 0
 
