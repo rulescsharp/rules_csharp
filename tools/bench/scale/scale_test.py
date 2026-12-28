@@ -66,6 +66,47 @@ class GenerateTests(unittest.TestCase):
             last_cs = (build_files[-1].parent / "Lib0011.cs").read_text(encoding="utf-8")
             self.assertIn("Scale.Lib", last_cs)
 
+    def test_dotnet_projects_match_bazel_deps(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            plain = Path(tmp) / "plain"
+            generate.generate_workspace(out_dir=plain, libraries=12, layers=4, deps_per_lib=2)
+            self.assertFalse((plain / "bench.slnx").exists())
+            self.assertEqual(list(plain.glob("l*/lib*/*.csproj")), [])
+
+            out = Path(tmp) / "ws"
+            meta = generate.generate_workspace(
+                out_dir=out,
+                libraries=12,
+                layers=4,
+                deps_per_lib=2,
+                target_framework="net9.0",
+                dotnet=True,
+            )
+            self.assertTrue((out / str(meta["root_incremental_file"])).is_file())
+            self.assertEqual(meta["root_incremental_file"], "l03/lib0011/Helper.cs")
+            self.assertIn("<TargetFramework>net9.0</TargetFramework>", (out / "Directory.Build.props").read_text(encoding="utf-8"))
+
+            slnx = (out / "bench.slnx").read_text(encoding="utf-8")
+            self.assertEqual(slnx.count("<Project Path="), 12)
+
+            build_files = sorted(out.glob("l*/lib*/BUILD.bazel"))
+            self.assertEqual(len(list(out.glob("l*/lib*/*.csproj"))), 12)
+            for build in build_files:
+                pkg_dir = build.parent
+                csproj = (pkg_dir / f"{pkg_dir.name}.csproj").read_text(encoding="utf-8")
+                bazel_deps = sorted(
+                    line.strip().strip('",').split(":")[0].removeprefix("//")
+                    for line in build.read_text(encoding="utf-8").splitlines()
+                    if line.strip().startswith('"//')
+                )
+                csproj_deps = sorted(
+                    line.split('Include="../../')[1].split('"')[0].rsplit("/", 1)[0]
+                    for line in csproj.splitlines()
+                    if "<ProjectReference" in line
+                )
+                self.assertEqual(csproj_deps, bazel_deps, pkg_dir.name)
+                self.assertIn(f'<Project Path="{pkg_dir.parent.name}/{pkg_dir.name}/{pkg_dir.name}.csproj" />', slnx)
+
     def test_validation_rejects_invalid_args(self) -> None:
         with self.assertRaises(ValueError):
             generate.build_graph(libraries=0)
