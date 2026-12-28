@@ -2,6 +2,10 @@
 
 All notable changes to rules_csharp are listed here by release tag.
 
+## Unreleased
+
+- Add a scale benchmark under `tools/bench/scale` that generates layered workspaces of 500 to 4,000 libraries and records analysis time, retained heap, clean, no-op and incremental builds.
+
 ## [v0.14.0] - 2026-12-23
 
 - Compile `.razor` and `.cshtml` sources, and make Razor builds reproducible with shared reference pack repositories.
