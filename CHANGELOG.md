@@ -4,6 +4,7 @@ All notable changes to rules_csharp are listed here by release tag.
 
 ## Unreleased
 
+- Publish analysis time and retained heap for 500 to 4,000 libraries in `docs/performance.md`.
 - Add a scale benchmark under `tools/bench/scale` that generates layered workspaces of 500 to 4,000 libraries and records analysis time, retained heap, clean, no-op and incremental builds.
 
 ## [v0.14.0] - 2026-12-23
