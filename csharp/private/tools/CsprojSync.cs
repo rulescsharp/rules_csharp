@@ -721,6 +721,25 @@ namespace RulesCsharp.Tools
             var labels = projects.ToDictionary(p => p, p => Label(workspace, p), StringComparer.Ordinal);
             var targets = new SortedDictionary<string, List<string>>(StringComparer.Ordinal);
             int status = 0;
+            // Package deps need a lock file and the nuget hub. The lock comes from the --bootstrap-lock restore,
+            // and restore records the casing of each package id, which NuGet itself compares without case.
+            var references = PackageReferences(workspace, dotnet);
+            var canonicalIds = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (references != null && references.Value.Packages.Count > 0)
+            {
+                if (WriteLock(workspace, dotnet, references.Value.Packages, references.Value.Frameworks) != 0)
+                    status = 1;
+                string lockFile = Path.Combine(workspace, "packages.lock.json");
+                if (File.Exists(lockFile))
+                {
+                    using var doc = JsonDocument.Parse(File.ReadAllText(lockFile));
+                    if (doc.RootElement.TryGetProperty("dependencies", out var byFramework))
+                        foreach (var framework in byFramework.EnumerateObject())
+                            foreach (var package in framework.Value.EnumerateObject())
+                                if (Meta(package.Value, "type") != "Project")
+                                    canonicalIds.TryAdd(package.Name, package.Name);
+                }
+            }
             foreach (var project in projects)
             {
                 string dir = Path.GetDirectoryName(project)!;
@@ -905,7 +924,7 @@ namespace RulesCsharp.Tools
                     else
                         Console.WriteLine($"{where}: no target for ProjectReference {Id(reference)}, add it by hand.");
                 }
-                deps.AddRange(packageRefs.Select(id => $"@nuget//:{id}"));
+                deps.AddRange(packageRefs.Select(id => $"@nuget//:{canonicalIds.GetValueOrDefault(id, id)}"));
                 if (deps.Count > 0)
                     Line(sb, $"    deps = {List(deps.OrderBy(d => d, StringComparer.Ordinal).ToList())},");
                 Line(sb, ")");
@@ -922,15 +941,11 @@ namespace RulesCsharp.Tools
                 WriteIfChanged(build, text, new UTF8Encoding(false));
                 Console.WriteLine($"Wrote {Path.GetRelativePath(workspace, build).Replace('\\', '/')}");
             }
-            // Package deps need a lock file and the nuget hub. The lock comes from the --bootstrap-lock restore, but
             // MODULE.bazel is the user's, so its lines are only printed.
-            var references = PackageReferences(workspace, dotnet);
             if (references == null)
                 return 1;
             if (references.Value.Packages.Count > 0)
             {
-                if (WriteLock(workspace, dotnet, references.Value.Packages, references.Value.Frameworks) != 0)
-                    status = 1;
                 string module = Path.Combine(workspace, "MODULE.bazel");
                 if (!File.Exists(module) || !Regex.IsMatch(File.ReadAllText(module), @"\.from_lock\s*\("))
                 {
