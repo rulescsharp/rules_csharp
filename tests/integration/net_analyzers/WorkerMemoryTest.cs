@@ -11,8 +11,11 @@ const int Requests = 300;
 const long MaxGrowthBytes = 200L << 20;
 
 // A build has many libraries with different analyzer sets. Going around them again must not load them again.
+// Garbage the GC hasn't collected yet moves the working set by up to about 85 MB either way, while reloading the
+// sets adds about 200 MB on every pass. Bounding the growth per pass over several passes keeps the two apart.
 const int Sets = 30;
-const long MaxRotationGrowthBytes = 80L << 20;
+const int Passes = 6;
+const long MaxRotationGrowthBytes = (Passes - 1) * (40L << 20);
 
 var lines = File.ReadAllLines(Runfiles.Find("worker_files.txt", k => k.EndsWith("tests/integration/net_analyzers/worker_files.txt", StringComparison.Ordinal)))
     .Select(l => l.Split(' ', 2))
@@ -109,7 +112,7 @@ if (growth > MaxGrowthBytes)
     return 1;
 }
 
-var rotationBytes = new long[3];
+var rotationBytes = new long[Passes];
 for (var pass = 0; pass < rotationBytes.Length; pass++)
 {
     for (var i = 0; i < Sets; i++)
