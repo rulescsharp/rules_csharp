@@ -757,11 +757,12 @@ namespace RulesCsharp.Tools
                     continue;
                 }
                 var (props, items) = eval.Value;
-                // The outer build of a multi-targeted project has no Compile items, so evaluate the first framework.
+                // The outer build of a multi-targeted project has no Compile items, so evaluate the first framework the rules build.
                 string multi = Meta(props, "TargetFramework") == "" ? Meta(props, "TargetFrameworks") : "";
                 if (multi != "")
                 {
-                    var inner = Evaluate(dotnet, project, multi.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)[0]);
+                    var tfms = multi.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                    var inner = Evaluate(dotnet, project, tfms.FirstOrDefault(Supported) ?? tfms[0]);
                     if (inner == null)
                     {
                         status = 1;
