@@ -546,7 +546,9 @@ namespace RulesCsharp.Tools
                             File.Copy(target, lockFile, true);
                         File.WriteAllText(project, BootstrapProject(packages, frameworks), Encoding.UTF8);
                         var psi = new System.Diagnostics.ProcessStartInfo(dotnet) { WorkingDirectory = scratch, UseShellExecute = false, RedirectStandardOutput = true };
-                        foreach (var arg in new[] { "restore", project, "--use-lock-file", "-p:NuGetLockFilePath=" + lockFile, "-p:ManagePackageVersionsCentrally=false" })
+                        // The packages already include what Directory.Build props and targets add, so importing them again
+                        // only duplicates those references and brings the repo's warnings as errors into this restore.
+                        foreach (var arg in new[] { "restore", project, "--use-lock-file", "-p:NuGetLockFilePath=" + lockFile, "-p:ManagePackageVersionsCentrally=false", "-p:ImportDirectoryBuildProps=false", "-p:ImportDirectoryBuildTargets=false" })
                             psi.ArgumentList.Add(arg);
                         System.Diagnostics.Process proc;
                         try

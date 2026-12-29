@@ -56,6 +56,18 @@ using (var nuspec = new StreamWriter(nupkg.CreateEntry("Local.Pkg.nuspec").Open(
         """);
 }
 File.WriteAllText(Path.Combine(bootRoot, "NuGet.Config"), $"<configuration>\n  <packageSources>\n    <clear />\n    <add key=\"local\" value=\"{feed}\" />\n  </packageSources>\n</configuration>\n");
+// The package comes from Directory.Build.props with warnings as errors, as in many repos, so restoring the
+// scratch project must not add it twice (NU1504).
+File.WriteAllText(Path.Combine(bootRoot, "Directory.Build.props"), """
+    <Project>
+      <PropertyGroup>
+        <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+      </PropertyGroup>
+      <ItemGroup>
+        <PackageReference Include="Local.Pkg" Version="1.0.0" />
+      </ItemGroup>
+    </Project>
+    """);
 // sync restores with the newest SDK this repo registers, which brings its own targeting packs, so the project
 // targets that SDK's framework and the local feed needs only Local.Pkg.
 var app = Path.Combine(bootRoot, "src", "App");
@@ -65,9 +77,6 @@ File.WriteAllText(Path.Combine(app, "App.csproj"), """
       <PropertyGroup>
         <TargetFramework>net11.0</TargetFramework>
       </PropertyGroup>
-      <ItemGroup>
-        <PackageReference Include="Local.Pkg" Version="1.0.0" />
-      </ItemGroup>
     </Project>
     """);
 var bootHome = Path.Combine(bootRoot, "home");
