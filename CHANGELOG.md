@@ -4,6 +4,7 @@ All notable changes to rules_csharp are listed here by release tag.
 
 ## Unreleased
 
+- Match NuGet package ids case-insensitively and write labels with the casing recorded in `packages.lock.json`.
 - Add a conformance suite under `tests/conformance` that builds 15 `dotnet new` templates with `dotnet build` and with Bazel, compares the compiler inputs, and publishes the pass rates. The results are in `docs/conformance.md`.
 - Publish analysis time and retained heap for 500 to 4,000 libraries in `docs/performance.md`.
 - Compare clean, no-op and incremental build times of Bazel and `dotnet build` on a 1,000-library workspace in `docs/performance.md`.

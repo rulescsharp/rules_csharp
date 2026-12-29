@@ -4,7 +4,7 @@ exports_files(["packages.lock.json"])
 
 # @pinned_nuget pins Newtonsoft.Json 13.0.3 while @nuget has 13.0.1. The test
 # depends only on Newtonsoft.Json.Bson, so the 13.0.3 it loads has to come
-# through that package's own dependency in the same hub.
+# through that package's own dependency in the same hub. The dependency in the lock differs in case from the package id.
 csharp_test(
     name = "second_hub_test",
     srcs = ["SecondHubTest.cs"],

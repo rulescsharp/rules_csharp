@@ -672,6 +672,9 @@ def _nuget_impl(module_ctx):
 def _nuget_hub(module_ctx, hub_name, tags, known, facts):
     packages = {}
 
+    # NuGet ids are case-insensitive. The first locked id of a package names its targets.
+    canonical_ids = {}
+
     # (module, package) -> {lock label: versions that lock pins}
     locked = {}
     feeds = []
@@ -733,6 +736,7 @@ def _nuget_hub(module_ctx, hub_name, tags, known, facts):
                 # from source, and its packages have entries of their own.
                 if pkg_info.get("type") == "Project":
                     continue
+                pkg_id = canonical_ids.setdefault(pkg_id.lower(), pkg_id)
                 resolved = pkg_info.get("resolved", "")
                 content_hash = pkg_info.get("contentHash", "")
                 dep_dict = pkg_info.get("dependencies", {})
@@ -777,7 +781,7 @@ def _nuget_hub(module_ctx, hub_name, tags, known, facts):
         nuget_package_repo(
             name = repo_name,
             auth_patterns = auth_patterns,
-            dependencies = info["dependencies"],
+            dependencies = [canonical_ids.get(d.lower(), d) for d in info["dependencies"]],
             feeds = sources[pkg_id].feeds,
             hub = hub_name,
             local_package_dirs = local_dirs,

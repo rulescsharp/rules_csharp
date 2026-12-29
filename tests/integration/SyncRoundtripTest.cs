@@ -137,4 +137,34 @@ using (var p = Process.Start(cpmPsi)!)
 var cpmLock = File.ReadAllText(Path.Combine(cpmRoot, "packages.lock.json"));
 Expect(cpmLock.Contains("\"resolved\": \"2.0.0\"", StringComparison.Ordinal), "--bootstrap-lock locked the central version instead of VersionOverride:\n" + cpmLock);
 
+// NuGet ids are case-insensitive. BUILD files use the casing restore recorded in the lock file,
+// both when sync creates the lock and when it reuses one.
+var caseRoot = Path.Combine(Environment.GetEnvironmentVariable("TEST_TMPDIR") ?? Path.GetTempPath(), "package_case_ws");
+var caseFeed = Path.Combine(caseRoot, "feed");
+Directory.CreateDirectory(caseFeed);
+using (var nupkg = System.IO.Compression.ZipFile.Open(Path.Combine(caseFeed, "acme.api.1.0.0.nupkg"), System.IO.Compression.ZipArchiveMode.Create))
+using (var nuspec = new StreamWriter(nupkg.CreateEntry("Acme.Api.nuspec").Open()))
+{
+    nuspec.Write("<package><metadata><id>Acme.Api</id><version>1.0.0</version><authors>test</authors><description>test</description></metadata></package>");
+}
+File.WriteAllText(Path.Combine(caseRoot, "NuGet.Config"), $"<configuration><packageSources><clear /><add key=\"local\" value=\"{caseFeed}\" /></packageSources></configuration>");
+foreach (var (dir, id) in new[] { ("Fresh", "AcMe.API"), ("Existing", "acme.API") })
+{
+    string projectDir = Path.Combine(caseRoot, dir);
+    Directory.CreateDirectory(projectDir);
+    File.WriteAllText(Path.Combine(projectDir, dir + ".csproj"), $"<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net11.0</TargetFramework></PropertyGroup><ItemGroup><PackageReference Include=\"{id}\" Version=\"1.0.0\" /></ItemGroup></Project>");
+    var psi = new ProcessStartInfo(sync) { UseShellExecute = false };
+    psi.ArgumentList.Add($"--workspace={caseRoot}");
+    psi.ArgumentList.Add("--from-csproj");
+    IsolateDotnet(psi, Path.Combine(caseRoot, ".home"));
+    using (var p = Process.Start(psi)!)
+    {
+        p.WaitForExit();
+        Expect(p.ExitCode == 0, $"sync --from-csproj with PackageReference {id} exited nonzero.");
+    }
+    string build = File.ReadAllText(Path.Combine(projectDir, "BUILD.bazel"));
+    Expect(build.Contains("\"@nuget//:Acme.Api\"", StringComparison.Ordinal), $"PackageReference {id} did not become @nuget//:Acme.Api, the id in packages.lock.json:\n" + build);
+}
+Console.WriteLine("--from-csproj matched NuGet package ids without regard to case.");
+
 return 0;
