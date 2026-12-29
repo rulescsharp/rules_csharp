@@ -93,6 +93,43 @@ def class_name(lib_id: int) -> str:
     return f"Lib{lib_id:04d}"
 
 
+def write_dotnet_projects(
+    out_dir: Path,
+    layer_members: list[list[int]],
+    deps: dict[int, list[int]],
+    target_framework: str,
+) -> None:
+    """Write a csproj per library, Directory.Build.props and bench.slnx matching the Bazel targets."""
+    lib_to_layer = {lib_id: idx for idx, members in enumerate(layer_members) for lib_id in members}
+    projects: list[str] = []
+    for lib_id in sorted(lib_to_layer):
+        pkg = lib_package(lib_to_layer[lib_id], lib_id)
+        name = lib_name(lib_id)
+        lines = ['<Project Sdk="Microsoft.NET.Sdk">']
+        if deps[lib_id]:
+            lines.append("  <ItemGroup>")
+            for d in deps[lib_id]:
+                dep_pkg = lib_package(lib_to_layer[d], d)
+                lines.append(f'    <ProjectReference Include="../../{dep_pkg}/{lib_name(d)}.csproj" />')
+            lines.append("  </ItemGroup>")
+        lines.append("</Project>")
+        (out_dir / pkg / f"{name}.csproj").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        projects.append(f"{pkg}/{name}.csproj")
+
+    (out_dir / "Directory.Build.props").write_text(
+        "<Project>\n"
+        "  <PropertyGroup>\n"
+        f"    <TargetFramework>{target_framework}</TargetFramework>\n"
+        "    <Nullable>enable</Nullable>\n"
+        "    <ImplicitUsings>enable</ImplicitUsings>\n"
+        "  </PropertyGroup>\n"
+        "</Project>\n",
+        encoding="utf-8",
+    )
+    entries = "".join(f'  <Project Path="{proj}" />\n' for proj in projects)
+    (out_dir / "bench.slnx").write_text(f"<Solution>\n{entries}</Solution>\n", encoding="utf-8")
+
+
 def generate_workspace(
     out_dir: Path,
     libraries: int,
@@ -100,6 +137,7 @@ def generate_workspace(
     deps_per_lib: int = DEFAULT_DEPS_PER_LIB,
     rules_csharp_path: Path | None = None,
     target_framework: str = DEFAULT_TFM,
+    dotnet: bool = False,
 ) -> dict[str, object]:
     """Write a complete standalone Bazel workspace of layered C# libraries."""
     rules_path = (rules_csharp_path or repo_root()).resolve()
@@ -210,6 +248,11 @@ public static class {cls}
                 encoding="utf-8",
             )
 
+    if dotnet:
+        write_dotnet_projects(out_dir, layer_members, deps, target_framework)
+
+    last_layer = len(layer_members) - 1
+    last_id = layer_members[-1][-1]
     first_pkg = lib_package(0, 0)
     return {
         "out_dir": str(out_dir),
@@ -219,6 +262,7 @@ public static class {cls}
         "target_framework": target_framework,
         "first_target": f"//{first_pkg}:{lib_name(0)}",
         "incremental_file": f"{first_pkg}/Helper.cs",
+        "root_incremental_file": f"{lib_package(last_layer, last_id)}/Helper.cs",
     }
 
 
@@ -232,6 +276,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--deps-per-lib", type=int, default=DEFAULT_DEPS_PER_LIB, help="Direct dependencies per library.")
     parser.add_argument("--rules-csharp", type=Path, default=None, help="Path to rules_csharp checkout.")
     parser.add_argument("--target-framework", default=DEFAULT_TFM, help="Target framework moniker.")
+    parser.add_argument(
+        "--dotnet",
+        action="store_true",
+        help="Also write a csproj per library, Directory.Build.props and bench.slnx.",
+    )
     args = parser.parse_args(argv)
 
     meta = generate_workspace(
@@ -241,6 +290,7 @@ def main(argv: list[str] | None = None) -> int:
         deps_per_lib=args.deps_per_lib,
         rules_csharp_path=args.rules_csharp,
         target_framework=args.target_framework,
+        dotnet=args.dotnet,
     )
     print(
         f"Generated {meta['libraries']} libraries across {meta['layers']} layers "
