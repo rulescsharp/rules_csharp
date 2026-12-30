@@ -2,15 +2,15 @@
 
 `tests/conformance/corpus.sh` also builds five pinned open-source repositories and writes the pass rates for each repository to the CI job summary. These repositories are known to build only in part.
 
-Templates from `dotnet new` with the toolchain's .NET SDK 10.0.116, Linux x86_64, 2026-12-28.
+Templates from `dotnet new` with the toolchain's .NET SDK 10.0.116, Linux x86_64, 2026-12-30.
 Each project gets the BUILD files that `sync --from-csproj` writes, with no edits.
 Compiler inputs match when the normalized csc command line of `dotnet build` equals the CSharpCompile action from `bazel aquery`.
 That is the strictest check, and the differences listed below are the gaps left to close.
 
 | Template | dotnet build | Bazel build, no hand edits | Compiler inputs match | Notes |
 | --- | --- | --- | --- | --- |
-| console | yes | yes | no |  |
-| classlib | yes | yes | no |  |
+| console | yes | yes | yes |  |
+| classlib | yes | yes | yes |  |
 | web | yes | yes | no |  |
 | webapi | yes | yes | no |  |
 | worker | yes | yes | no |  |
@@ -29,23 +29,9 @@ That is the strictest check, and the differences listed below are the gaps left 
 | --- | --- | --- |
 | dotnet build | 15 of 15 | 100% |
 | Bazel build, no hand edits | 14 of 15 | 93% |
-| Compiler inputs match | 0 of 15 | 0% |
+| Compiler inputs match | 2 of 15 | 13% |
 
 ## Compiler input differences
-
-### console
-
-```
-dotnet only: features:interceptorsnamespaces=microsoft.extensions.validation.generated
-dotnet only: warnaserror+:nu1605,syslib0011
-```
-
-### classlib
-
-```
-dotnet only: features:interceptorsnamespaces=microsoft.extensions.validation.generated
-dotnet only: warnaserror+:nu1605,syslib0011
-```
 
 ### web
 
@@ -56,7 +42,6 @@ dotnet only: analyzer:Microsoft.AspNetCore.Razor.Utilities.Shared.dll
 dotnet only: analyzer:Microsoft.CodeAnalysis.Razor.Compiler.dll
 dotnet only: analyzer:Microsoft.Extensions.ObjectPool.dll
 dotnet only: features:use-roslyn-tokenizer=true
-dotnet only: warnaserror+:nu1605,syslib0011
 ```
 
 ### webapi
@@ -69,7 +54,6 @@ dotnet only: analyzer:Microsoft.CodeAnalysis.Razor.Compiler.dll
 dotnet only: analyzer:Microsoft.Extensions.ObjectPool.dll
 dotnet only: features:use-roslyn-tokenizer=true
 dotnet only: src:WebApi.MvcApplicationPartsAssemblyInfo.cs
-dotnet only: warnaserror+:nu1605,syslib0011
 ```
 
 ### worker
@@ -77,8 +61,6 @@ dotnet only: warnaserror+:nu1605,syslib0011
 ```
 dotnet only: analyzer:Microsoft.Extensions.Logging.Generators.dll
 dotnet only: analyzer:Microsoft.Extensions.Options.SourceGeneration.dll
-dotnet only: features:interceptorsnamespaces=microsoft.extensions.validation.generated
-dotnet only: warnaserror+:nu1605,syslib0011
 ```
 
 ### webapp
@@ -87,7 +69,6 @@ dotnet only: warnaserror+:nu1605,syslib0011
 dotnet only: analyzer:Microsoft.AspNetCore.Analyzers.dll
 dotnet only: analyzer:Microsoft.AspNetCore.Mvc.Analyzers.dll
 bazel only: analyzerconfig:.editorconfig
-dotnet only: warnaserror+:nu1605,syslib0011
 ```
 
 ### blazor
@@ -98,7 +79,6 @@ dotnet only: analyzer:Microsoft.AspNetCore.Mvc.Analyzers.dll
 bazel only: analyzerconfig:.editorconfig
 dotnet only: src:EmbeddedAttribute.cs
 dotnet only: src:ValidatableTypeAttribute.cs
-dotnet only: warnaserror+:nu1605,syslib0011
 ```
 
 ### blazorwasm
@@ -112,11 +92,11 @@ dotnet only: analyzer:Microsoft.Extensions.Options.SourceGeneration.dll
 dotnet only: analyzer:Microsoft.Extensions.Validation.ValidationsGenerator.dll
 bazel only: analyzerconfig:.editorconfig
 dotnet only: features:interceptorsnamespaces=microsoft.aspnetcore.http.generated;microsoft.extensions.validation.generated
+bazel only: features:interceptorsnamespaces=microsoft.extensions.validation.generated
 dotnet only: platform:anycpu
 dotnet only: reference:Microsoft.DotNet.HotReload.WebAssembly.Browser.dll
 dotnet only: src:EmbeddedAttribute.cs
 dotnet only: src:ValidatableTypeAttribute.cs
-dotnet only: warnaserror+:nu1605,syslib0011
 ```
 
 ### xunit
@@ -124,21 +104,17 @@ dotnet only: warnaserror+:nu1605,syslib0011
 ```
 dotnet only: analyzer:xunit.analyzers.dll
 dotnet only: analyzer:xunit.analyzers.fixes.dll
-dotnet only: features:interceptorsnamespaces=microsoft.extensions.validation.generated
 dotnet only: src:Microsoft.NET.Test.Sdk.Program.cs
 dotnet only: target:exe
 bazel only: target:library
-dotnet only: warnaserror+:nu1605,syslib0011
 ```
 
 ### nunit
 
 ```
-dotnet only: features:interceptorsnamespaces=microsoft.extensions.validation.generated
 dotnet only: src:Microsoft.NET.Test.Sdk.Program.cs
 dotnet only: target:exe
 bazel only: target:library
-dotnet only: warnaserror+:nu1605,syslib0011
 ```
 
 ### mstest
@@ -147,11 +123,9 @@ dotnet only: warnaserror+:nu1605,syslib0011
 dotnet only: analyzer:MSTest.Analyzers.CodeFixes.dll
 dotnet only: analyzer:MSTest.Analyzers.dll
 dotnet only: analyzerconfig:mstest-default.globalconfig
-dotnet only: features:interceptorsnamespaces=microsoft.extensions.validation.generated
 dotnet only: src:Microsoft.NET.Test.Sdk.Program.cs
 dotnet only: target:exe
 bazel only: target:library
-dotnet only: warnaserror+:nu1605,syslib0011
 ```
 
 ### mvc
@@ -160,7 +134,6 @@ dotnet only: warnaserror+:nu1605,syslib0011
 dotnet only: analyzer:Microsoft.AspNetCore.Analyzers.dll
 dotnet only: analyzer:Microsoft.AspNetCore.Mvc.Analyzers.dll
 bazel only: analyzerconfig:.editorconfig
-dotnet only: warnaserror+:nu1605,syslib0011
 ```
 
 ### razorclasslib
@@ -171,10 +144,8 @@ dotnet only: analyzer:Microsoft.Extensions.Logging.Generators.dll
 dotnet only: analyzer:Microsoft.Extensions.Options.SourceGeneration.dll
 dotnet only: analyzer:Microsoft.Extensions.Validation.ValidationsGenerator.dll
 bazel only: analyzerconfig:.editorconfig
-dotnet only: features:interceptorsnamespaces=microsoft.extensions.validation.generated
 dotnet only: src:EmbeddedAttribute.cs
 dotnet only: src:ValidatableTypeAttribute.cs
-dotnet only: warnaserror+:nu1605,syslib0011
 ```
 
 ### webapiaot
@@ -193,5 +164,4 @@ dotnet only: features:interceptorsnamespaces=microsoft.aspnetcore.http.generated
 bazel only: features:interceptorsnamespaces=microsoft.aspnetcore.openapi.generated;microsoft.extensions.validation.generated
 dotnet only: features:use-roslyn-tokenizer=true
 dotnet only: src:WebApiAot.MvcApplicationPartsAssemblyInfo.cs
-dotnet only: warnaserror+:nu1605,syslib0011
 ```

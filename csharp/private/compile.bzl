@@ -495,6 +495,9 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
     # warning wave through .NET 10.
     args.append("-warn:%d" % (major if compilation.warning_level < 0 else compilation.warning_level))
 
+    # The SDK always makes NU1605 an error, and from net7.0 on the BinaryFormatter obsoletion SYSLIB0011 too.
+    args.append("-warnaserror+:NU1605,SYSLIB0011" if major >= 7 else "-warnaserror+:NU1605")
+
     # dotnet build picks the C# version from the target framework, so the newest compiler doesn't move
     # an older framework to a language its runtime may not support. net5.0 through net11.0 map to C# major + 4.
     args.append("-langversion:" + (compilation.langversion or str(major + 4)))
@@ -536,9 +539,9 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
     if uses_aspnetcore:
         pack_analyzers.append(toolchain.aspnetcore_ref_pack_analyzers)
 
-        # The SDK lets the validations generator intercept AddValidation from net10.0 on.
-        if major >= 10 and "Microsoft.Extensions.Validation.Generated" not in interceptors_namespaces:
-            interceptors_namespaces.append("Microsoft.Extensions.Validation.Generated")
+    # The SDK lets the validations generator intercept AddValidation from net10.0 on, in every project.
+    if major >= 10 and "Microsoft.Extensions.Validation.Generated" not in interceptors_namespaces:
+        interceptors_namespaces.append("Microsoft.Extensions.Validation.Generated")
     if interceptors_namespaces:
         args.append("-features:InterceptorsNamespaces=" + ";".join(interceptors_namespaces))
 
