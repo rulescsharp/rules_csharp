@@ -308,6 +308,15 @@ filegroup(
     ], allow_empty = True),
 )
 
+# The ASP.NET Core analyzers that the Web SDK passes to every C# project.
+filegroup(
+    name = "web_analyzers",
+    srcs = glob([
+        "sdk/*/Sdks/Microsoft.NET.Sdk.Web/analyzers/cs/Microsoft.AspNetCore.Analyzers.dll",
+        "sdk/*/Sdks/Microsoft.NET.Sdk.Web/analyzers/cs/Microsoft.AspNetCore.Mvc.Analyzers.dll",
+    ], allow_empty = True),
+)
+
 # The Razor source generator that the Web SDK passes when a project has .razor or .cshtml files.
 filegroup(
     name = "razor_generator",
@@ -508,6 +517,7 @@ def _csharp_toolchains_hub_impl(repository_ctx):
     host_rid = "{host_rid}",
     net_analyzers = ["@dotnet_exec_{newest_slug}_{exec_p}//:net_analyzers"],
     razor_generator = ["@dotnet_exec_{newest_slug}_{exec_p}//:razor_generator"],
+    web_analyzers = ["@dotnet_exec_{newest_slug}_{exec_p}//:web_analyzers"],
     sdk_version = "{newest}",
     supports_path_mapping = {supports_path_mapping},
 )

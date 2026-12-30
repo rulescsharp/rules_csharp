@@ -1204,6 +1204,27 @@ def _base64_test_impl(ctx):
 
 base64_test = unittest.make(_base64_test_impl)
 
+def _web_analyzers_action_test_impl(ctx):
+    env = analysistest.begin(ctx)
+
+    compile_actions = [a for a in analysistest.target_actions(env) if a.mnemonic == "CSharpCompile"]
+    asserts.equals(env, 1, len(compile_actions))
+    argv = compile_actions[0].argv
+    inputs = [f.path for f in compile_actions[0].inputs.to_list()]
+    web = [a.removeprefix("-analyzer:") for a in argv if a.startswith("-analyzer:") and "/Microsoft.NET.Sdk.Web/analyzers/cs/" in a]
+    names = sorted([a.rpartition("/")[2] for a in web])
+    expected = ["Microsoft.AspNetCore.Analyzers.dll", "Microsoft.AspNetCore.Mvc.Analyzers.dll"] if ctx.attr.web else []
+    asserts.equals(env, expected, names)
+    for dll in web:
+        asserts.true(env, dll in inputs, "Expected %s in compile inputs" % dll)
+
+    return analysistest.end(env)
+
+web_analyzers_action_test = analysistest.make(
+    _web_analyzers_action_test_impl,
+    attrs = {"web": attr.bool()},
+)
+
 def _razor_action_test_impl(ctx):
     env = analysistest.begin(ctx)
 

@@ -4,6 +4,7 @@ All notable changes to rules_csharp are listed here by release tag.
 
 ## Unreleased
 
+- Pass the ASP.NET Core analyzers that the Web SDK adds, `Microsoft.AspNetCore.Analyzers` and `Microsoft.AspNetCore.Mvc.Analyzers`, to targets with `sdk = "Microsoft.NET.Sdk.Web"`, the same as `dotnet build`.
 - Add five pinned open-source repositories to the conformance suite under `tests/conformance`.
 - Make `sync --from-csproj` carry over `.editorconfig` and global analyzer configs from other packages in the workspace, such as a root `.editorconfig` that dotnet build discovers.
 - Make `sync --from-csproj` carry over `Compile` files from other packages in the workspace and export them from the packages that contain them.
