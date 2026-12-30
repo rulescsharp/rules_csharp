@@ -932,7 +932,8 @@ namespace RulesCsharp.Tools
                 var additional = LocalFiles(I("AdditionalFiles").Select(Rel));
                 if (additional.Count > 0)
                     Line(sb, $"    additional_files = {List(additional)},");
-                var editorconfigs = LocalFiles(I("EditorConfigFiles").Select(Rel));
+                // MSBuild discovers .editorconfig and .globalconfig in every directory above a source file.
+                var editorconfigs = LocalFiles(I("EditorConfigFiles").Select(Rel), linkOutside: true);
                 if (editorconfigs.Count > 0)
                     Line(sb, $"    editorconfig_files = {List(editorconfigs)},");
                 foreach (var reference in I("Reference"))

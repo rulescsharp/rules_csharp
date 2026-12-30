@@ -253,11 +253,11 @@ Directory.CreateDirectory(Path.Combine(root, "out"));
 // A link back to the workspace, like the one --symlink_prefix=out/ makes, is not walked.
 Directory.CreateSymbolicLink(Path.Combine(root, "out", "ws"), root);
 
-(int Code, string Output) RunSync()
+(int Code, string Output) RunSync(string? syncRoot = null)
 {
     var psi = new ProcessStartInfo(sync) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
     psi.ArgumentList.Add("--from-csproj");
-    psi.ArgumentList.Add($"--workspace={root}");
+    psi.ArgumentList.Add($"--workspace={syncRoot ?? root}");
     psi.Environment.Remove("DOTNET_ROOT");
     psi.Environment["DOTNET_CLI_HOME"] = home;
     psi.Environment["NUGET_PACKAGES"] = Path.Combine(home, "packages");
@@ -479,6 +479,60 @@ using (var rp = Process.Start(rootPsi)!)
 var rootBuild = File.ReadAllText(Path.Combine(rootWs, "BUILD.bazel"));
 Expect(rootBuild.Contains("srcs = glob([\"**/*.cs\"], exclude = [\"bin/**\", \"obj/**\"]),", StringComparison.Ordinal), "root .csproj did not emit default glob:\n" + rootBuild);
 Expect(!rootBuild.Contains("bazel-bin", StringComparison.Ordinal) && !rootBuild.Contains("Leaked", StringComparison.Ordinal), "root .csproj leaked bazel-bin paths:\n" + rootBuild);
+
+// Like the RealWorld Conduit app, projects get the repository root's .editorconfig automatically.
+// Shared analyzer configs can also be named in Directory.Build.props.
+var configWs = Path.Combine(Environment.GetEnvironmentVariable("TEST_TMPDIR") ?? Path.GetTempPath(), "analyzer_config_ws");
+void WriteConfigWorkspace(string path, string text)
+{
+    Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(configWs, path))!);
+    File.WriteAllText(Path.Combine(configWs, path), text);
+}
+WriteConfigWorkspace("MODULE.bazel", "");
+WriteConfigWorkspace(".editorconfig", """
+    root = true
+
+    [*.cs]
+    dotnet_diagnostic.CA2200.severity = none
+    """);
+WriteConfigWorkspace(".globalconfig", "is_global = true\ndotnet_diagnostic.CA1822.severity = none");
+WriteConfigWorkspace("shared/analyzers.globalconfig", "is_global = true\ndotnet_diagnostic.CA1062.severity = none");
+WriteConfigWorkspace("Directory.Build.props", """
+    <Project>
+      <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+      </PropertyGroup>
+      <ItemGroup Condition="'$(MSBuildProjectName)' == 'Conduit'">
+        <GlobalAnalyzerConfigFiles Include="$(MSBuildThisFileDirectory)shared/analyzers.globalconfig" />
+        <EditorConfigFiles Include="$(MSBuildThisFileDirectory)../analyzer_config_outside.editorconfig" />
+      </ItemGroup>
+    </Project>
+    """);
+File.WriteAllText(Path.Combine(Path.GetDirectoryName(configWs)!, "analyzer_config_outside.editorconfig"), "root = true");
+WriteConfigWorkspace("src/Conduit/Conduit.csproj", """<Project Sdk="Microsoft.NET.Sdk.Web" />""");
+WriteConfigWorkspace("src/Conduit/Program.cs", "public static class Program { }");
+WriteConfigWorkspace("src/Conduit/Features/.editorconfig", "[*.cs]\nindent_size = 2");
+WriteConfigWorkspace("src/Conduit/Features/Feature.cs", "public static class Feature { }");
+WriteConfigWorkspace("src/Other/Other.csproj", """
+    <Project Sdk="Microsoft.NET.Sdk">
+      <PropertyGroup>
+        <DiscoverEditorConfigFiles>false</DiscoverEditorConfigFiles>
+        <DiscoverGlobalAnalyzerConfigFiles>false</DiscoverGlobalAnalyzerConfigFiles>
+      </PropertyGroup>
+    </Project>
+    """);
+WriteConfigWorkspace("src/Other/Other.cs", "public static class Other { }");
+var configSync = RunSync(configWs);
+Expect(configSync.Code == 0, "sync --from-csproj with shared analyzer configs exited nonzero.");
+var conduit = File.ReadAllText(Path.Combine(configWs, "src/Conduit/BUILD.bazel"));
+foreach (var config in new[] { "//:.editorconfig", "//:.globalconfig", "//:shared/analyzers.globalconfig", "Features/.editorconfig" })
+    Expect(conduit.Contains("\"" + config + "\"", StringComparison.Ordinal), $"sync dropped analyzer config {config}:\n{conduit}");
+Expect(!conduit.Contains("analyzer_config_outside", StringComparison.Ordinal), "sync imported an analyzer config from outside the workspace:\n" + conduit);
+Expect(configSync.Output.Contains("analyzer_config_outside.editorconfig is outside the package", StringComparison.Ordinal), "sync did not report the analyzer config outside the workspace:\n" + configSync.Output);
+var otherConfig = File.ReadAllText(Path.Combine(configWs, "src/Other/BUILD.bazel"));
+Expect(!otherConfig.Contains("editorconfig_files", StringComparison.Ordinal), "sync ignored disabled analyzer config discovery:\n" + otherConfig);
+var configRoot = File.ReadAllText(Path.Combine(configWs, "BUILD.bazel"));
+Expect(configRoot == "exports_files([\n        \".editorconfig\",\n        \".globalconfig\",\n        \"shared/analyzers.globalconfig\",\n    ])\n", "sync did not export the shared analyzer configs:\n" + configRoot);
 
 Console.WriteLine("sync --from-csproj wrote BUILD files that match the projects.");
 return 0;
