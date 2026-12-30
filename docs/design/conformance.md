@@ -34,6 +34,6 @@ The script writes a Markdown table with one row per template and the pass rates 
 
 All 15 templates build with `dotnet build`. 14 build with Bazel from the generated BUILD files. The grpc template fails because sync does not generate the protobuf and gRPC sources. No template has identical compiler inputs yet. The common gaps are `warnaserror+:NU1605,SYSLIB0011`, interceptor namespaces, and ASP.NET Core, worker and test analyzers.
 
-## Follow-up
+## Open-source repositories
 
-Pinned open-source repositories are not in the corpus yet.
+`tests/conformance/corpus.sh` fetches five open-source repositories at the commits listed in the script and builds each project with `dotnet build` and with Bazel. It shares its setup with `templates.sh` and uses the same `compare.py`. The three eShop projects that use MAUI are excluded. Both builds use the .NET 11 SDK. Bazel builds with `--keep_going`, so one failing project does not hide the others. A separate CI job writes per-repository and per-project tables to its job summary.

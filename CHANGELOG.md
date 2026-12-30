@@ -4,6 +4,7 @@ All notable changes to rules_csharp are listed here by release tag.
 
 ## Unreleased
 
+- Add five pinned open-source repositories to the conformance suite under `tests/conformance`.
 - Make `sync --from-csproj` carry over `.editorconfig` and global analyzer configs from other packages in the workspace, such as a root `.editorconfig` that dotnet build discovers.
 - Make `sync --from-csproj` carry over `Compile` files from other packages in the workspace and export them from the packages that contain them.
 - Make `sync --from-csproj` give an app or test project public visibility when another project references it, like a web app its integration tests reference.
