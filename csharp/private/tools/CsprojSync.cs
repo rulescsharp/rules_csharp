@@ -730,6 +730,11 @@ namespace RulesCsharp.Tools
             var projects = CsprojFiles(workspace).ToList();
             EvaluateAll(dotnet, projects);
             var labels = projects.ToDictionary(p => p, p => Label(workspace, p), StringComparer.Ordinal);
+            // Any project can be a ProjectReference, such as a web app an integration test references, so a referenced one is public.
+            var referenced = projects
+                .SelectMany(p => EvaluateRaw(dotnet, p).Value is { } e ? Items(e.Items, "ProjectReference") : [])
+                .Select(r => Path.GetFullPath(r.GetProperty("FullPath").GetString()!))
+                .ToHashSet(StringComparer.Ordinal);
             var targets = new SortedDictionary<string, List<string>>(StringComparer.Ordinal);
             var projectDirs = projects.Select(p => Path.GetDirectoryName(p)!).ToHashSet(StringComparer.Ordinal);
             var exports = new SortedDictionary<string, SortedSet<string>>(StringComparer.Ordinal);
@@ -957,7 +962,7 @@ namespace RulesCsharp.Tools
                 if (usings.Count > 0)
                     Line(sb, $"    usings = {List(usings)},");
                 // Other projects reference a library from their own packages, as ProjectReference allows.
-                if (rule == "csharp_library")
+                if (rule == "csharp_library" || referenced.Contains(project))
                     Line(sb, "    visibility = [\"//visibility:public\"],");
                 var deps = new List<string>();
                 foreach (var reference in I("ProjectReference"))
