@@ -212,12 +212,12 @@ Write("win/Win.csproj", """
     </Project>
     """);
 Write("win/Win.cs", "public static class Win { }");
-// A project with only TargetFrameworks is evaluated for its first framework, which has the Compile items.
+// A project with only TargetFrameworks is evaluated for its first framework the rules build, which has the Compile items.
 Write("multi/Directory.Build.props", "<Project />");
 Write("multi/Multi.csproj", """
     <Project Sdk="Microsoft.NET.Sdk">
       <PropertyGroup>
-        <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+        <TargetFrameworks>netstandard2.0;net8.0;net10.0</TargetFrameworks>
       </PropertyGroup>
     </Project>
     """);
@@ -327,8 +327,8 @@ var std = Build("std");
 Expect(!std.Contains("NETStandard.Library", StringComparison.Ordinal) && output.Contains("std/Std.csproj: target framework netstandard2.0 is not supported", StringComparison.Ordinal), "netstandard2.0 got the SDK's implicit package or was not reported:\n" + std + output);
 Expect(output.Contains("win/Win.csproj: target framework net10.0-windows is not supported", StringComparison.Ordinal), "net10.0-windows was not reported:\n" + output);
 var multi = Build("multi");
-Expect(multi.Contains("glob([\"**/*.cs\"], exclude = [\"bin/**\", \"obj/**\"])", StringComparison.Ordinal) && multi.Contains("target_framework = \"net8.0\"", StringComparison.Ordinal), "the multi-targeted project did not get the default glob and its first framework:\n" + multi);
-Expect(output.Contains("multi/Multi.csproj targets net8.0;net10.0, wrote net8.0 only.", StringComparison.Ordinal), "the other target frameworks were not reported:\n" + output);
+Expect(multi.Contains("glob([\"**/*.cs\"], exclude = [\"bin/**\", \"obj/**\"])", StringComparison.Ordinal) && multi.Contains("target_framework = \"net8.0\"", StringComparison.Ordinal), "the multi-targeted project did not get the default glob and its first supported framework:\n" + multi);
+Expect(output.Contains("multi/Multi.csproj targets netstandard2.0;net8.0;net10.0, wrote net8.0 only.", StringComparison.Ordinal), "the other target frameworks were not reported:\n" + output);
 var web = Build("web");
 Expect(web.Contains("sdk = \"Microsoft.NET.Sdk.Web\"", StringComparison.Ordinal) && !web.Contains("implicit_usings", StringComparison.Ordinal), "the Web SDK did not become sdk:\n" + web);
 Expect(web.Contains("usings = [\"System.Text\"]", StringComparison.Ordinal), "usings should hold only System.Text, without the SDK's implicit usings and repeats:\n" + web);

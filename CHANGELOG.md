@@ -4,6 +4,7 @@ All notable changes to rules_csharp are listed here by release tag.
 
 ## Unreleased
 
+- Make `sync --from-csproj` write the first target framework the rules build for a multi-targeted project, instead of one like `netstandard2.0` that it then flags.
 - Make `sync` lock packages that a multi-targeted project references only for some target frameworks, such as in an `ItemGroup` conditioned on `TargetFramework`.
 - Match NuGet package ids case-insensitively and write labels with the casing recorded in `packages.lock.json`.
 - Keep the repo's `Directory.Build.props` and targets out of the `sync --bootstrap-lock` restore, so packages they add aren't duplicated and their warnings as errors don't fail it.
