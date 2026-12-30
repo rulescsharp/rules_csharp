@@ -58,6 +58,7 @@ Write("app.tests/App.Tests.csproj", """
     <Project Sdk="Microsoft.NET.Sdk">
       <ItemGroup>
         <ProjectReference Include="../lib/Lib.csproj" />
+        <ProjectReference Include="../app/App.csproj" />
         <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
         <PackageReference Include="xunit" Version="2.9.2" />
       </ItemGroup>
@@ -289,6 +290,9 @@ Expect(app.Contains("\"@nuget//:Newtonsoft.Json\"", StringComparison.Ordinal), "
 var tests = Build("app.tests");
 Expect(tests.Contains("csharp_test(\n    name = \"App.Tests\",", StringComparison.Ordinal), "app.tests/BUILD.bazel has no csharp_test:\n" + tests);
 Expect(tests.Contains("target_type = \"library\"", StringComparison.Ordinal), "the test project is not a library csharp_test:\n" + tests);
+// A test can reference an app as well as a library, so a referenced binary is visible and one nothing references is not.
+Expect(tests.Contains("\"//app:App\"", StringComparison.Ordinal) && app.Contains("visibility = [\"//visibility:public\"]", StringComparison.Ordinal), "the app the tests reference is not visible to them:\n" + tests + app);
+Expect(!Build("worker").Contains("visibility", StringComparison.Ordinal), "a binary nothing references became public:\n" + Build("worker"));
 
 // MSTest sets IsTestProject in package props that only a restore imports, so the package itself marks the test.
 var mstest = Build("mstest");
