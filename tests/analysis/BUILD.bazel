@@ -977,6 +977,7 @@ compilation_mode_action_test(
         "-define:DEBUG;TRACE",
         "-nowarn:1701,1702",
         "-unsafe+",
+        "-warnaserror+:NU1605,SYSLIB0011",
     ],
     target_under_test = ":unsafe_lib",
     unexpected_flags = ["-optimize+"],
@@ -1191,6 +1192,18 @@ csharp_library(
 interceptors_namespaces_action_test(
     name = "interceptors_namespaces_action_test",
     target_under_test = ":aspnetcore_interceptors_lib",
+)
+
+# dotnet build adds the validations namespace without ASP.NET Core too.
+csharp_library(
+    name = "interceptors_lib",
+    srcs = ["LibA.cs"],
+    additional_compiler_options = ["-features:InterceptorsNamespaces=MyIx"],
+)
+
+interceptors_namespaces_action_test(
+    name = "plain_interceptors_namespaces_action_test",
+    target_under_test = ":interceptors_lib",
 )
 
 csharp_library(
