@@ -6,17 +6,13 @@
 # The table also goes to $GITHUB_STEP_SUMMARY when that is set. Linux, or macOS with GNU coreutils for timeout.
 set -euo pipefail
 
-export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"
-export DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1
-# No MSBuild nodes or build servers outlive a build, so nothing is left holding the job open.
-export MSBUILDDISABLENODEREUSE=1 DOTNET_CLI_USE_MSBUILD_SERVER=0
-
-here=$(cd "$(dirname "$0")" && pwd)
-root=$(cd "$here/../.." && pwd)
+. "$(dirname "$0")/common.sh"
 work=${1:-$(mktemp -d)}
 table=${2:-$work/conformance.md}
 mkdir -p "$work"
 work=$(cd "$work" && pwd)
+
+set_flags
 
 # template:project name. The project name differs from the template name because a project named
 # xunit, nunit or mstest references the package of the same name, and restore fails with NU1108.
@@ -38,18 +34,6 @@ templates=(
   webapiaot:WebApiAot
 )
 
-# No convenience symlinks, because the SDK 10 MSBuild globs walk the bazel-* links and hang.
-# One disk cache for every template, so the toolchain's dotnet and sync are built once.
-flags=(--symlink_prefix=/ --lockfile_mode=update "--disk_cache=$work/.disk_cache")
-
-# Every step gets a time limit, so a hung build is a failed row rather than a stuck job.
-limit() {
-  local s=0
-  timeout --kill-after=30 "$@" || s=$?
-  if [ "$s" -eq 124 ] || [ "$s" -eq 137 ]; then echo "Timed out after $1 s."; fi
-  return "$s"
-}
-
 rows=()
 diffs=()
 n=0 built=0 matched=0 dotnet_ok=0
@@ -61,28 +45,11 @@ for entry in "${templates[@]}"; do
   ws=$work/$t
   rm -rf "$ws"
   mkdir -p "$ws"
-  cp "$root/.bazelversion" "$ws/"
-  cat > "$ws/MODULE.bazel" <<MODULE
-bazel_dep(name = "rules_csharp", version = "0.0.0")
-local_path_override(
-    module_name = "rules_csharp",
-    path = "$root",
-)
-
-csharp = use_extension("@rules_csharp//csharp:extensions.bzl", "csharp")
-use_repo(csharp, "dotnet_toolchains")
-
-register_toolchains("@dotnet_toolchains//:all")
-MODULE
+  write_module
   cd "$ws"
   n=$((n + 1))
   echo "== $t"
-  limit 900 bazel build "${flags[@]}" @rules_csharp//csharp:dotnet @rules_csharp//csharp:sync > tools.log 2>&1 ||
-    { cat tools.log; echo "Cannot build the toolchain's dotnet and sync." >&2; exit 1; }
-  ob=$(limit 120 bazel info "${flags[@]}" output_base 2>/dev/null)
-  bindir=$ob/execroot/_main/bazel-out/*/bin/external/*rules_csharp*/csharp
-  dotnet=$(ls -d $bindir/dotnet | head -1)
-  sync=$(ls -d $bindir/sync | head -1)
+  build_tools
   if [ -z "$sdk" ]; then
     sdk=$(limit 60 "$dotnet" --version)
   fi
@@ -101,8 +68,7 @@ MODULE
   fi
 
   if limit 300 "$sync" --from-csproj > sync.log 2>&1 && [ -f BUILD.bazel ]; then
-    grep -E '^(nuget = use_extension|nuget\.from_lock|use_repo\(nuget)' sync.log | tr -d '\r' > nuget.txt || true
-    if [ -s nuget.txt ]; then { echo; cat nuget.txt; } >> MODULE.bazel; fi
+    add_nuget
     touch BUILD.bazel
     if limit 600 bazel build "${flags[@]}" //... > bazel.log 2>&1; then
       bz=yes
