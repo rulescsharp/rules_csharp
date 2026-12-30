@@ -731,6 +731,8 @@ namespace RulesCsharp.Tools
             EvaluateAll(dotnet, projects);
             var labels = projects.ToDictionary(p => p, p => Label(workspace, p), StringComparer.Ordinal);
             var targets = new SortedDictionary<string, List<string>>(StringComparer.Ordinal);
+            var projectDirs = projects.Select(p => Path.GetDirectoryName(p)!).ToHashSet(StringComparer.Ordinal);
+            var exports = new SortedDictionary<string, SortedSet<string>>(StringComparer.Ordinal);
             int status = 0;
             // Package deps need a lock file and the nuget hub. The lock comes from the --bootstrap-lock restore,
             // and restore records the casing of each package id, which NuGet itself compares without case.
@@ -797,17 +799,47 @@ namespace RulesCsharp.Tools
                 Line(sb, $"{rule}(");
                 Line(sb, $"    name = {Q(name)},");
                 string Rel(JsonElement i) => Path.GetRelativePath(dir, i.GetProperty("FullPath").GetString()!).Replace('\\', '/');
-                List<string> LocalFiles(IEnumerable<string> paths)
+                List<string> LocalFiles(IEnumerable<string> paths, bool linkOutside = false)
                 {
                     var files = paths.Where(f => !IsBazelOutput(f)).Distinct(StringComparer.Ordinal).OrderBy(f => f, StringComparer.Ordinal).ToList();
-                    foreach (var outside in files.Where(f => f.StartsWith("../")))
-                        Console.WriteLine($"{where}: {outside} is outside the package, add it by hand.");
-                    files.RemoveAll(f => f.StartsWith("../"));
-                    return files;
+                    var result = new List<string>();
+                    foreach (var file in files)
+                    {
+                        if (!file.StartsWith("../"))
+                        {
+                            result.Add(file);
+                            continue;
+                        }
+                        string full = Path.GetFullPath(Path.Combine(dir, file));
+                        string inWorkspace = Path.GetRelativePath(workspace, full).Replace('\\', '/');
+                        if (!linkOutside || inWorkspace == ".." || inWorkspace.StartsWith("../", StringComparison.Ordinal) || Path.IsPathRooted(inWorkspace))
+                        {
+                            Console.WriteLine($"{where}: {file} is outside the package, add it by hand.");
+                            continue;
+                        }
+                        // A file belongs to the nearest package above it, which this run may write only later.
+                        string packageDir = Path.GetDirectoryName(full)!;
+                        string package = Path.GetRelativePath(workspace, packageDir).Replace('\\', '/');
+                        while (package != "." && !projectDirs.Contains(packageDir) && !HasBuild(packageDir))
+                        {
+                            packageDir = Path.GetDirectoryName(packageDir)!;
+                            package = Path.GetRelativePath(workspace, packageDir).Replace('\\', '/');
+                        }
+                        if (package == ".")
+                        {
+                            package = "";
+                        }
+                        string inPackage = Path.GetRelativePath(packageDir, full).Replace('\\', '/');
+                        if (!exports.TryGetValue(packageDir, out var exported))
+                            exports[packageDir] = exported = new SortedSet<string>(StringComparer.Ordinal);
+                        exported.Add(inPackage);
+                        result.Add($"//{package}:{inPackage}");
+                    }
+                    return result;
                 }
                 // The Web SDK compiles its .razor and .cshtml Content items with the Razor source generator, and so does srcs.
                 var razor = sdk is "Microsoft.NET.Sdk.Web" or "Microsoft.NET.Sdk.Razor" ? I("Content").Select(Rel).Where(f => !IsBazelOutput(f) && IsRazor(f)).ToList() : new List<string>();
-                var compile = LocalFiles(I("Compile").Select(Rel).Concat(razor));
+                var compile = LocalFiles(I("Compile").Select(Rel).Concat(razor), linkOutside: true);
                 // Bazel fails on a glob pattern that matches nothing, so the glob names only the extensions the project has.
                 var extensions = compile.Select(f => Path.GetExtension(f)).Distinct().OrderBy(e => e, StringComparer.Ordinal).ToArray();
                 var globbed = Walk(dir, "*", skipHidden: false)
@@ -945,10 +977,24 @@ namespace RulesCsharp.Tools
                 list.Add(sb.ToString());
             }
 
+            foreach (var (packageDir, exported) in exports)
+            {
+                string export = $"exports_files({List(exported)})\n";
+                if (targets.TryGetValue(packageDir, out var list))
+                    list.Add(export);
+                else if (Path.GetRelativePath(workspace, packageDir) == "." && !HasBuild(packageDir))
+                    targets[packageDir] = new List<string> { export };
+                else
+                {
+                    string existing = Path.Combine(packageDir, File.Exists(Path.Combine(packageDir, "BUILD.bazel")) ? "BUILD.bazel" : "BUILD");
+                    Console.WriteLine($"{Path.GetRelativePath(workspace, existing).Replace('\\', '/')}: add {export.TrimEnd()} by hand to share these files with other projects.");
+                }
+            }
+
             foreach (var (dir, list) in targets)
             {
                 var rules = new[] { "csharp_binary", "csharp_library", "csharp_test" }.Where(r => list.Any(t => t.StartsWith(r + "(")));
-                string text = $"load(\"@rules_csharp//csharp:defs.bzl\", {string.Join(", ", rules.Select(Q))})\n\n{string.Join("\n", list)}";
+                string text = rules.Any() ? $"load(\"@rules_csharp//csharp:defs.bzl\", {string.Join(", ", rules.Select(Q))})\n\n{string.Join("\n", list)}" : string.Join("\n", list);
                 string build = Path.Combine(dir, "BUILD.bazel");
                 WriteIfChanged(build, text, new UTF8Encoding(false));
                 Console.WriteLine($"Wrote {Path.GetRelativePath(workspace, build).Replace('\\', '/')}");
@@ -972,6 +1018,9 @@ namespace RulesCsharp.Tools
             }
             return status;
         }
+
+        private static bool HasBuild(string dir) =>
+            File.Exists(Path.Combine(dir, "BUILD")) || File.Exists(Path.Combine(dir, "BUILD.bazel"));
 
         private static string Label(string workspace, string project)
         {

@@ -226,6 +226,28 @@ Write("multi/Multi.cs", "public static class Multi { }");
 Write("kept/Kept.csproj", """<Project Sdk="Microsoft.NET.Sdk" />""");
 Write("kept/BUILD", "# hand written\n");
 
+// eShop compiles shared files from outside the project's directory, as does a project linking another project's source.
+Write("src/Shared/ActivityExtensions.cs", "public static class ActivityExtensions { }");
+Write("src/EventBusRabbitMQ/EventBusRabbitMQ.csproj", """
+    <Project Sdk="Microsoft.NET.Sdk">
+      <ItemGroup>
+        <Compile Include="../Shared/ActivityExtensions.cs" Link="ActivityExtensions.cs" />
+        <Compile Include="../../worker/Worker.cs" Link="Worker.cs" />
+        <Compile Include="../../../Outside.cs" />
+        <Compile Include="../../kept/Kept.cs" />
+      </ItemGroup>
+    </Project>
+    """);
+Write("src/EventBusRabbitMQ/RabbitMQEventBus.cs", "public class RabbitMQEventBus { }");
+Write("src/Catalog.API/Catalog.API.csproj", """
+    <Project Sdk="Microsoft.NET.Sdk">
+      <ItemGroup>
+        <Compile Include="../Shared/ActivityExtensions.cs" Link="ActivityExtensions.cs" />
+      </ItemGroup>
+    </Project>
+    """);
+Write("kept/Kept.cs", "public class Kept { }");
+
 Directory.CreateDirectory(Path.Combine(root, "out"));
 // A link back to the workspace, like the one --symlink_prefix=out/ makes, is not walked.
 Directory.CreateSymbolicLink(Path.Combine(root, "out", "ws"), root);
@@ -270,7 +292,7 @@ string Build(string dir)
 
 var written = Directory.EnumerateFiles(root, "BUILD.bazel", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint })
     .Select(f => Path.GetRelativePath(root, f).Replace('\\', '/')).OrderBy(f => f, StringComparer.Ordinal);
-Expect(written.SequenceEqual(new[] { "app.tests/BUILD.bazel", "app/BUILD.bazel", "blazor/BUILD.bazel", "flags/BUILD.bazel", "info/BUILD.bazel", "json/BUILD.bazel", "lib/BUILD.bazel", "mstest/BUILD.bazel", "multi/BUILD.bazel", "partial/BUILD.bazel", "props/BUILD.bazel", "rcl/BUILD.bazel", "std/BUILD.bazel", "web/BUILD.bazel", "win/BUILD.bazel", "worker/BUILD.bazel" }), "sync wrote other BUILD files: " + string.Join(", ", written));
+Expect(written.SequenceEqual(new[] { "BUILD.bazel", "app.tests/BUILD.bazel", "app/BUILD.bazel", "blazor/BUILD.bazel", "flags/BUILD.bazel", "info/BUILD.bazel", "json/BUILD.bazel", "lib/BUILD.bazel", "mstest/BUILD.bazel", "multi/BUILD.bazel", "partial/BUILD.bazel", "props/BUILD.bazel", "rcl/BUILD.bazel", "src/Catalog.API/BUILD.bazel", "src/EventBusRabbitMQ/BUILD.bazel", "std/BUILD.bazel", "web/BUILD.bazel", "win/BUILD.bazel", "worker/BUILD.bazel" }), "sync wrote other BUILD files: " + string.Join(", ", written));
 
 var lib = Build("lib");
 Expect(lib.Contains("csharp_library(\n    name = \"Lib\",", StringComparison.Ordinal), "lib/BUILD.bazel has no csharp_library Lib:\n" + lib);
@@ -339,6 +361,13 @@ Expect(blazor.Contains("srcs = glob([\"**/*.cs\", \"**/*.razor\"], exclude = [\"
 var json = Build("json");
 Expect(!json.Contains("usings", StringComparison.Ordinal), "System.Net.Http.Json on net11.0 comes from implicit_usings, so it doesn't belong in usings:\n" + json);
 var worker = Build("worker");
+var linked = Build("src/EventBusRabbitMQ");
+Expect(linked.Contains(@"""//:src/Shared/ActivityExtensions.cs""", StringComparison.Ordinal) && linked.Contains(@"""//worker:Worker.cs""", StringComparison.Ordinal) && linked.Contains(@"""//kept:Kept.cs""", StringComparison.Ordinal) && linked.Contains(@"""RabbitMQEventBus.cs""", StringComparison.Ordinal) && !linked.Contains(@"Outside.cs", StringComparison.Ordinal), "linked Compile files did not become labels in the packages that contain them.");
+Expect(Build("src/Catalog.API").Contains(@"srcs = [""//:src/Shared/ActivityExtensions.cs""],", StringComparison.Ordinal), "a project with only a linked Compile file lost it.");
+Expect(Build(".") == @"exports_files([""src/Shared/ActivityExtensions.cs""])" + "\n", "the root package did not export the shared source.");
+Expect(Build("worker").Contains(@"exports_files([""Worker.cs""])", StringComparison.Ordinal), "worker did not export the source another project links.");
+Expect(output.Contains(@"src/EventBusRabbitMQ/EventBusRabbitMQ.csproj: ../../../Outside.cs is outside the package, add it by hand.", StringComparison.Ordinal), "a source outside the workspace was not reported.");
+Expect(output.Contains(@"kept/BUILD: add exports_files([""Kept.cs""]) by hand", StringComparison.Ordinal), "a shared source in an existing package was not reported.");
 Expect(worker.Contains("sdk = \"Microsoft.NET.Sdk.Worker\"", StringComparison.Ordinal), "the Worker SDK did not become sdk:\n" + worker);
 
 Expect(!File.Exists(Path.Combine(root, "kept", "BUILD.bazel")) && File.ReadAllText(Path.Combine(root, "kept", "BUILD")) == "# hand written\n", "sync wrote into a package that already had a BUILD file.");
@@ -357,7 +386,7 @@ string[] moduleLines =
     "use_repo(nuget, \"nuget\")",
 };
 Expect(output.Replace("\r\n", "\n").Contains(string.Join("\n", moduleLines) + "\n", StringComparison.Ordinal), "sync --from-csproj did not print the nuget lines for MODULE.bazel:\n" + output);
-Expect(output.Contains("//:packages.lock.json also needs a BUILD.bazel at the workspace root", StringComparison.Ordinal), "sync --from-csproj did not say the lock file needs a root BUILD file:\n" + output);
+Expect(!output.Contains("//:packages.lock.json also needs a BUILD.bazel at the workspace root", StringComparison.Ordinal), "sync asked for a root BUILD file after writing one:" + Environment.NewLine + output);
 
 // A second run changes nothing, and once MODULE.bazel has the lines they're not printed again.
 Write("MODULE.bazel", string.Join("\n", moduleLines) + "\n");
