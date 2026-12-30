@@ -4,6 +4,8 @@ All notable changes to rules_csharp are listed here by release tag.
 
 ## Unreleased
 
+- Make `sync --from-csproj` carry over `.editorconfig` and global analyzer configs from other packages in the workspace, such as a root `.editorconfig` that dotnet build discovers.
+- Make `sync --from-csproj` carry over `Compile` files from other packages in the workspace and export them from the packages that contain them.
 - Make `sync --from-csproj` give an app or test project public visibility when another project references it, like a web app its integration tests reference.
 - Make `sync --from-csproj` write the first target framework the rules build for a multi-targeted project, instead of one like `netstandard2.0` that it then flags.
 - Make `sync` lock packages that a multi-targeted project references only for some target frameworks, such as in an `ItemGroup` conditioned on `TargetFramework`.

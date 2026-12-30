@@ -494,7 +494,7 @@ alone, so it's safe to run again after adding projects. A rerun also leaves the 
 and their modification times, as they were. `nowarn` keeps only the codes the project adds, not
 the SDK's own, and `usings` leaves out the namespaces `implicit_usings` already adds for the target's `sdk`
 but keeps the SDK's others, such as the Windows Forms ones. Anything it can't carry over, such as a source
-file outside the project's directory, a second target framework, a framework before `net5.0` such as
+file outside the workspace, a second target framework, a framework before `net5.0` such as
 `netstandard2.0`, `EmbeddedResource` and `Content` items that aren't copied, `Content` and `None` items copied under another
 path (`Link`, `LinkBase` or `TargetPath`), `Static` and `Alias` usings, a `Nullable` other than
 `enable`, `disable`, `warnings` or `annotations`, a `Company` or other assembly info that differs
