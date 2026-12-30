@@ -736,6 +736,8 @@ namespace RulesCsharp.Tools
                 .Select(r => Path.GetFullPath(r.GetProperty("FullPath").GetString()!))
                 .ToHashSet(StringComparer.Ordinal);
             var targets = new SortedDictionary<string, List<string>>(StringComparer.Ordinal);
+            var projectDirs = projects.Select(p => Path.GetDirectoryName(p)!).ToHashSet(StringComparer.Ordinal);
+            var configExports = new SortedDictionary<string, SortedSet<string>>(StringComparer.Ordinal);
             int status = 0;
             // Package deps need a lock file and the nuget hub. The lock comes from the --bootstrap-lock restore,
             // and restore records the casing of each package id, which NuGet itself compares without case.
@@ -900,7 +902,35 @@ namespace RulesCsharp.Tools
                 var additional = LocalFiles(I("AdditionalFiles").Select(Rel));
                 if (additional.Count > 0)
                     Line(sb, $"    additional_files = {List(additional)},");
-                var editorconfigs = LocalFiles(I("EditorConfigFiles").Select(Rel));
+                // MSBuild discovers .editorconfig and .globalconfig in every directory above a source file,
+                // and projects can include other analyzer configs from elsewhere in the workspace.
+                var editorconfigs = new List<string>();
+                foreach (var config in I("EditorConfigFiles").Select(Rel).Where(f => !IsBazelOutput(f)).Distinct(StringComparer.Ordinal).OrderBy(f => f, StringComparer.Ordinal))
+                {
+                    if (!config.StartsWith("../"))
+                    {
+                        editorconfigs.Add(config);
+                        continue;
+                    }
+                    string full = Path.GetFullPath(Path.Combine(dir, config));
+                    string inWorkspace = Path.GetRelativePath(workspace, full).Replace('\\', '/');
+                    if (inWorkspace == ".." || inWorkspace.StartsWith("../", StringComparison.Ordinal) || Path.IsPathRooted(inWorkspace) || IsBazelOutput(inWorkspace))
+                    {
+                        Console.WriteLine($"{where}: {config} is outside the package, add it by hand.");
+                        continue;
+                    }
+                    // The file belongs to the nearest package above it, which this run may write only later.
+                    string packageDir = Path.GetDirectoryName(full)!;
+                    while (Path.GetRelativePath(workspace, packageDir) != "." && !projectDirs.Contains(packageDir)
+                           && !File.Exists(Path.Combine(packageDir, "BUILD")) && !File.Exists(Path.Combine(packageDir, "BUILD.bazel")))
+                        packageDir = Path.GetDirectoryName(packageDir)!;
+                    string package = Path.GetRelativePath(workspace, packageDir).Replace('\\', '/');
+                    string inPackage = Path.GetRelativePath(packageDir, full).Replace('\\', '/');
+                    if (!configExports.TryGetValue(packageDir, out var exported))
+                        configExports[packageDir] = exported = new SortedSet<string>(StringComparer.Ordinal);
+                    exported.Add(inPackage);
+                    editorconfigs.Add($"//{(package == "." ? "" : package)}:{inPackage}");
+                }
                 if (editorconfigs.Count > 0)
                     Line(sb, $"    editorconfig_files = {List(editorconfigs)},");
                 foreach (var reference in I("Reference"))
@@ -950,10 +980,28 @@ namespace RulesCsharp.Tools
                 list.Add(sb.ToString());
             }
 
+            foreach (var (packageDir, exported) in configExports)
+            {
+                string exportFiles = exported.Count == 1
+                    ? $"[{Q(exported.First())}]"
+                    : "[\n" + string.Concat(exported.Select(f => $"    {Q(f)},\n")) + "]";
+                string export = $"exports_files({exportFiles})\n";
+                if (targets.TryGetValue(packageDir, out var packageTargets))
+                    packageTargets.Add(export);
+                else if (Path.GetRelativePath(workspace, packageDir) == "." && !File.Exists(Path.Combine(packageDir, "BUILD")) && !File.Exists(Path.Combine(packageDir, "BUILD.bazel")))
+                    targets[packageDir] = new List<string> { export };
+                else
+                {
+                    string existing = Path.Combine(packageDir, File.Exists(Path.Combine(packageDir, "BUILD.bazel")) ? "BUILD.bazel" : "BUILD");
+                    string inline = $"exports_files([{string.Join(", ", exported.Select(Q))}])";
+                    Console.WriteLine($"{Path.GetRelativePath(workspace, existing).Replace('\\', '/')}: add {inline} by hand to share these files with other projects.");
+                }
+            }
+
             foreach (var (dir, list) in targets)
             {
                 var rules = new[] { "csharp_binary", "csharp_library", "csharp_test" }.Where(r => list.Any(t => t.StartsWith(r + "(")));
-                string text = $"load(\"@rules_csharp//csharp:defs.bzl\", {string.Join(", ", rules.Select(Q))})\n\n{string.Join("\n", list)}";
+                string text = rules.Any() ? $"load(\"@rules_csharp//csharp:defs.bzl\", {string.Join(", ", rules.Select(Q))})\n\n{string.Join("\n", list)}" : string.Join("\n", list);
                 string build = Path.Combine(dir, "BUILD.bazel");
                 WriteIfChanged(build, text, new UTF8Encoding(false));
                 Console.WriteLine($"Wrote {Path.GetRelativePath(workspace, build).Replace('\\', '/')}");
