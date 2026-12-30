@@ -6,6 +6,7 @@ All notable changes to rules_csharp are listed here by release tag.
 
 - Pass the ASP.NET Core analyzers that the Web SDK adds, `Microsoft.AspNetCore.Analyzers` and `Microsoft.AspNetCore.Mvc.Analyzers`, to targets with `sdk = "Microsoft.NET.Sdk.Web"`, the same as `dotnet build`.
 - Add five pinned open-source repositories to the conformance suite under `tests/conformance`.
+- Pass the compiler flags the .NET SDK adds to every project: `NU1605` and, from `net7.0` on, `SYSLIB0011` as errors, and the `Microsoft.Extensions.Validation.Generated` interceptors namespace from `net10.0` on, with or without ASP.NET Core. Code that calls `BinaryFormatter` now fails to compile, the same as with `dotnet build`.
 - Make `sync --from-csproj` carry over `.editorconfig` and global analyzer configs from other packages in the workspace, such as a root `.editorconfig` that dotnet build discovers.
 - Make `sync --from-csproj` carry over `Compile` files from other packages in the workspace and export them from the packages that contain them.
 - Make `sync --from-csproj` give an app or test project public visibility when another project references it, like a web app its integration tests reference.
