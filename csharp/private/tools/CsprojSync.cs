@@ -478,12 +478,23 @@ namespace RulesCsharp.Tools
                 if (eval == null)
                     return null;
                 var (props, items) = eval.Value;
-                foreach (var item in PackageItems(items))
+                var evaluations = new List<JsonElement> { items };
+                // An ItemGroup conditioned on TargetFramework only shows up in the inner builds of a multi-targeted project.
+                if (Meta(props, "TargetFramework") == "")
+                    foreach (var framework in Meta(props, "TargetFrameworks").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(Supported))
+                    {
+                        var inner = Evaluate(dotnet, file, framework);
+                        if (inner == null)
+                            return null;
+                        evaluations.Add(inner.Value.Items);
+                    }
+                foreach (var each in evaluations)
+                foreach (var item in PackageItems(each))
                 {
                     string id = Meta(item, "Identity"), version = Meta(item, "Version");
                     // Central versions fill in PackageReferences that carry no Version, and VersionOverride replaces them.
                     if (version == "")
-                        version = Items(items, "PackageVersion").Where(i => Is(Meta(i, "Identity"), id)).Select(i => Meta(i, "Version")).LastOrDefault() ?? "";
+                        version = Items(each, "PackageVersion").Where(i => Is(Meta(i, "Identity"), id)).Select(i => Meta(i, "Version")).LastOrDefault() ?? "";
                     if (Meta(item, "VersionOverride") is { Length: > 0 } own)
                         version = own;
                     // The workspace gets one version of each package, so projects that differ take the highest.

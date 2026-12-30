@@ -146,6 +146,33 @@ using (var p = Process.Start(cpmPsi)!)
 var cpmLock = File.ReadAllText(Path.Combine(cpmRoot, "packages.lock.json"));
 Expect(cpmLock.Contains("\"resolved\": \"2.0.0\"", StringComparison.Ordinal), "--bootstrap-lock locked the central version instead of VersionOverride:\n" + cpmLock);
 
+// A multi-targeted project's outer build drops ItemGroups conditioned on TargetFramework, so the lock
+// needs the packages its inner builds reference.
+var tfmRoot = Path.Combine(Environment.GetEnvironmentVariable("TEST_TMPDIR") ?? Path.GetTempPath(), "tfm_ws");
+Directory.CreateDirectory(tfmRoot);
+File.Copy(Path.Combine(cpmRoot, "NuGet.Config"), Path.Combine(tfmRoot, "NuGet.Config"));
+File.WriteAllText(Path.Combine(tfmRoot, "App.csproj"), """
+    <Project Sdk="Microsoft.NET.Sdk">
+      <PropertyGroup>
+        <TargetFrameworks>net11.0</TargetFrameworks>
+      </PropertyGroup>
+      <ItemGroup Condition="'$(TargetFramework)' == 'net11.0'">
+        <PackageReference Include="Local.Pkg" Version="2.0.0" />
+      </ItemGroup>
+    </Project>
+    """);
+var tfmPsi = new ProcessStartInfo(sync) { UseShellExecute = false };
+tfmPsi.ArgumentList.Add("--workspace=" + tfmRoot);
+tfmPsi.ArgumentList.Add("--bootstrap-lock");
+IsolateDotnet(tfmPsi, Path.Combine(tfmRoot, "home"));
+using (var p = Process.Start(tfmPsi)!)
+{
+    p.WaitForExit();
+    Expect(p.ExitCode == 0, "sync --bootstrap-lock of a multi-targeted project exited nonzero.");
+}
+var tfmLock = Path.Combine(tfmRoot, "packages.lock.json");
+Expect(File.Exists(tfmLock) && FileHas(tfmLock, "\"Local.Pkg\""), "--bootstrap-lock dropped a package conditioned on TargetFramework.");
+
 // NuGet ids are case-insensitive. BUILD files use the casing restore recorded in the lock file,
 // both when sync creates the lock and when it reuses one.
 var caseRoot = Path.Combine(Environment.GetEnvironmentVariable("TEST_TMPDIR") ?? Path.GetTempPath(), "package_case_ws");
