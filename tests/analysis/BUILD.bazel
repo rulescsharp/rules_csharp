@@ -59,6 +59,7 @@ load(
     "target_framework_action_test",
     "test_invariant_default_action_test",
     "toolchain_path_mapping_test",
+    "transitive_package_analyzer_action_test",
     "usings_action_test",
     "web_sdk_action_test",
     "worker_sdk_action_test",
@@ -1773,4 +1774,41 @@ expect_failure_test(
     name = "same_name_analyzers_test",
     message = "passes two files named Same.Name.dll",
     target_under_test = ":same_name_analyzers_lib",
+)
+
+# A package's analyzers reach projects that get the package only through another package.
+write_file(
+    name = "transitive_generator_dll",
+    out = "transitive_generator/Transitive.Generator.dll",
+    tags = ["manual"],
+)
+
+csharp_analyzer_import(
+    name = "transitive_generator",
+    analyzers = [":transitive_generator_dll"],
+    tags = ["manual"],
+)
+
+csharp_import(
+    name = "transitive_generator_owner",
+    plugins = [":transitive_generator"],
+    tags = ["manual"],
+)
+
+csharp_import(
+    name = "transitive_generator_middle",
+    tags = ["manual"],
+    deps = [":transitive_generator_owner"],
+)
+
+csharp_library(
+    name = "transitive_generator_lib",
+    srcs = ["LibA.cs"],
+    tags = ["manual"],
+    deps = [":transitive_generator_middle"],
+)
+
+transitive_package_analyzer_action_test(
+    name = "transitive_package_analyzer_action_test",
+    target_under_test = ":transitive_generator_lib",
 )

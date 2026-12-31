@@ -1007,6 +1007,24 @@ def _package_analyzer_language_action_test_impl(ctx):
 
 package_analyzer_language_action_test = analysistest.make(_package_analyzer_language_action_test_impl)
 
+def _transitive_package_analyzer_action_test_impl(ctx):
+    env = analysistest.begin(ctx)
+
+    compile_actions = [a for a in analysistest.target_actions(env) if a.mnemonic == "CSharpCompile"]
+    asserts.equals(env, 1, len(compile_actions))
+
+    # The generator comes from a package two hops away, like Microsoft.Extensions.Logging.Abstractions under
+    # Microsoft.Extensions.Hosting.
+    asserts.true(
+        env,
+        [a for a in compile_actions[0].argv if a.startswith("-analyzer:") and a.endswith("/Transitive.Generator.dll")],
+        "missing the analyzer of a transitive package",
+    )
+
+    return analysistest.end(env)
+
+transitive_package_analyzer_action_test = analysistest.make(_transitive_package_analyzer_action_test_impl)
+
 def _coverage_includes_action_test_impl(ctx):
     env = analysistest.begin(ctx)
 

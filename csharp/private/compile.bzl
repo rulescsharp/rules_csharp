@@ -1176,7 +1176,9 @@ def _csharp_import_impl(ctx):
     )
 
     providers = [csharp_info, default_info]
-    if analyzers or plugins:
+
+    # Package analyzers flow to every project that references the package, directly or not, like NuGet restore.
+    if analyzer_depsets:
         providers.append(CSharpAnalyzerInfo(analyzers = analyzers_depset, nuget_packages = analyzer_packages))
 
     return providers
