@@ -646,7 +646,7 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
         net_analyzers = depset([a for a in net_analyzers.to_list() if a.basename not in package_names])
         analysis_level_configs = {a.basename: a for a in all_analyzers if a.extension == "globalconfig" and a.basename.startswith("analysislevel_")} or analysis_level_configs
     analysis_level_config = analysis_level_configs.get("analysislevel_%d_default.globalconfig" % major)
-    razor_generator = toolchain.razor_generator.to_list() if razor_srcs else []
+    razor_generator = toolchain.razor_generator.to_list() if sdk_quirks.razor and toolchain.sdk_version else []
     web_analyzers = toolchain.web_analyzers.to_list() if sdk_quirks.web_analyzers else []
     for analyzer in net_analyzers.to_list() + web_analyzers + razor_generator + analyzers:
         args.append(("-analyzer:%s", analyzer))
@@ -693,9 +693,9 @@ build_property._SupportedPlatformList = Linux,macOS,Windows
         ctx.actions.write(razor_config, "root = true\n\n" + "\n".join(sections))
         args.append(("-analyzerconfig:%s", razor_config))
         global_configs.append(razor_config)
-        if major >= 10:
-            # Sdk.Razor.CurrentVersion.targets turns on the Roslyn tokenizer for net10.0 and later.
-            args.append("-features:use-roslyn-tokenizer=true")
+    if razor_generator and major >= 10:
+        # Sdk.Razor.CurrentVersion.targets turns on the Roslyn tokenizer for net10.0 and later.
+        args.append("-features:use-roslyn-tokenizer=true")
     for f in additional_files:
         args.append(("-additionalfile:%s", f))
 

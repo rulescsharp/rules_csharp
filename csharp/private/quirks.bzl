@@ -28,7 +28,7 @@ def _sdk(
         framework_references = framework_references,
         # Namespaces it adds to the implicit usings, after the ones every SDK adds.
         implicit_usings = implicit_usings,
-        # Whether it compiles .razor and .cshtml srcs with the Razor source generator.
+        # Whether it passes the Razor source generator to every compile, which compiles .razor and .cshtml srcs.
         razor = razor,
         # Whether it passes the ASP.NET Core analyzers that ship in the SDK.
         web_analyzers = web_analyzers,
