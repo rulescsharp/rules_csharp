@@ -697,7 +697,7 @@ namespace RulesCsharp.Tools
             { "GenerateAssemblyCompanyAttribute", "GenerateAssemblyConfigurationAttribute", "GenerateAssemblyTitleAttribute", "GenerateAssemblyProductAttribute",
               "GenerateAssemblyVersionAttribute", "GenerateAssemblyFileVersionAttribute", "GenerateAssemblyInformationalVersionAttribute" };
         private static readonly string[] EvaluatedItems =
-            { "Compile", "ProjectReference", "PackageReference", "PackageVersion", "Reference", "FrameworkReference", "Using", "InternalsVisibleTo", "EmbeddedResource", "Content", "None", "AdditionalFiles", "EditorConfigFiles" };
+            { "Compile", "ProjectReference", "PackageReference", "PackageVersion", "Reference", "FrameworkReference", "Using", "InternalsVisibleTo", "EmbeddedResource", "Content", "None", "AdditionalFiles", "EditorConfigFiles", "Protobuf" };
         // MSBuild default globs follow bazel-* convenience symlinks at the workspace root.
         private static bool IsBazelOutput(string rel) =>
             rel.IndexOf('/') is var slash && slash > 0 && rel.AsSpan(0, slash).StartsWith("bazel-");
@@ -975,11 +975,52 @@ namespace RulesCsharp.Tools
                         Console.WriteLine($"{where}: no target for ProjectReference {Id(reference)}, add it by hand.");
                 }
                 deps.AddRange(packageRefs.Select(id => $"@nuget//:{canonicalIds.GetValueOrDefault(id, id)}"));
+                // Grpc.Tools compiles Protobuf items into the project. Write that codegen as its own targets in the
+                // optional proto module, and give it the deps of the project, which bring Google.Protobuf and gRPC.
+                var protoTargets = new List<string>();
+                var protobuf = I("Protobuf").Where(i => !Is(Meta(i, "ProtoCompile"), "false")).ToList();
+                var protoFiles = LocalFiles(protobuf.Select(Rel));
+                if (protoFiles.Count > 0)
+                {
+                    var included = protobuf.Where(i => protoFiles.Contains(Rel(i))).ToList();
+                    // Grpc.Tools generates both client and server code unless GrpcServices is None, as csharp_grpc_library does.
+                    string protoRule = included.All(i => Is(Meta(i, "GrpcServices"), "None")) ? "csharp_proto_library" : "csharp_grpc_library";
+                    foreach (var item in included)
+                    {
+                        string protoRoot = Meta(item, "ProtoRoot").Replace('\\', '/').TrimEnd('/');
+                        if (protoRoot is not ("" or "."))
+                            Console.WriteLine($"{where}: Protobuf {Id(item).Replace('\\', '/')} has ProtoRoot {protoRoot}, sync uses the project's directory. Set strip_import_prefix by hand.");
+                        if (Is(Meta(item, "Access"), "Internal"))
+                            Console.WriteLine($"{where}: Protobuf {Id(item).Replace('\\', '/')} has Access Internal, the generated code is public.");
+                    }
+                    var pg = new StringBuilder();
+                    Line(pg, "proto_library(");
+                    Line(pg, $"    name = {Q(name + "_proto")},");
+                    Line(pg, $"    srcs = {List(protoFiles)},");
+                    // dotnet build resolves proto imports from the project's directory.
+                    if (Path.GetRelativePath(workspace, dir) != ".")
+                        Line(pg, "    strip_import_prefix = \"\",");
+                    Line(pg, ")");
+                    protoTargets.Add(pg.ToString());
+                    var pc = new StringBuilder();
+                    Line(pc, $"{protoRule}(");
+                    Line(pc, $"    name = {Q(name + "_cs_proto")},");
+                    Line(pc, $"    proto = {Q(":" + name + "_proto")},");
+                    if (framework != "")
+                        Line(pc, $"    target_framework = {Q(framework)},");
+                    var protoDeps = deps.Distinct(StringComparer.Ordinal).OrderBy(d => d, StringComparer.Ordinal).ToList();
+                    if (protoDeps.Count > 0)
+                        Line(pc, $"    deps = {List(protoDeps)},");
+                    Line(pc, ")");
+                    protoTargets.Add(pc.ToString());
+                    deps.Add(":" + name + "_cs_proto");
+                }
                 if (deps.Count > 0)
                     Line(sb, $"    deps = {List(deps.OrderBy(d => d, StringComparer.Ordinal).ToList())},");
                 Line(sb, ")");
                 if (!targets.TryGetValue(dir, out var list))
                     targets[dir] = list = new List<string>();
+                list.AddRange(protoTargets);
                 list.Add(sb.ToString());
             }
 
@@ -1000,7 +1041,15 @@ namespace RulesCsharp.Tools
             foreach (var (dir, list) in targets)
             {
                 var rules = new[] { "csharp_binary", "csharp_library", "csharp_test" }.Where(r => list.Any(t => t.StartsWith(r + "(")));
-                string text = rules.Any() ? $"load(\"@rules_csharp//csharp:defs.bzl\", {string.Join(", ", rules.Select(Q))})\n\n{string.Join("\n", list)}" : string.Join("\n", list);
+                var loads = new List<string>();
+                if (list.Any(t => t.StartsWith("proto_library(")))
+                    loads.Add("load(\"@protobuf//bazel:proto_library.bzl\", \"proto_library\")");
+                if (rules.Any())
+                    loads.Add($"load(\"@rules_csharp//csharp:defs.bzl\", {string.Join(", ", rules.Select(Q))})");
+                var protoRules = new[] { "csharp_grpc_library", "csharp_proto_library" }.Where(r => list.Any(t => t.StartsWith(r + "("))).ToList();
+                if (protoRules.Count > 0)
+                    loads.Add($"load(\"@rules_csharp_proto//csharp:defs.bzl\", {string.Join(", ", protoRules.Select(Q))})");
+                string text = loads.Count > 0 ? $"{string.Join("\n", loads)}\n\n{string.Join("\n", list)}" : string.Join("\n", list);
                 string build = Path.Combine(dir, "BUILD.bazel");
                 WriteIfChanged(build, text, new UTF8Encoding(false));
                 Console.WriteLine($"Wrote {Path.GetRelativePath(workspace, build).Replace('\\', '/')}");
@@ -1020,6 +1069,32 @@ namespace RulesCsharp.Tools
                     Console.WriteLine("use_repo(nuget, \"nuget\")");
                     if (!File.Exists(Path.Combine(workspace, "BUILD")) && !File.Exists(Path.Combine(workspace, "BUILD.bazel")))
                         Console.WriteLine("//:packages.lock.json also needs a BUILD.bazel at the workspace root, which can be empty.");
+                }
+            }
+            if (targets.Values.Any(list => list.Any(t => t.StartsWith("proto_library("))))
+            {
+                string module = Path.Combine(workspace, "MODULE.bazel");
+                string moduleText = File.Exists(module) ? File.ReadAllText(module) : "";
+                var moduleDeps = new Dictionary<string, string>(StringComparer.Ordinal);
+                foreach (Match call in Regex.Matches(moduleText, @"\bbazel_dep\s*\(([^)]*)\)"))
+                {
+                    string Arg(string arg) => Regex.Match(call.Groups[1].Value, $@"\b{arg}\s*=\s*[""']([^""']*)[""']").Groups[1].Value;
+                    if (Arg("name") != "")
+                        moduleDeps[Arg("name")] = Arg("version");
+                }
+                // rules_csharp_proto has the same releases as rules_csharp.
+                string protoVersion = moduleDeps.TryGetValue("rules_csharp", out var v) && v != "" ? v : "0.0.0";
+                var missingDeps = new List<string>();
+                if (!moduleDeps.ContainsKey("rules_csharp_proto"))
+                    missingDeps.Add($"bazel_dep(name = \"rules_csharp_proto\", version = {Q(protoVersion)})");
+                if (!moduleDeps.ContainsKey("protobuf"))
+                    missingDeps.Add("bazel_dep(name = \"protobuf\", version = \"33.4\")");
+                if (missingDeps.Count > 0)
+                {
+                    Console.WriteLine("Some projects use Protobuf items. Add these lines to MODULE.bazel:");
+                    Console.WriteLine();
+                    foreach (var dep in missingDeps)
+                        Console.WriteLine(dep);
                 }
             }
             return status;
