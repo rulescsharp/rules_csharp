@@ -14,7 +14,7 @@ That is the strictest check, and the differences listed below are the gaps left 
 | web | yes | yes | yes |  |
 | webapi | yes | yes | no |  |
 | worker | yes | yes | yes |  |
-| grpc | yes | no | no | Bazel build failed: Services/GreeterService.cs(5,63): error CS0246: The type or namespace name 'Greeter' could not be found (are you missing a using directive or an assembly reference?) |
+| grpc | yes | yes | no |  |
 | webapp | yes | yes | no |  |
 | blazor | yes | yes | no |  |
 | blazorwasm | yes | yes | no |  |
@@ -28,7 +28,7 @@ That is the strictest check, and the differences listed below are the gaps left 
 | Check | Passed | Rate |
 | --- | --- | --- |
 | dotnet build | 15 of 15 | 100% |
-| Bazel build, no hand edits | 14 of 15 | 93% |
+| Bazel build, no hand edits | 15 of 15 | 100% |
 | Compiler inputs match | 4 of 15 | 27% |
 
 ## Compiler input differences
@@ -37,6 +37,15 @@ That is the strictest check, and the differences listed below are the gaps left 
 
 ```
 dotnet only: src:WebApi.MvcApplicationPartsAssemblyInfo.cs
+```
+
+### grpc
+
+```
+bazel only: reference:GrpcService_cs_proto.ref.dll
+dotnet only: src:Greet.cs
+dotnet only: src:GreetGrpc.cs
+bazel ran 2 CSharpCompile actions, only the first was compared
 ```
 
 ### webapp

@@ -5,6 +5,7 @@ All notable changes to rules_csharp are listed here by release tag.
 ## Unreleased
 
 - Generate `EmbeddedAttribute.cs` and `ValidatableTypeAttribute.cs`, and add the global using for `Microsoft.Extensions.Validation.Embedded`, for targets with `.razor` components on net10.0 and later, the same as the Razor SDK in `dotnet build`.
+- Make `sync --from-csproj` write `proto_library` and the `csharp_proto_library` or `csharp_grpc_library` targets for `Protobuf` items, and add the generated library to the project's deps, so projects like the one `dotnet new grpc` writes build without edits.
 - Pass the global config that `MSTest.Analyzers` adds through its targets, `globalconfigs/mstest-default.globalconfig`, to targets that get the package, the same as `dotnet build`.
 - Keep the package and SDK special cases of the rules in one table, `csharp/private/quirks.bzl`, with a test for each and a CI check that fails when rule logic names a package or SDK outside it.
 - Pass the Razor source generator and, from `net10.0` on, the Roslyn tokenizer to every target with `sdk = "Microsoft.NET.Sdk.Web"` or `"Microsoft.NET.Sdk.Razor"`, also without Razor srcs, the same as `dotnet build`. The web template's compiler inputs now match.

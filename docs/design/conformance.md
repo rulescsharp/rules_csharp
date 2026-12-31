@@ -9,7 +9,7 @@ Measure how closely a Bazel build matches `dotnet build` on the same project, an
 `tests/conformance/templates.sh` runs each `dotnet new` template in its own scratch workspace that depends on this checkout.
 
 1. `dotnet new` and `dotnet build --no-incremental -v:diag` run with the SDK of the toolchain, through `@rules_csharp//csharp:dotnet`. The diagnostic log holds the real csc command line.
-2. `sync --from-csproj` writes the BUILD files, and the NuGet lines it prints go into MODULE.bazel, as a user would paste them. Nothing is edited by hand.
+2. `sync --from-csproj` writes the BUILD files, and the NuGet and protobuf module lines it prints go into MODULE.bazel, as a user would paste them. Projects with protobuf use the proto module of this checkout and prebuilt protoc. The BUILD files are not edited by hand.
 3. `bazel build //...` builds the generated targets, and `bazel aquery 'mnemonic(CSharpCompile, //...)'` gives the CSharpCompile action.
 4. `tests/conformance/compare.py` normalizes both command lines and diffs them.
 
@@ -32,7 +32,7 @@ The script writes a Markdown table with one row per template and the pass rates 
 
 ## Results today
 
-All 15 templates build with `dotnet build`. 14 build with Bazel from the generated BUILD files. The grpc template fails because sync does not generate the protobuf and gRPC sources. No template has identical compiler inputs yet. The common gaps are `warnaserror+:NU1605,SYSLIB0011`, interceptor namespaces, and ASP.NET Core, worker and test analyzers.
+All 15 templates build with `dotnet build` and with Bazel from the generated BUILD files. No template has identical compiler inputs yet. The common gaps are `warnaserror+:NU1605,SYSLIB0011`, interceptor namespaces, and ASP.NET Core, worker and test analyzers.
 
 ## Open-source repositories
 
