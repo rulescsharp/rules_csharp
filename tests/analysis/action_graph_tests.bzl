@@ -984,6 +984,33 @@ def _net_analyzers_real_package_action_test_impl(ctx):
 
 net_analyzers_real_package_action_test = analysistest.make(_net_analyzers_real_package_action_test_impl)
 
+def _mstest_analyzer_config_action_test_impl(ctx):
+    env = analysistest.begin(ctx)
+
+    compile_actions = [a for a in analysistest.target_actions(env) if a.mnemonic == "CSharpCompile"]
+    asserts.equals(env, 1, len(compile_actions))
+    argv = compile_actions[0].argv
+    inputs = [f.path for f in compile_actions[0].inputs.to_list()]
+
+    # MSTest.Analyzers comes in through MSTest.TestFramework, and its targets add the config of the Default mode.
+    config = "/globalconfigs/mstest-default.globalconfig"
+    configs = [a for a in argv if a.startswith("-analyzerconfig:") and a.endswith(config)]
+    asserts.equals(env, 1, len(configs), "Expected -analyzerconfig:...%s, got: %s" % (config, argv))
+    asserts.true(env, [p for p in inputs if p.endswith(config)], "Expected %s in compile inputs" % config)
+
+    # It is no AnalysisLevel config, so the SDK's stays on next to a NetAnalyzers package that ships none.
+    level_configs = [a for a in argv if a.startswith("-analyzerconfig:") and "analysislevel_" in a]
+    asserts.equals(env, 1, len(level_configs), "Expected one analysislevel config, got: %s" % level_configs)
+    asserts.true(
+        env,
+        level_configs and level_configs[0].endswith("/analysislevel_10_default.globalconfig"),
+        "Expected analysislevel_10_default.globalconfig, got: %s" % level_configs,
+    )
+
+    return analysistest.end(env)
+
+mstest_analyzer_config_action_test = analysistest.make(_mstest_analyzer_config_action_test_impl)
+
 def _package_analyzer_language_action_test_impl(ctx):
     env = analysistest.begin(ctx)
 

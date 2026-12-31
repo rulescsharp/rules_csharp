@@ -118,6 +118,14 @@ QUIRKS = struct(
         test = "net_analyzers_real_package_action_test",
     ),
 
+    # MSTest.Analyzers's targets add the global config of MSTestAnalysisMode, Default unless the project sets it, as
+    # an EditorConfigFiles item that dotnet build passes to csc.
+    mstest_analyzers = struct(
+        package_id = "MSTest.Analyzers",
+        editorconfig_files = "globalconfigs/mstest-default.globalconfig",
+        test = "mstest_analyzer_config_action_test",
+    ),
+
     # xunit.v3.core's targets give a library test a Main, since its VSTest adapter starts the test's apphost.
     xunit_v3 = struct(entry_point_dll = "xunit.v3.core.dll", test = "xunit3_entry_point_action_test"),
 
