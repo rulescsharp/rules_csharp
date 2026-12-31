@@ -4,6 +4,7 @@ All notable changes to rules_csharp are listed here by release tag.
 
 ## Unreleased
 
+- Generate `EmbeddedAttribute.cs` and `ValidatableTypeAttribute.cs`, and add the global using for `Microsoft.Extensions.Validation.Embedded`, for targets with `.razor` components on net10.0 and later, the same as the Razor SDK in `dotnet build`.
 - Make `sync --from-csproj` write `proto_library` and the `csharp_proto_library` or `csharp_grpc_library` targets for `Protobuf` items, and add the generated library to the project's deps, so projects like the one `dotnet new grpc` writes build without edits.
 - Generate MVC application part attributes for every referenced library or NuGet package that uses MVC, directly or through another library, in Web and Razor SDK executables, the same as `dotnet build`.
 - Pass the global config that `MSTest.Analyzers` adds through its targets, `globalconfigs/mstest-default.globalconfig`, to targets that get the package, the same as `dotnet build`.

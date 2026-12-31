@@ -704,6 +704,13 @@ build_property._SupportedPlatformList = Linux,macOS,Windows
 
     # Synthesized GlobalUsings
     synthesized_srcs = []
+    embedded_validation = QUIRKS.razor_embedded_validation
+    embed_validation = sdk_quirks.razor and major >= embedded_validation.since and bool([f for f in razor_srcs if f.extension == "razor"])
+    if embed_validation:
+        for name, content in embedded_validation.sources.items():
+            f = ctx.actions.declare_file(ctx.label.name + "_razor/" + name)
+            ctx.actions.write(output = f, content = content)
+            synthesized_srcs.append(f)
     namespaces = []
     if compilation.implicit_usings:
         namespaces = list(QUIRKS.implicit_usings.namespaces)
@@ -730,6 +737,8 @@ implicit_usings = False.""".format(ctx.label, sdk_flavor, _ASPNETCORE_APP))
         # MSBuild collapses repeated <Using> items, and a repeated global using is CS0105.
         if ns not in namespaces:
             namespaces.append(ns)
+    if embed_validation and embedded_validation.global_using not in namespaces:
+        namespaces.append(embedded_validation.global_using)
     if namespaces:
         global_usings_file = ctx.actions.declare_file(ctx.label.name + ".GlobalUsings.g.cs")
         ctx.actions.write(
