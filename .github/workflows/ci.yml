@@ -39,7 +39,20 @@ jobs:
           disk-cache: ${{ github.workflow }}
           repository-cache: true
           # .bazelversion pins the Bazel that writes the MODULE.bazel.lock files, so fail if one is out of date.
-          bazelrc: common --lockfile_mode=error
+          bazelrc: |
+            common --lockfile_mode=error
+            common --experimental_repository_downloader_retries=5
+            common --http_timeout_scaling=2
+          cache-save: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Download Bazel
+        # Bazelisk does not retry a download that breaks off mid-stream, so try a few times.
+        run: |
+          for attempt in 1 2 3 4 5; do
+            bazel version && break
+            sleep $((attempt * 5))
+          done
+          bazel version
 
       - name: Execute all tests
         run: bazel test //...
@@ -328,6 +341,19 @@ jobs:
           bazelisk-cache: true
           disk-cache: ${{ github.workflow }}-${{ matrix.bazel }}
           repository-cache: true
+          bazelrc: |
+            common --experimental_repository_downloader_retries=5
+            common --http_timeout_scaling=2
+          cache-save: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Download Bazel
+        # Bazelisk does not retry a download that breaks off mid-stream, so try a few times.
+        run: |
+          for attempt in 1 2 3 4 5; do
+            bazel version && break
+            sleep $((attempt * 5))
+          done
+          bazel version
 
       - name: Execute all tests
         run: bazel test //...
@@ -366,6 +392,19 @@ jobs:
         uses: bazel-contrib/setup-bazel@c5acdfb288317d0b5c0bbd7a396a3dc868bb0f86 # 0.19.0
         with:
           bazelisk-cache: true
+          bazelrc: |
+            common --experimental_repository_downloader_retries=5
+            common --http_timeout_scaling=2
+          cache-save: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Download Bazel
+        # Bazelisk does not retry a download that breaks off mid-stream, so try a few times.
+        run: |
+          for attempt in 1 2 3 4 5; do
+            bazel version && break
+            sleep $((attempt * 5))
+          done
+          bazel version
 
       - name: Start bazel-remote with the remote asset API
         run: |
@@ -408,6 +447,19 @@ jobs:
         with:
           bazelisk-cache: true
           repository-cache: true
+          bazelrc: |
+            common --experimental_repository_downloader_retries=5
+            common --http_timeout_scaling=2
+          cache-save: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Download Bazel
+        # Bazelisk does not retry a download that breaks off mid-stream, so try a few times.
+        run: |
+          for attempt in 1 2 3 4 5; do
+            bazel version && break
+            sleep $((attempt * 5))
+          done
+          bazel version
 
       - name: Remove the host .NET
         run: |
@@ -453,6 +505,19 @@ jobs:
         with:
           bazelisk-cache: true
           repository-cache: true
+          bazelrc: |
+            common --experimental_repository_downloader_retries=5
+            common --http_timeout_scaling=2
+          cache-save: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Download Bazel
+        # Bazelisk does not retry a download that breaks off mid-stream, so try a few times.
+        run: |
+          for attempt in 1 2 3 4 5; do
+            bazel version && break
+            sleep $((attempt * 5))
+          done
+          bazel version
 
       - name: Start NativeLink
         run: .github/remote/start_nativelink.sh "$RUNNER_TEMP"
@@ -479,6 +544,19 @@ jobs:
         with:
           bazelisk-cache: true
           repository-cache: true
+          bazelrc: |
+            common --experimental_repository_downloader_retries=5
+            common --http_timeout_scaling=2
+          cache-save: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Download Bazel
+        # Bazelisk does not retry a download that breaks off mid-stream, so try a few times.
+        run: |
+          for attempt in 1 2 3 4 5; do
+            bazel version && break
+            sleep $((attempt * 5))
+          done
+          bazel version
 
       - name: Test the scale tools
         run: python3 tools/bench/scale/scale_test.py
@@ -512,6 +590,19 @@ jobs:
         with:
           bazelisk-cache: true
           repository-cache: true
+          bazelrc: |
+            common --experimental_repository_downloader_retries=5
+            common --http_timeout_scaling=2
+          cache-save: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Download Bazel
+        # Bazelisk does not retry a download that breaks off mid-stream, so try a few times.
+        run: |
+          for attempt in 1 2 3 4 5; do
+            bazel version && break
+            sleep $((attempt * 5))
+          done
+          bazel version
 
       - name: Build the examples in two output bases
         working-directory: examples
@@ -588,6 +679,19 @@ jobs:
         with:
           bazelisk-cache: true
           repository-cache: true
+          bazelrc: |
+            common --experimental_repository_downloader_retries=5
+            common --http_timeout_scaling=2
+          cache-save: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Download Bazel
+        # Bazelisk does not retry a download that breaks off mid-stream, so try a few times.
+        run: |
+          for attempt in 1 2 3 4 5; do
+            bazel version && break
+            sleep $((attempt * 5))
+          done
+          bazel version
 
       - name: Build dotnet new templates with dotnet build and Bazel
         # Writes the pass-rate table to the job summary. Templates that differ from dotnet build are
@@ -607,6 +711,19 @@ jobs:
         with:
           bazelisk-cache: true
           repository-cache: true
+          bazelrc: |
+            common --experimental_repository_downloader_retries=5
+            common --http_timeout_scaling=2
+          cache-save: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Download Bazel
+        # Bazelisk does not retry a download that breaks off mid-stream, so try a few times.
+        run: |
+          for attempt in 1 2 3 4 5; do
+            bazel version && break
+            sleep $((attempt * 5))
+          done
+          bazel version
 
       - name: Build pinned open-source repositories with dotnet build and Bazel
         # Writes the pass-rate table to the job summary. Projects that differ from dotnet build are
