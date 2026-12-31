@@ -530,6 +530,15 @@ namespace RulesCsharp.Tools
                 }
                 processed.Add(arg);
             }
+            // The SDK doesn't compile the application parts file when it found no application parts.
+            foreach (var optional in expanded.Where(a => a.StartsWith("--optional-source=", StringComparison.Ordinal)))
+            {
+                processed.Remove(optional);
+                var path = optional.Substring("--optional-source=".Length);
+                if (File.Exists(path) && new FileInfo(path).Length == 0)
+                    processed.RemoveAll(a => a == path);
+            }
+
             // csc applies -pathmap to the absolute paths it resolves, so `.` never matches. Map the real execroot or sandbox root.
             processed.Add($"-pathmap:{Directory.GetCurrentDirectory()}=/_/");
             return processed.ToArray();

@@ -5,6 +5,7 @@ All notable changes to rules_csharp are listed here by release tag.
 ## Unreleased
 
 - Make `sync --from-csproj` write `proto_library` and the `csharp_proto_library` or `csharp_grpc_library` targets for `Protobuf` items, and add the generated library to the project's deps, so projects like the one `dotnet new grpc` writes build without edits.
+- Generate MVC application part attributes for every referenced library or NuGet package that uses MVC, directly or through another library, in Web and Razor SDK executables, the same as `dotnet build`.
 - Pass the global config that `MSTest.Analyzers` adds through its targets, `globalconfigs/mstest-default.globalconfig`, to targets that get the package, the same as `dotnet build`.
 - Keep the package and SDK special cases of the rules in one table, `csharp/private/quirks.bzl`, with a test for each and a CI check that fails when rule logic names a package or SDK outside it.
 - Pass the Razor source generator and, from `net10.0` on, the Roslyn tokenizer to every target with `sdk = "Microsoft.NET.Sdk.Web"` or `"Microsoft.NET.Sdk.Razor"`, also without Razor srcs, the same as `dotnet build`. The web template's compiler inputs now match.

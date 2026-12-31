@@ -29,6 +29,14 @@ namespace RulesCsharp.Tools
 
         public static int Main(string[] args)
         {
+            if (args.Length == 2 && args[0].StartsWith("--application-parts=") && args[1].StartsWith("--output="))
+            {
+                ApplicationParts.Write(
+                    args[0].Substring("--application-parts=".Length),
+                    args[1].Substring("--output=".Length));
+                return 0;
+            }
+
             string? templatePath = null;
             string? outputPath = null;
             string? dllName = null;

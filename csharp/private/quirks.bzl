@@ -32,7 +32,7 @@ def _sdk(
         razor = razor,
         # Whether it passes the ASP.NET Core analyzers that ship in the SDK.
         web_analyzers = web_analyzers,
-        # Whether an app names its libraries with Razor pages or views as MVC application parts.
+        # Whether an executable names the assemblies it depends on that use MVC as MVC application parts.
         application_parts = application_parts,
         # configProperties it adds to the runtimeconfig.json.
         runtime_config = runtime_config,
@@ -56,6 +56,7 @@ QUIRKS = struct(
         "Microsoft.NET.Sdk.Razor": _sdk(
             test = "razor_sdk_quirks_action_test",
             razor = True,
+            application_parts = True,
         ),
         "Microsoft.NET.Sdk.Web": _sdk(
             test = "web_sdk_quirks_action_test",
@@ -95,6 +96,28 @@ QUIRKS = struct(
         ],
         since = {11: ["System.Net.Http.Json"]},
         test = "net11_http_json_using_action_test",
+    ),
+
+    # MvcApplicationPartsDiscovery.targets of the Razor SDK, which the Web SDK imports. An assembly that references
+    # one of these, directly or through another referenced assembly, is an application part.
+    mvc_application_parts = struct(
+        assemblies = [
+            "Microsoft.AspNetCore.Mvc",
+            "Microsoft.AspNetCore.Mvc.Abstractions",
+            "Microsoft.AspNetCore.Mvc.ApiExplorer",
+            "Microsoft.AspNetCore.Mvc.Core",
+            "Microsoft.AspNetCore.Mvc.Cors",
+            "Microsoft.AspNetCore.Mvc.DataAnnotations",
+            "Microsoft.AspNetCore.Mvc.Formatters.Json",
+            "Microsoft.AspNetCore.Mvc.Formatters.Xml",
+            "Microsoft.AspNetCore.Mvc.Localization",
+            "Microsoft.AspNetCore.Mvc.NewtonsoftJson",
+            "Microsoft.AspNetCore.Mvc.Razor",
+            "Microsoft.AspNetCore.Mvc.RazorPages",
+            "Microsoft.AspNetCore.Mvc.TagHelpers",
+            "Microsoft.AspNetCore.Mvc.ViewFeatures",
+        ],
+        test = "mvc_application_parts_action_test",
     ),
 
     # configProperties every app gets, like dotnet build.
