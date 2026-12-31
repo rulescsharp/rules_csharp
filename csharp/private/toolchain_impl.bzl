@@ -61,6 +61,7 @@ def _csharp_toolchain_impl(ctx):
             aspnetcore = ctx.attr.aspnetcore_package_overrides[_PackageOverridesInfo].overrides if ctx.attr.aspnetcore_package_overrides else {},
         ),
         razor_generator = depset(ctx.files.razor_generator),
+        web_analyzers = depset(ctx.files.web_analyzers),
         ref_pack = depset(ref_files),
         ref_pack_analyzers = depset(ctx.files.ref_pack_analyzers),
         runtime_muxer = ctx.file.runtime_muxer or ctx.file.dotnet_muxer,
@@ -195,6 +196,11 @@ csharp_toolchain = rule(
         ),
         "sdk_version": attr.string(
             doc = "Version of the SDK that razor_generator comes from, such as 11.0.101.",
+        ),
+        "web_analyzers": attr.label_list(
+            allow_files = True,
+            cfg = "exec",
+            doc = "The ASP.NET Core analyzer dlls the Web SDK passes to every C# project.",
         ),
     },
 )

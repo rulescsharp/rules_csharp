@@ -192,6 +192,7 @@ _SDK_TARGETS = [
     "ref_pack_analyzers",
     "runtime_pack",
     "sdk_files",
+    "web_analyzers",
 ]
 
 def _sdk_alias_impl(repository_ctx):

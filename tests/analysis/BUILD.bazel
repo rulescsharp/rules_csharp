@@ -60,6 +60,7 @@ load(
     "test_invariant_default_action_test",
     "toolchain_path_mapping_test",
     "usings_action_test",
+    "web_analyzers_action_test",
     "web_sdk_action_test",
     "worker_sdk_action_test",
 )
@@ -362,6 +363,18 @@ razor_action_test(
 razor_action_test(
     name = "no_razor_action_test",
     target_under_test = ":web_lib",
+)
+
+# dotnet build passes the Web SDK's ASP.NET Core analyzers to every web project, and only to those.
+web_analyzers_action_test(
+    name = "web_analyzers_action_test",
+    target_under_test = ":web_lib",
+    web = True,
+)
+
+web_analyzers_action_test(
+    name = "aspnetcore_no_web_analyzers_action_test",
+    target_under_test = ":aspnetcore_lib",
 )
 
 # Like dotnet build, a web app names each library with pages or views as an MVC application part, so
