@@ -325,7 +325,7 @@ namespace RulesCsharp.Tools
             try
             {
                 compileArgs = PreprocessArgs(compileArgs, ref resxDir);
-                return compileArgs.Any(IsRazorGenerator) ? CompileRazor(compileArgs) : Compile(compileArgs);
+                return compileArgs.Any(IsRazorGenerator) && compileArgs.Any(IsRazorFile) ? CompileRazor(compileArgs) : Compile(compileArgs);
             }
             catch (InvalidDataException ex)
             {
@@ -394,6 +394,10 @@ namespace RulesCsharp.Tools
 
         private static bool IsRazorGenerator(string arg) =>
             arg.StartsWith("-analyzer:") && arg.Replace('\\', '/').Contains("/Sdks/Microsoft.NET.Sdk.Razor/source-generators/");
+
+        // With no Razor files the generator writes nothing, so those compiles take one pass.
+        private static bool IsRazorFile(string arg) =>
+            arg.StartsWith("-additionalfile:") && (arg.EndsWith(".razor") || arg.EndsWith(".cshtml"));
 
         // The Razor generator writes each .razor and .cshtml file's absolute path into its code, and csc embeds that
         // code in the pdb, where -pathmap doesn't reach. So generate it first, map the paths like -pathmap does, and

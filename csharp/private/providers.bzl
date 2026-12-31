@@ -159,7 +159,7 @@ CSharpToolchainInfo, _new_csharp_toolchain_info = provider(
         "analysis_level_configs": "Dictionary from file name to the SDK's analysislevel_<N>_default.globalconfig Files.",
         "net_analyzers": "Depset of the SDK's CA analyzer Files that compiles pass by default, like dotnet build.",
         "package_overrides": "Struct with the `netcore` and `aspnetcore` dicts of the packages each targeting pack replaces, by lowercased NuGet id, to the newest version it replaces, from its data/PackageOverrides.txt.",
-        "razor_generator": "Depset of the SDK's Razor source generator Files that compiles pass when srcs include .razor or .cshtml files.",
+        "razor_generator": "Depset of the SDK's Razor source generator Files that compiles with a Razor SDK pass, which compile .razor and .cshtml srcs.",
         "ref_pack": "Depset of reference assembly Files for target framework.",
         "ref_pack_analyzers": "Depset of source generator and analyzer Files from the target framework's targeting pack.",
         "runtime_muxer": "The target platform's dotnet File, which the app's runtime directory carries.",

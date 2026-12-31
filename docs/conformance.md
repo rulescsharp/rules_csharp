@@ -11,7 +11,7 @@ That is the strictest check, and the differences listed below are the gaps left 
 | --- | --- | --- | --- | --- |
 | console | yes | yes | yes |  |
 | classlib | yes | yes | yes |  |
-| web | yes | yes | no |  |
+| web | yes | yes | yes |  |
 | webapi | yes | yes | no |  |
 | worker | yes | yes | yes |  |
 | grpc | yes | yes | no |  |
@@ -29,36 +29,19 @@ That is the strictest check, and the differences listed below are the gaps left 
 | --- | --- | --- |
 | dotnet build | 15 of 15 | 100% |
 | Bazel build, no hand edits | 15 of 15 | 100% |
-| Compiler inputs match | 3 of 15 | 20% |
+| Compiler inputs match | 4 of 15 | 27% |
 
 ## Compiler input differences
-
-### web
-
-```
-dotnet only: analyzer:Microsoft.AspNetCore.Razor.Utilities.Shared.dll
-dotnet only: analyzer:Microsoft.CodeAnalysis.Razor.Compiler.dll
-dotnet only: analyzer:Microsoft.Extensions.ObjectPool.dll
-dotnet only: features:use-roslyn-tokenizer=true
-```
 
 ### webapi
 
 ```
-dotnet only: analyzer:Microsoft.AspNetCore.Razor.Utilities.Shared.dll
-dotnet only: analyzer:Microsoft.CodeAnalysis.Razor.Compiler.dll
-dotnet only: analyzer:Microsoft.Extensions.ObjectPool.dll
-dotnet only: features:use-roslyn-tokenizer=true
 dotnet only: src:WebApi.MvcApplicationPartsAssemblyInfo.cs
 ```
 
 ### grpc
 
 ```
-dotnet only: analyzer:Microsoft.AspNetCore.Razor.Utilities.Shared.dll
-dotnet only: analyzer:Microsoft.CodeAnalysis.Razor.Compiler.dll
-dotnet only: analyzer:Microsoft.Extensions.ObjectPool.dll
-dotnet only: features:use-roslyn-tokenizer=true
 bazel only: reference:GrpcService_cs_proto.ref.dll
 dotnet only: src:Greet.cs
 dotnet only: src:GreetGrpc.cs
@@ -137,12 +120,8 @@ dotnet only: src:ValidatableTypeAttribute.cs
 dotnet only: analyzer:ILLink.CodeFixProvider.dll
 dotnet only: analyzer:ILLink.RoslynAnalyzer.dll
 dotnet only: analyzer:Microsoft.AspNetCore.Http.RequestDelegateGenerator.dll
-dotnet only: analyzer:Microsoft.AspNetCore.Razor.Utilities.Shared.dll
-dotnet only: analyzer:Microsoft.CodeAnalysis.Razor.Compiler.dll
 dotnet only: analyzer:Microsoft.Extensions.Configuration.Binder.SourceGeneration.dll
-dotnet only: analyzer:Microsoft.Extensions.ObjectPool.dll
 dotnet only: features:interceptorsnamespaces=microsoft.aspnetcore.http.generated;microsoft.aspnetcore.openapi.generated;microsoft.extensions.configuration.binder.sourcegeneration;microsoft.extensions.validation.generated
 bazel only: features:interceptorsnamespaces=microsoft.aspnetcore.openapi.generated;microsoft.extensions.validation.generated
-dotnet only: features:use-roslyn-tokenizer=true
 dotnet only: src:WebApiAot.MvcApplicationPartsAssemblyInfo.cs
 ```

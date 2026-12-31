@@ -453,7 +453,7 @@ Defines resolved C# SDK tools, packs, and target monikers.
 | <a id="CSharpToolchainInfo-analysis_level_configs"></a>analysis_level_configs | Dictionary from file name to the SDK's analysislevel_<N>_default.globalconfig Files. | `None` |
 | <a id="CSharpToolchainInfo-net_analyzers"></a>net_analyzers | Depset of the SDK's CA analyzer Files that compiles pass by default, like dotnet build. | `None` |
 | <a id="CSharpToolchainInfo-package_overrides"></a>package_overrides | Struct with the `netcore` and `aspnetcore` dicts of the packages each targeting pack replaces, by lowercased NuGet id, to the newest version it replaces, from its data/PackageOverrides.txt. | `None` |
-| <a id="CSharpToolchainInfo-razor_generator"></a>razor_generator | Depset of the SDK's Razor source generator Files that compiles pass when srcs include .razor or .cshtml files. | `None` |
+| <a id="CSharpToolchainInfo-razor_generator"></a>razor_generator | Depset of the SDK's Razor source generator Files that compiles with a Razor SDK pass, which compile .razor and .cshtml srcs. | `None` |
 | <a id="CSharpToolchainInfo-ref_pack"></a>ref_pack | Depset of reference assembly Files for target framework. | `None` |
 | <a id="CSharpToolchainInfo-ref_pack_analyzers"></a>ref_pack_analyzers | Depset of source generator and analyzer Files from the target framework's targeting pack. | `None` |
 | <a id="CSharpToolchainInfo-runtime_muxer"></a>runtime_muxer | The target platform's dotnet File, which the app's runtime directory carries. | `None` |
