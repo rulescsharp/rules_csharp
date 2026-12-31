@@ -86,7 +86,6 @@ bazel only: target:library
 ### mstest
 
 ```
-dotnet only: analyzerconfig:mstest-default.globalconfig
 dotnet only: src:Microsoft.NET.Test.Sdk.Program.cs
 dotnet only: target:exe
 bazel only: target:library

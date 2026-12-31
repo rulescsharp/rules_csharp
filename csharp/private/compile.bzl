@@ -633,6 +633,9 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
     all_analyzers = _settle_pack_clashes(ctx, all_analyzers, pack_analyzer_names, analyzer_origins, overrides)
     analyzers_depset = depset(all_analyzers)
     analyzers = [a for a in all_analyzers if a.extension != "globalconfig"]
+
+    # Global configs a package's targets add as EditorConfigFiles, apart from the AnalysisLevel ones.
+    package_configs = [a for a in all_analyzers if a.extension == "globalconfig" and not a.basename.startswith("analysislevel_")]
     analysis_level_configs = toolchain.analysis_level_configs
     net_analyzers = toolchain.net_analyzers
     package_names = {a.basename: True for a in analyzers}
@@ -641,7 +644,7 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
         # Microsoft.CodeAnalysis.NetAnalyzers.dll in analyzers/dotnet and the C# one in analyzers/dotnet/cs, so
         # a package may bring only one of them.
         net_analyzers = depset([a for a in net_analyzers.to_list() if a.basename not in package_names])
-        analysis_level_configs = {a.basename: a for a in all_analyzers if a.extension == "globalconfig"} or analysis_level_configs
+        analysis_level_configs = {a.basename: a for a in all_analyzers if a.extension == "globalconfig" and a.basename.startswith("analysislevel_")} or analysis_level_configs
     analysis_level_config = analysis_level_configs.get("analysislevel_%d_default.globalconfig" % major)
     razor_generator = toolchain.razor_generator.to_list() if sdk_quirks.razor and toolchain.sdk_version else []
     web_analyzers = toolchain.web_analyzers.to_list() if sdk_quirks.web_analyzers else []
@@ -649,6 +652,8 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
         args.append(("-analyzer:%s", analyzer))
     if analysis_level_config:
         args.append(("-analyzerconfig:%s", analysis_level_config))
+    for f in package_configs:
+        args.append(("-analyzerconfig:%s", f))
 
     # The build properties dotnet build gives analyzers, such as the platforms CA1416 checks calls against.
     global_configs = [analysis_level_config] if analysis_level_config else []
@@ -1186,7 +1191,7 @@ def _csharp_analyzer_import_impl(ctx):
     dlls = list(ctx.files.dlls) + list(ctx.files.analyzers)
     return [
         CSharpAnalyzerInfo(
-            analyzers = depset(dlls + ctx.files.analysis_level_configs),
+            analyzers = depset(dlls + ctx.files.analysis_level_configs + ctx.files.editorconfig_files),
             nuget_packages = _nuget_packages([], dlls, ctx.attr.nuget_package),
         ),
         DefaultInfo(files = depset(dlls)),
@@ -1472,6 +1477,11 @@ csharp_analyzer_import = rule(
             allow_files = [".dll"],
             default = [],
             doc = "Precompiled implementation assembly DLL files.",
+        ),
+        "editorconfig_files": attr.label_list(
+            allow_files = [".globalconfig"],
+            default = [],
+            doc = "Global analyzer configs that every target using these analyzers passes with `-analyzerconfig`, like the `EditorConfigFiles` items a package's targets add in dotnet build.",
         ),
         "nuget_package": attr.string(
             doc = NUGET_PACKAGE_DOC,

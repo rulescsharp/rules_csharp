@@ -22,7 +22,8 @@ the projects.
 <pre>
 load("@rules_csharp//csharp:defs.bzl", "csharp_analyzer_import")
 
-csharp_analyzer_import(<a href="#csharp_analyzer_import-name">name</a>, <a href="#csharp_analyzer_import-analysis_level_configs">analysis_level_configs</a>, <a href="#csharp_analyzer_import-analyzers">analyzers</a>, <a href="#csharp_analyzer_import-dlls">dlls</a>, <a href="#csharp_analyzer_import-nuget_package">nuget_package</a>)
+csharp_analyzer_import(<a href="#csharp_analyzer_import-name">name</a>, <a href="#csharp_analyzer_import-analysis_level_configs">analysis_level_configs</a>, <a href="#csharp_analyzer_import-analyzers">analyzers</a>, <a href="#csharp_analyzer_import-dlls">dlls</a>, <a href="#csharp_analyzer_import-editorconfig_files">editorconfig_files</a>,
+                       <a href="#csharp_analyzer_import-nuget_package">nuget_package</a>)
 </pre>
 
 Imports precompiled Roslyn analyzer and source generator assemblies.
@@ -36,6 +37,7 @@ Imports precompiled Roslyn analyzer and source generator assemblies.
 | <a id="csharp_analyzer_import-analysis_level_configs"></a>analysis_level_configs |  The `analysislevel_<N>_default.globalconfig` files of the Microsoft.CodeAnalysis.NetAnalyzers package. A compile passes the one for its target framework, like the package's targets in dotnet build.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="csharp_analyzer_import-analyzers"></a>analyzers |  Precompiled Roslyn analyzer DLL files.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="csharp_analyzer_import-dlls"></a>dlls |  Precompiled implementation assembly DLL files.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
+| <a id="csharp_analyzer_import-editorconfig_files"></a>editorconfig_files |  Global analyzer configs that every target using these analyzers passes with `-analyzerconfig`, like the `EditorConfigFiles` items a package's targets add in dotnet build.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="csharp_analyzer_import-nuget_package"></a>nuget_package |  The NuGet package this target comes from, as `<id>/<version>`. NuGet package repositories set it, so a compile can settle a file that the package and a targeting pack both ship from the pack's PackageOverrides.txt, like dotnet build.   | String | optional |  `""`  |
 
 

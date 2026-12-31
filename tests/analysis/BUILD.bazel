@@ -29,6 +29,7 @@ load(
     "interceptors_namespaces_action_test",
     "keyfile_option_action_test",
     "msbuild_parity_action_test",
+    "mstest_analyzer_config_action_test",
     "net_analyzers_real_package_action_test",
     "newest_exec_sdk_only_test",
     "no_sdk_framework_failure_test",
@@ -1430,6 +1431,23 @@ csharp_library(
 net_analyzers_real_package_action_test(
     name = "net_analyzers_real_package_action_test",
     target_under_test = ":net_analyzers_real_package_lib",
+)
+
+# MSTest.Analyzers adds its global config through its targets, which dotnet build passes to csc.
+csharp_library(
+    name = "mstest_analyzer_config_lib",
+    srcs = ["LibA.cs"],
+    tags = ["manual"],
+    target_framework = "net10.0",
+    deps = [
+        "@mstest4_nuget//:MSTest.TestFramework",
+        "@nuget//:Microsoft.CodeAnalysis.NetAnalyzers",
+    ],
+)
+
+mstest_analyzer_config_action_test(
+    name = "mstest_analyzer_config_action_test",
+    target_under_test = ":mstest_analyzer_config_lib",
 )
 
 # Coverlet ignores an include filter with a '-' in it, so the runner widens it to a wildcard.

@@ -4,6 +4,7 @@ All notable changes to rules_csharp are listed here by release tag.
 
 ## Unreleased
 
+- Pass the global config that `MSTest.Analyzers` adds through its targets, `globalconfigs/mstest-default.globalconfig`, to targets that get the package, the same as `dotnet build`.
 - Keep the package and SDK special cases of the rules in one table, `csharp/private/quirks.bzl`, with a test for each and a CI check that fails when rule logic names a package or SDK outside it.
 - Pass the Razor source generator and, from `net10.0` on, the Roslyn tokenizer to every target with `sdk = "Microsoft.NET.Sdk.Web"` or `"Microsoft.NET.Sdk.Razor"`, also without Razor srcs, the same as `dotnet build`. The web template's compiler inputs now match.
 - Pass analyzers from packages a project gets only through other packages, like the logging and options generators from `Microsoft.Extensions.Logging.Abstractions` under `Microsoft.Extensions.Hosting`. NuGet restore gives these to every project that references the package, directly or not.
