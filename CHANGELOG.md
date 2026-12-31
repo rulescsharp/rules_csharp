@@ -4,6 +4,7 @@ All notable changes to rules_csharp are listed here by release tag.
 
 ## Unreleased
 
+- Make `sync --from-csproj` write `proto_library` and the `csharp_proto_library` or `csharp_grpc_library` targets for `Protobuf` items, and add the generated library to the project's deps, so projects like the one `dotnet new grpc` writes build without edits.
 - Pass the global config that `MSTest.Analyzers` adds through its targets, `globalconfigs/mstest-default.globalconfig`, to targets that get the package, the same as `dotnet build`.
 - Keep the package and SDK special cases of the rules in one table, `csharp/private/quirks.bzl`, with a test for each and a CI check that fails when rule logic names a package or SDK outside it.
 - Pass analyzers from packages a project gets only through other packages, like the logging and options generators from `Microsoft.Extensions.Logging.Abstractions` under `Microsoft.Extensions.Hosting`. NuGet restore gives these to every project that references the package, directly or not.

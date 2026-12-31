@@ -22,6 +22,7 @@ limit() {
 }
 
 write_module() {
+  set_flags
   cp "$root/.bazelversion" "$ws/"
   cat > "$ws/MODULE.bazel" <<MODULE
 bazel_dep(name = "rules_csharp", version = "0.0.0")
@@ -47,6 +48,17 @@ build_tools() {
 }
 
 add_nuget() {
-  grep -E '^(nuget = use_extension|nuget\.from_lock|use_repo\(nuget)' sync.log | tr -d '\r' > nuget.txt || true
+  grep -E '^(nuget = use_extension|nuget\.from_lock|use_repo\(nuget|bazel_dep\(name = "(rules_csharp_proto|protobuf)")' sync.log | tr -d '\r' > nuget.txt || true
   if [ -s nuget.txt ]; then { echo; cat nuget.txt; } >> MODULE.bazel; fi
+  if grep -q '^bazel_dep(name = "rules_csharp_proto"' nuget.txt; then
+    # Build against the proto module of this checkout, with the prebuilt protoc its own builds use.
+    cat >> MODULE.bazel <<MODULE
+
+local_path_override(
+    module_name = "rules_csharp_proto",
+    path = "$root/proto",
+)
+MODULE
+    flags+=(--@protobuf//bazel/toolchains:prefer_prebuilt_protoc)
+  fi
 }
