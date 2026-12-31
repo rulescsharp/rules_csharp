@@ -36,8 +36,6 @@ That is the strictest check, and the differences listed below are the gaps left 
 ### web
 
 ```
-dotnet only: analyzer:Microsoft.AspNetCore.Analyzers.dll
-dotnet only: analyzer:Microsoft.AspNetCore.Mvc.Analyzers.dll
 dotnet only: analyzer:Microsoft.AspNetCore.Razor.Utilities.Shared.dll
 dotnet only: analyzer:Microsoft.CodeAnalysis.Razor.Compiler.dll
 dotnet only: analyzer:Microsoft.Extensions.ObjectPool.dll
@@ -47,8 +45,6 @@ dotnet only: features:use-roslyn-tokenizer=true
 ### webapi
 
 ```
-dotnet only: analyzer:Microsoft.AspNetCore.Analyzers.dll
-dotnet only: analyzer:Microsoft.AspNetCore.Mvc.Analyzers.dll
 dotnet only: analyzer:Microsoft.AspNetCore.Razor.Utilities.Shared.dll
 dotnet only: analyzer:Microsoft.CodeAnalysis.Razor.Compiler.dll
 dotnet only: analyzer:Microsoft.Extensions.ObjectPool.dll
@@ -59,16 +55,12 @@ dotnet only: src:WebApi.MvcApplicationPartsAssemblyInfo.cs
 ### webapp
 
 ```
-dotnet only: analyzer:Microsoft.AspNetCore.Analyzers.dll
-dotnet only: analyzer:Microsoft.AspNetCore.Mvc.Analyzers.dll
 bazel only: analyzerconfig:.editorconfig
 ```
 
 ### blazor
 
 ```
-dotnet only: analyzer:Microsoft.AspNetCore.Analyzers.dll
-dotnet only: analyzer:Microsoft.AspNetCore.Mvc.Analyzers.dll
 bazel only: analyzerconfig:.editorconfig
 dotnet only: src:EmbeddedAttribute.cs
 dotnet only: src:ValidatableTypeAttribute.cs
@@ -116,8 +108,6 @@ bazel only: target:library
 ### mvc
 
 ```
-dotnet only: analyzer:Microsoft.AspNetCore.Analyzers.dll
-dotnet only: analyzer:Microsoft.AspNetCore.Mvc.Analyzers.dll
 bazel only: analyzerconfig:.editorconfig
 ```
 
@@ -134,9 +124,7 @@ dotnet only: src:ValidatableTypeAttribute.cs
 ```
 dotnet only: analyzer:ILLink.CodeFixProvider.dll
 dotnet only: analyzer:ILLink.RoslynAnalyzer.dll
-dotnet only: analyzer:Microsoft.AspNetCore.Analyzers.dll
 dotnet only: analyzer:Microsoft.AspNetCore.Http.RequestDelegateGenerator.dll
-dotnet only: analyzer:Microsoft.AspNetCore.Mvc.Analyzers.dll
 dotnet only: analyzer:Microsoft.AspNetCore.Razor.Utilities.Shared.dll
 dotnet only: analyzer:Microsoft.CodeAnalysis.Razor.Compiler.dll
 dotnet only: analyzer:Microsoft.Extensions.Configuration.Binder.SourceGeneration.dll

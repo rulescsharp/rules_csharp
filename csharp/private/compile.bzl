@@ -640,14 +640,15 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
         analysis_level_configs = {a.basename: a for a in all_analyzers if a.extension == "globalconfig"} or analysis_level_configs
     analysis_level_config = analysis_level_configs.get("analysislevel_%d_default.globalconfig" % major)
     razor_generator = toolchain.razor_generator.to_list() if razor_srcs else []
-    for analyzer in net_analyzers.to_list() + razor_generator + analyzers:
+    web_analyzers = toolchain.web_analyzers.to_list() if sdk_flavor == "Microsoft.NET.Sdk.Web" else []
+    for analyzer in net_analyzers.to_list() + web_analyzers + razor_generator + analyzers:
         args.append(("-analyzer:%s", analyzer))
     if analysis_level_config:
         args.append(("-analyzerconfig:%s", analysis_level_config))
 
     # The build properties dotnet build gives analyzers, such as the platforms CA1416 checks calls against.
     global_configs = [analysis_level_config] if analysis_level_config else []
-    if analyzers or net_analyzers.to_list() or razor_generator:
+    if analyzers or net_analyzers.to_list() or web_analyzers or razor_generator:
         build_properties = ctx.actions.declare_file(ctx.label.name + ".GeneratedMSBuildEditorConfig.editorconfig")
         ctx.actions.write(build_properties, """is_global = true
 build_property.TargetFramework = {tfm}
@@ -821,7 +822,7 @@ implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
 
     # Inputs strictly limited to srcs, resources, toolchain ref_pack, analyzers, and transitive_compile_refs
     direct_inputs = [toolchain.csc_dll] + shared_srcs + resource_files + editorconfig_files + additional_files + internal_refs.values() + global_configs
-    transitive_inputs = [toolchain.ref_pack, net_analyzers, depset(razor_generator), analyzers_depset] + ([depset(dep_compile_refs)] if dropped else transitive_compile_depsets) + aspnet_depsets
+    transitive_inputs = [toolchain.ref_pack, net_analyzers, depset(web_analyzers + razor_generator), analyzers_depset] + ([depset(dep_compile_refs)] if dropped else transitive_compile_depsets) + aspnet_depsets
 
     # Bazel keys a persistent worker on its tools, so a changed CscWorker.dll starts a new worker.
     worker_tools = toolchain.csc_worker_files
