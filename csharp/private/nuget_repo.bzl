@@ -352,11 +352,18 @@ def _nuget_package_repo_impl(repository_ctx):
         # Microsoft.CodeAnalysis.NetAnalyzers ships an AnalysisLevel config per version in buildTransitive/config,
         # and its targets pass the one for the project's AnalysisLevel. Other analyzer packages, such as
         # Microsoft.CodeAnalysis.Analyzers, ship configs there too, which dotnet build leaves alone.
-        if pkg_id.lower() == QUIRKS.net_analyzers.package_id.lower() and _has_files(repository_ctx.path("buildTransitive/config")):
+        level_configs = pkg_id.lower() == QUIRKS.net_analyzers.package_id.lower() and _has_files(repository_ctx.path("buildTransitive/config"))
+
+        # A global config the package's targets add as an EditorConfigFiles item.
+        editorconfig = pkg_id.lower() == QUIRKS.mstest_analyzers.package_id.lower() and repository_ctx.path(QUIRKS.mstest_analyzers.editorconfig_files).exists
+        if level_configs or editorconfig:
             lines.append("csharp_analyzer_import(")
             lines.append('    name = "analyzers",')
             lines.append("    analyzers = {},".format(analyzer_dlls))
-            lines.append('    analysis_level_configs = glob(["{}"], allow_empty = True),'.format(QUIRKS.net_analyzers.analysis_level_configs))
+            if level_configs:
+                lines.append('    analysis_level_configs = glob(["{}"], allow_empty = True),'.format(QUIRKS.net_analyzers.analysis_level_configs))
+            if editorconfig:
+                lines.append('    editorconfig_files = ["{}"],'.format(QUIRKS.mstest_analyzers.editorconfig_files))
             lines.append('    nuget_package = "{}",'.format(nuget_package))
         else:
             lines.append("csharp_analyzer_library(")

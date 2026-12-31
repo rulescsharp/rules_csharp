@@ -21,7 +21,3 @@ Every row names a test in `tests/analysis/BUILD.bazel`. The SDK rows share `sdk_
 ## Guard
 
 `tools/check_quirks.py` runs in the Starlark CI job. It tokenizes `csharp/private/*.bzl` other than the table and the generated `sdk_versions.bzl`, and fails on any plain string literal that is a dotted Microsoft, System, MSTest, xUnit, NUnit, Coverlet, Grpc or Google name. Doc strings and source templates carry names inside longer text and pass. It also fails when a row names a test that does not exist.
-
-## Not in the table yet
-
-MSTest.Analyzers adds `globalconfigs/mstest-default.globalconfig` as an editorconfig through its buildTransitive targets. Bazel can't pass it the same way yet, because a package with no analyzers of its own, like MSTest.TestFramework, does not pass on the analyzers of its dependencies, so MSTest.Analyzers never reaches the compile. That needs its own change first.
