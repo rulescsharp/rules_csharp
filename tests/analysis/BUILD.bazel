@@ -56,6 +56,7 @@ load(
     "sdk_ca_analyzers_action_test",
     "sdk_ca_analyzers_package_action_test",
     "sdk_ca_analyzers_package_cs_only_action_test",
+    "sdk_quirks_action_test",
     "target_framework_action_test",
     "test_invariant_default_action_test",
     "toolchain_path_mapping_test",
@@ -63,6 +64,7 @@ load(
     "web_analyzers_action_test",
     "web_sdk_action_test",
     "worker_sdk_action_test",
+    "xunit3_entry_point_action_test",
 )
 load(":ide_tests.bzl", "ide_project_test", "ide_skipped_test", "minimal_csharp_info")
 
@@ -1786,4 +1788,61 @@ expect_failure_test(
     name = "same_name_analyzers_test",
     message = "passes two files named Same.Name.dll",
     target_under_test = ":same_name_analyzers_lib",
+)
+
+# One test per SDK row of csharp/private/quirks.bzl.
+sdk_quirks_action_test(
+    name = "sdk_quirks_action_test",
+    sdk = "Microsoft.NET.Sdk",
+    target_under_test = ":cross_app",
+)
+
+sdk_quirks_action_test(
+    name = "razor_sdk_quirks_action_test",
+    sdk = "Microsoft.NET.Sdk.Razor",
+    target_under_test = ":razor_class_app",
+)
+
+sdk_quirks_action_test(
+    name = "web_sdk_quirks_action_test",
+    sdk = "Microsoft.NET.Sdk.Web",
+    target_under_test = ":web_app",
+)
+
+csharp_binary(
+    name = "worker_app",
+    srcs = ["CrossApp.cs"],
+    sdk = "Microsoft.NET.Sdk.Worker",
+    tags = ["manual"],
+    target_framework = "net10.0",
+    deps = ["@nuget//:Microsoft.Extensions.Hosting"],
+)
+
+sdk_quirks_action_test(
+    name = "worker_sdk_quirks_action_test",
+    sdk = "Microsoft.NET.Sdk.Worker",
+    target_under_test = ":worker_app",
+)
+
+csharp_test(
+    name = "xunit3_library_test",
+    srcs = ["LibA.cs"],
+    tags = ["manual"],
+    target_type = "library",
+    deps = [
+        "@xunit3_nuget//:Microsoft.NET.Test.Sdk",
+        "@xunit3_nuget//:xunit.runner.visualstudio",
+        "@xunit3_nuget//:xunit.v3",
+    ],
+)
+
+xunit3_entry_point_action_test(
+    name = "xunit3_entry_point_action_test",
+    target_under_test = ":xunit3_library_test",
+    xunit_v3 = True,
+)
+
+xunit3_entry_point_action_test(
+    name = "no_xunit3_entry_point_action_test",
+    target_under_test = ":pdb_library_test",
 )

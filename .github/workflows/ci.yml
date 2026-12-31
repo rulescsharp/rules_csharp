@@ -571,6 +571,10 @@ jobs:
             --warnings=-function-docstring-args,-function-docstring-return,-module-docstring,-bzl-visibility,-make-location \
             < "$RUNNER_TEMP/starlark_files"
 
+      - name: Keep package and SDK special cases in one table
+        # Rule logic reads them from csharp/private/quirks.bzl, and each row names the test that covers it.
+        run: python3 tools/check_quirks.py
+
   conformance:
     name: dotnet build conformance
     runs-on: ubuntu-latest

@@ -704,7 +704,7 @@ namespace RulesCsharp.Tools
         // Codes the SDK puts in NoWarn itself. compile always passes CS1701 and CS1702, and NU codes are for restore.
         private static bool ImplicitNoWarn(string code) =>
             code is "1701" or "1702" or "CS1701" or "CS1702" || code.StartsWith("NU", StringComparison.OrdinalIgnoreCase);
-        // The namespaces implicit_usings adds for each sdk and framework, as compile.bzl writes them. Other SDK usings,
+        // The namespaces implicit_usings adds for each sdk and framework, as csharp/private/quirks.bzl lists them. Other SDK usings,
         // such as the Windows Forms ones, stay in usings.
         private static HashSet<string> RuleImplicitUsings(string sdk, string framework)
         {

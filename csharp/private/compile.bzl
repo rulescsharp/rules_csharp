@@ -4,9 +4,10 @@ load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
 load("@dotnet_toolchains//:defs.bzl", "DEFAULT_TARGET_FRAMEWORK")
 load(":common.bzl", "CSHARP_TOOLCHAIN", "TARGET_FRAMEWORKS", "TARGET_FRAMEWORK_DOC", "TARGET_FRAMEWORK_FLAG_ATTR", "assembly_copies", "base64", "csharp_toolchain", "target_framework_transition")
 load(":providers.bzl", "CSharpAnalyzerInfo", "CSharpInfo")
+load(":quirks.bzl", "QUIRKS")
 load(":toolchain_impl.bzl", "SEALED_DOTNET_ENV")
 
-_ASPNETCORE_APP = "Microsoft.AspNetCore.App"
+_ASPNETCORE_APP = QUIRKS.aspnetcore_app.name
 
 # Shared frameworks the toolchain ships reference assemblies for. Microsoft.NETCore.App is always referenced.
 _SUPPORTED_FRAMEWORK_REFERENCES = [_ASPNETCORE_APP]
@@ -222,8 +223,9 @@ def framework_references(ctx, deps):
                 ", ".join(_SUPPORTED_FRAMEWORK_REFERENCES),
             ))
         own.append(name)
-    if getattr(ctx.attr, "sdk", "") == "Microsoft.NET.Sdk.Web":
-        own.append(_ASPNETCORE_APP)
+    sdk = QUIRKS.sdks.get(getattr(ctx.attr, "sdk", ""))
+    if sdk:
+        own.extend(sdk.framework_references)
 
     # CSharpInfo created by an older rules_csharp has no framework_references field.
     transitive = [dep[CSharpInfo].framework_references for dep in deps if CSharpInfo in dep]
@@ -376,8 +378,9 @@ def compile_assembly(ctx, srcs, deps, exports, target_framework, is_analyzer = F
     razor_srcs = [s for s in srcs if s.extension in ("razor", "cshtml")]
     srcs = [s for s in srcs if s.extension not in ("razor", "cshtml")]
     if razor_srcs:
-        if getattr(ctx.attr, "sdk", "") not in ("Microsoft.NET.Sdk.Razor", "Microsoft.NET.Sdk.Web"):
-            fail("%s: Razor srcs (%s) need sdk = \"Microsoft.NET.Sdk.Razor\" or \"Microsoft.NET.Sdk.Web\", which bring the Razor source generator, the same as dotnet build." % (ctx.label, razor_srcs[0].basename))
+        razor_sdks = [name for name, sdk in sorted(QUIRKS.sdks.items()) if sdk.razor]
+        if getattr(ctx.attr, "sdk", "") not in razor_sdks:
+            fail("%s: Razor srcs (%s) need sdk = %s, which bring the Razor source generator, the same as dotnet build." % (ctx.label, razor_srcs[0].basename, " or ".join(['"%s"' % name for name in razor_sdks])))
         if not toolchain.razor_generator.to_list() or not toolchain.sdk_version:
             fail("%s: Razor srcs need a C# toolchain with razor_generator and sdk_version, which this toolchain lacks." % ctx.label)
 
@@ -425,7 +428,7 @@ def compile_assembly(ctx, srcs, deps, exports, target_framework, is_analyzer = F
         razor_sources = razor_srcs,
         output_type = "Exe" if getattr(ctx.attr, "target_type", "library") == "exe" else "Library",
         output_assembly = assembly,
-        sdk = getattr(ctx.attr, "sdk", "Microsoft.NET.Sdk"),
+        sdk = getattr(ctx.attr, "sdk", QUIRKS.default_sdk),
         defines = list(getattr(ctx.attr, "defines", [])),
         langversion = getattr(ctx.attr, "langversion", ""),
         nullable = getattr(ctx.attr, "nullable", "") or "enable",
@@ -529,6 +532,7 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
         args.append(_expand_option(ctx, opt))
 
     sdk_flavor = compilation.sdk
+    sdk_quirks = QUIRKS.sdks.get(sdk_flavor, QUIRKS.sdks[QUIRKS.default_sdk])
     uses_aspnetcore = _ASPNETCORE_APP in compilation.framework_references
     aspnet_depsets = []
     if uses_aspnetcore and toolchain.aspnetcore_ref_pack:
@@ -539,9 +543,9 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
     if uses_aspnetcore:
         pack_analyzers.append(toolchain.aspnetcore_ref_pack_analyzers)
 
-    # The SDK lets the validations generator intercept AddValidation from net10.0 on, in every project.
-    if major >= 10 and "Microsoft.Extensions.Validation.Generated" not in interceptors_namespaces:
-        interceptors_namespaces.append("Microsoft.Extensions.Validation.Generated")
+    validation = QUIRKS.validation_interceptors
+    if major >= validation.since and validation.namespace not in interceptors_namespaces:
+        interceptors_namespaces.append(validation.namespace)
     if interceptors_namespaces:
         args.append("-features:InterceptorsNamespaces=" + ";".join(interceptors_namespaces))
 
@@ -632,7 +636,7 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
     analysis_level_configs = toolchain.analysis_level_configs
     net_analyzers = toolchain.net_analyzers
     package_names = {a.basename: True for a in analyzers}
-    if "Microsoft.CodeAnalysis.NetAnalyzers.dll" in package_names or "Microsoft.CodeAnalysis.CSharp.NetAnalyzers.dll" in package_names:
+    if [dll for dll in QUIRKS.net_analyzers.dlls if dll in package_names]:
         # The SDK drops its copy of each analyzer dll the package supplies, matched by file name. The package keeps
         # Microsoft.CodeAnalysis.NetAnalyzers.dll in analyzers/dotnet and the C# one in analyzers/dotnet/cs, so
         # a package may bring only one of them.
@@ -640,7 +644,7 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
         analysis_level_configs = {a.basename: a for a in all_analyzers if a.extension == "globalconfig"} or analysis_level_configs
     analysis_level_config = analysis_level_configs.get("analysislevel_%d_default.globalconfig" % major)
     razor_generator = toolchain.razor_generator.to_list() if razor_srcs else []
-    web_analyzers = toolchain.web_analyzers.to_list() if sdk_flavor == "Microsoft.NET.Sdk.Web" else []
+    web_analyzers = toolchain.web_analyzers.to_list() if sdk_quirks.web_analyzers else []
     for analyzer in net_analyzers.to_list() + web_analyzers + razor_generator + analyzers:
         args.append(("-analyzer:%s", analyzer))
     if analysis_level_config:
@@ -694,45 +698,22 @@ build_property._SupportedPlatformList = Linux,macOS,Windows
     synthesized_srcs = []
     namespaces = []
     if compilation.implicit_usings:
-        # RuleImplicitUsings in tools/CsprojSync.cs keeps a copy of these for sync --from-csproj.
-        namespaces = [
-            "System",
-            "System.Collections.Generic",
-            "System.IO",
-            "System.Linq",
-            "System.Net.Http",
-            "System.Threading",
-            "System.Threading.Tasks",
-        ]
-
-        # The SDK adds System.Net.Http.Json from net11.0 on, the Web SDK for every framework.
-        if major >= 11 or sdk_flavor == "Microsoft.NET.Sdk.Web":
-            namespaces.append("System.Net.Http.Json")
-
-        # The same usings the Web and Worker SDKs add in MSBuild
-        if sdk_flavor == "Microsoft.NET.Sdk.Web":
-            namespaces.extend([
-                "Microsoft.AspNetCore.Builder",
-                "Microsoft.AspNetCore.Hosting",
-                "Microsoft.AspNetCore.Http",
-                "Microsoft.AspNetCore.Routing",
-            ])
-        if sdk_flavor in ("Microsoft.NET.Sdk.Web", "Microsoft.NET.Sdk.Worker"):
-            namespaces.extend([
-                "Microsoft.Extensions.Configuration",
-                "Microsoft.Extensions.DependencyInjection",
-                "Microsoft.Extensions.Hosting",
-                "Microsoft.Extensions.Logging",
-            ])
-        if sdk_flavor == "Microsoft.NET.Sdk.Worker" and not uses_aspnetcore and not [
+        namespaces = list(QUIRKS.implicit_usings.namespaces)
+        for since, added in sorted(QUIRKS.implicit_usings.since.items()):
+            if major >= since:
+                namespaces.extend(added)
+        for ns in sdk_quirks.implicit_usings:
+            if ns not in namespaces:
+                namespaces.append(ns)
+        if sdk_quirks.hosting_reference and not uses_aspnetcore and not [
             ref
             for ref in all_compile_refs
-            if ref.basename.startswith("Microsoft.Extensions.Hosting.Abstractions.")
+            if ref.basename.startswith(sdk_quirks.hosting_reference)
         ]:
             # The Worker SDK adds no reference for these usings. MSBuild projects get one from a package.
-            fail("""{} uses sdk = "Microsoft.NET.Sdk.Worker", whose implicit usings need the Microsoft.Extensions \
+            fail("""{} uses sdk = "{}", whose implicit usings need the Microsoft.Extensions \
 hosting assemblies. Add framework_references = ["{}"], depend on the Microsoft.Extensions.Hosting NuGet package, or set \
-implicit_usings = False.""".format(ctx.label, _ASPNETCORE_APP))
+implicit_usings = False.""".format(ctx.label, sdk_flavor, _ASPNETCORE_APP))
     namespaces = list(namespaces)
     for ns in compilation.usings:
         if not ns or " " in ns or "=" in ns:
@@ -1357,14 +1338,9 @@ _COMMON_ATTRS = {
         doc = WARNING_LEVEL_DOC,
     ),
     "sdk": attr.string(
-        default = "Microsoft.NET.Sdk",
+        default = QUIRKS.default_sdk,
         doc = SDK_DOC,
-        values = [
-            "Microsoft.NET.Sdk",
-            "Microsoft.NET.Sdk.Razor",
-            "Microsoft.NET.Sdk.Web",
-            "Microsoft.NET.Sdk.Worker",
-        ],
+        values = sorted(QUIRKS.sdks),
     ),
     "srcs": attr.label_list(
         allow_files = [".cs", ".razor", ".cshtml"],

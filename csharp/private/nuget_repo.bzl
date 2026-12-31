@@ -8,6 +8,7 @@ load(
 )
 load(":common.bzl", "TARGET_FRAMEWORKS")
 load(":nupkg.bzl", "build_references", "file_url", "nearest_framework", _interceptors_namespaces = "interceptors_namespaces", _removes_own_analyzers = "removes_own_analyzers")
+load(":quirks.bzl", "QUIRKS")
 
 SUPPORTED_RIDS = {
     "osx-arm64": "@rules_csharp//csharp/constraints:osx_arm64",
@@ -351,11 +352,11 @@ def _nuget_package_repo_impl(repository_ctx):
         # Microsoft.CodeAnalysis.NetAnalyzers ships an AnalysisLevel config per version in buildTransitive/config,
         # and its targets pass the one for the project's AnalysisLevel. Other analyzer packages, such as
         # Microsoft.CodeAnalysis.Analyzers, ship configs there too, which dotnet build leaves alone.
-        if pkg_id.lower() == "microsoft.codeanalysis.netanalyzers" and _has_files(repository_ctx.path("buildTransitive/config")):
+        if pkg_id.lower() == QUIRKS.net_analyzers.package_id.lower() and _has_files(repository_ctx.path("buildTransitive/config")):
             lines.append("csharp_analyzer_import(")
             lines.append('    name = "analyzers",')
             lines.append("    analyzers = {},".format(analyzer_dlls))
-            lines.append('    analysis_level_configs = glob(["buildTransitive/config/analysislevel_*_default.globalconfig"], allow_empty = True),')
+            lines.append('    analysis_level_configs = glob(["{}"], allow_empty = True),'.format(QUIRKS.net_analyzers.analysis_level_configs))
             lines.append('    nuget_package = "{}",'.format(nuget_package))
         else:
             lines.append("csharp_analyzer_library(")

@@ -3,6 +3,7 @@
 load(":common.bzl", "CSHARP_TOOLCHAIN", "TARGET_FRAMEWORKS", "TARGET_FRAMEWORK_DOC", "TARGET_FRAMEWORK_FLAG_ATTR", "assembly_copies", "csharp_toolchain", "target_framework_transition")
 load(":compile.bzl", "ADDITIONAL_COMPILER_OPTIONS_DOC", "ADDITIONAL_FILES_DOC", "ALLOW_UNSAFE_BLOCKS_DOC", "COPY_TO_OUTPUT_DOC", "DATA_DOC", "DEFINES_DOC", "EDITORCONFIG_FILES_DOC", "FRAMEWORK_REFERENCES_DOC", "GENERATE_ASSEMBLY_INFO_DOC", "GENERATE_DOCUMENTATION_FILE_DOC", "INTERNALS_VISIBLE_TO_DOC", "LANGVERSION_DOC", "NATIVE_LIBS_DOC", "NULLABLE_DOC", "OUTPUT_ASSEMBLY_DOC", "REFERENCE_ALIASES_DOC", "RESOURCES_DOC", "SDK_DOC", "SRCS_DOC", "USINGS_DOC", "VERSION_DOC", "WARNING_LEVEL_DOC", "compile_assembly", "library_runfiles", "output_assembly", "own_content")
 load(":providers.bzl", "CSharpAnalyzerInfo", "CSharpInfo")
+load(":quirks.bzl", "QUIRKS")
 load(":toolchain_impl.bzl", "SEALED_DOTNET_ENV")
 
 def _rlocation_path(ctx, f):
@@ -116,7 +117,7 @@ def _binary_common_impl(ctx, is_test = False):
     # xUnit v3 test assemblies are programs. Its VSTest adapter starts the test's apphost, and the Main
     # comes from xunit.v3.core's MSBuild targets, so a library test on xunit.v3 gets that same Main.
     xunit_v3 = is_test and ctx.attr.target_type == "library" and any([
-        f.basename == "xunit.v3.core.dll"
+        f.basename == QUIRKS.xunit_v3.entry_point_dll
         for dep in ctx.attr.deps
         if CSharpInfo in dep
         for f in dep[CSharpInfo].transitive_runtime_dlls.to_list()
@@ -131,7 +132,8 @@ def _binary_common_impl(ctx, is_test = False):
 
     # Like the Web SDK's MvcApplicationPartsDiscovery.targets, an app names each library with Razor pages or views as
     # an MVC application part, so MapRazorPages and MVC find them.
-    if ctx.attr.sdk == "Microsoft.NET.Sdk.Web":
+    sdk_quirks = QUIRKS.sdks[ctx.attr.sdk]
+    if sdk_quirks.application_parts:
         parts = {
             a.runtime_dll.basename[:-len(".dll")]: None
             for a in depset(order = "preorder", transitive = [
@@ -196,19 +198,16 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
         "name": "%s",
         "version": "%s"
       }""" % (name, framework_version)
-            for name in ["Microsoft.NETCore.App"] + sorted(frameworks)
+            for name in [QUIRKS.netcore_app.name] + sorted(frameworks)
         ])
     else:
         framework_section = """    "framework": {
-      "name": "Microsoft.NETCore.App",
+      "name": "%s",
       "version": "%s"
-    },""" % framework_version
+    },""" % (QUIRKS.netcore_app.name, framework_version)
 
-    config_properties = {"System.Reflection.NullabilityInfoContext.IsSupported": True}
-
-    # Like dotnet build, only the Web SDK turns on server GC.
-    if getattr(ctx.attr, "sdk", "") == "Microsoft.NET.Sdk.Web":
-        config_properties["System.GC.Server"] = True
+    config_properties = dict(QUIRKS.runtime_config.properties)
+    config_properties.update(sdk_quirks.runtime_config)
     for k, v in ctx.attr.runtime_config_options.items():
         config_properties[k] = _config_value(v)
     config_properties = {k: config_properties[k] for k in sorted(config_properties)}
@@ -425,7 +424,7 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
     # the Windows apphost would resolve against the bazel-bin path without following its junction.
     # The patcher makes the links, so the action needs no shell on any exec platform.
     extra_output_files = [apphost for apphost, _ in apphosts[1:]]
-    layout = _runtime_layout(toolchain.runtime_pack.to_list(), ["Microsoft.NETCore.App"] + frameworks)
+    layout = _runtime_layout(toolchain.runtime_pack.to_list(), [QUIRKS.netcore_app.name] + frameworks)
 
     # A library test runs vstest on this muxer. Next to the app it would collide with a target named dotnet.
     layout[target_muxer.basename] = target_muxer
@@ -537,8 +536,8 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
 
     # Without its own testhost, vstest falls back to the SDK's, whose deps.json points into a NuGet
     # cache the test never sees, so the run aborts on the first testhost dependency it can't find.
-    if launcher_dll and prefix + "testhost.dll" not in runfiles_symlinks:
-        fail("{} is a library test with no testhost.dll next to it. Add Microsoft.NET.Test.Sdk to deps.".format(ctx.label))
+    if launcher_dll and prefix + QUIRKS.test_sdk.testhost not in runfiles_symlinks:
+        fail("{} is a library test with no {} next to it. Add {} to deps.".format(ctx.label, QUIRKS.test_sdk.testhost, QUIRKS.test_sdk.package_id))
 
     coverlet_dll = ""
     coverage_includes = []
@@ -557,7 +556,7 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
         for f in ctx.files._coverlet:
             # Keep the package layout so runtimes/<rid> copies never shadow the portable ones.
             coverage_files["coverlet/" + f.short_path.split("tools/net8.0/any/", 1)[1]] = f
-            if f.basename == "coverlet.console.dll":
+            if f.basename == QUIRKS.coverlet.console_dll:
                 coverlet_dll = "coverlet/" + f.basename
         if ctx.coverage_instrumented():
             # With --instrument_test_targets the test's own pdb goes next to its dll in runfiles too.
@@ -597,7 +596,7 @@ name is unique.""".format(ctx.label, f.basename.removesuffix(".dll"), other.owne
         test_apphost = apphosts[1][0].basename if xunit_v3 else ""
 
         # Tests run in invariant mode unless the runtime config sets it.
-        invariant_default = "System.Globalization.Invariant" not in ctx.attr.runtime_config_options
+        invariant_default = QUIRKS.invariant_globalization.property not in ctx.attr.runtime_config_options
 
         coverage_script = None
         if is_windows and coverlet_dll:
@@ -928,7 +927,7 @@ exit $EXIT_CODE
 
         # The web and worker hosts default the content root to the working directory, which bazel run
         # sets to the runfiles root. "." resolves against the app's own directory, where content lands.
-        run_env = {"DOTNET_CONTENTROOT": "."} if ctx.attr.sdk in ("Microsoft.NET.Sdk.Web", "Microsoft.NET.Sdk.Worker") else {}
+        run_env = {"DOTNET_CONTENTROOT": "."} if sdk_quirks.content_root else {}
         for k, v in ctx.attr.env.items():
             run_env[k] = _expand_env(ctx, v)
         run_env["DOTNET_ROOT"] = run_dotnet_root
@@ -1161,14 +1160,9 @@ _BINARY_ATTRS = {
         doc = WARNING_LEVEL_DOC,
     ),
     "sdk": attr.string(
-        default = "Microsoft.NET.Sdk",
+        default = QUIRKS.default_sdk,
         doc = SDK_DOC,
-        values = [
-            "Microsoft.NET.Sdk",
-            "Microsoft.NET.Sdk.Razor",
-            "Microsoft.NET.Sdk.Web",
-            "Microsoft.NET.Sdk.Worker",
-        ],
+        values = sorted(QUIRKS.sdks),
     ),
     "srcs": attr.label_list(
         allow_files = [".cs", ".razor", ".cshtml"],
