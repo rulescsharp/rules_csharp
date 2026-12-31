@@ -2,7 +2,7 @@
 
 `tests/conformance/corpus.sh` also builds five pinned open-source repositories and writes the pass rates for each repository to the CI job summary. These repositories are known to build only in part.
 
-Templates from `dotnet new` with the toolchain's .NET SDK 10.0.116, Linux x86_64, 2026-12-31.
+Templates from `dotnet new` with the toolchain's .NET SDK 10.0.116, Linux x86_64, 2027-01-01.
 Each project gets the BUILD files that `sync --from-csproj` writes, with no edits.
 Compiler inputs match when the normalized csc command line of `dotnet build` equals the CSharpCompile action from `bazel aquery`.
 That is the strictest check, and the differences listed below are the gaps left to close.
@@ -18,9 +18,9 @@ That is the strictest check, and the differences listed below are the gaps left 
 | webapp | yes | yes | no |  |
 | blazor | yes | yes | no |  |
 | blazorwasm | yes | yes | no |  |
-| xunit | yes | yes | no |  |
-| nunit | yes | yes | no |  |
-| mstest | yes | yes | no |  |
+| xunit | yes | yes | yes |  |
+| nunit | yes | yes | yes |  |
+| mstest | yes | yes | yes |  |
 | mvc | yes | yes | no |  |
 | razorclasslib | yes | yes | no |  |
 | webapiaot | yes | yes | no |  |
@@ -29,7 +29,7 @@ That is the strictest check, and the differences listed below are the gaps left 
 | --- | --- | --- |
 | dotnet build | 15 of 15 | 100% |
 | Bazel build, no hand edits | 15 of 15 | 100% |
-| Compiler inputs match | 5 of 15 | 33% |
+| Compiler inputs match | 8 of 15 | 53% |
 
 ## Compiler input differences
 
@@ -39,6 +39,7 @@ That is the strictest check, and the differences listed below are the gaps left 
 bazel only: reference:GrpcService_cs_proto.ref.dll
 dotnet only: src:Greet.cs
 dotnet only: src:GreetGrpc.cs
+bazel only: src:GrpcService.MvcApplicationPartsAssemblyInfo.cs
 bazel ran 2 CSharpCompile actions, only the first was compared
 ```
 
@@ -64,30 +65,7 @@ dotnet only: features:interceptorsnamespaces=microsoft.aspnetcore.http.generated
 bazel only: features:interceptorsnamespaces=microsoft.extensions.validation.generated
 dotnet only: platform:anycpu
 dotnet only: reference:Microsoft.DotNet.HotReload.WebAssembly.Browser.dll
-```
-
-### xunit
-
-```
-dotnet only: src:Microsoft.NET.Test.Sdk.Program.cs
-dotnet only: target:exe
-bazel only: target:library
-```
-
-### nunit
-
-```
-dotnet only: src:Microsoft.NET.Test.Sdk.Program.cs
-dotnet only: target:exe
-bazel only: target:library
-```
-
-### mstest
-
-```
-dotnet only: src:Microsoft.NET.Test.Sdk.Program.cs
-dotnet only: target:exe
-bazel only: target:library
+bazel only: src:BlazorWasmApp.MvcApplicationPartsAssemblyInfo.cs
 ```
 
 ### mvc
