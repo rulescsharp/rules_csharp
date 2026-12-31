@@ -58,8 +58,6 @@ bazel only: analyzerconfig:.editorconfig
 
 ```
 bazel only: analyzerconfig:.editorconfig
-dotnet only: src:EmbeddedAttribute.cs
-dotnet only: src:ValidatableTypeAttribute.cs
 ```
 
 ### blazorwasm
@@ -72,8 +70,6 @@ dotnet only: features:interceptorsnamespaces=microsoft.aspnetcore.http.generated
 bazel only: features:interceptorsnamespaces=microsoft.extensions.validation.generated
 dotnet only: platform:anycpu
 dotnet only: reference:Microsoft.DotNet.HotReload.WebAssembly.Browser.dll
-dotnet only: src:EmbeddedAttribute.cs
-dotnet only: src:ValidatableTypeAttribute.cs
 ```
 
 ### xunit
@@ -110,8 +106,6 @@ bazel only: analyzerconfig:.editorconfig
 
 ```
 bazel only: analyzerconfig:.editorconfig
-dotnet only: src:EmbeddedAttribute.cs
-dotnet only: src:ValidatableTypeAttribute.cs
 ```
 
 ### webapiaot
