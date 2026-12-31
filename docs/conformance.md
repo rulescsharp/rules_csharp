@@ -2,7 +2,7 @@
 
 `tests/conformance/corpus.sh` also builds five pinned open-source repositories and writes the pass rates for each repository to the CI job summary. These repositories are known to build only in part.
 
-Templates from `dotnet new` with the toolchain's .NET SDK 10.0.116, Linux x86_64, 2026-12-30.
+Templates from `dotnet new` with the toolchain's .NET SDK 10.0.116, Linux x86_64, 2026-12-31.
 Each project gets the BUILD files that `sync --from-csproj` writes, with no edits.
 Compiler inputs match when the normalized csc command line of `dotnet build` equals the CSharpCompile action from `bazel aquery`.
 That is the strictest check, and the differences listed below are the gaps left to close.
@@ -13,7 +13,7 @@ That is the strictest check, and the differences listed below are the gaps left 
 | classlib | yes | yes | yes |  |
 | web | yes | yes | no |  |
 | webapi | yes | yes | no |  |
-| worker | yes | yes | no |  |
+| worker | yes | yes | yes |  |
 | grpc | yes | no | no | Bazel build failed: Services/GreeterService.cs(5,63): error CS0246: The type or namespace name 'Greeter' could not be found (are you missing a using directive or an assembly reference?) |
 | webapp | yes | yes | no |  |
 | blazor | yes | yes | no |  |
@@ -29,7 +29,7 @@ That is the strictest check, and the differences listed below are the gaps left 
 | --- | --- | --- |
 | dotnet build | 15 of 15 | 100% |
 | Bazel build, no hand edits | 14 of 15 | 93% |
-| Compiler inputs match | 2 of 15 | 13% |
+| Compiler inputs match | 3 of 15 | 20% |
 
 ## Compiler input differences
 
@@ -52,13 +52,6 @@ dotnet only: features:use-roslyn-tokenizer=true
 dotnet only: src:WebApi.MvcApplicationPartsAssemblyInfo.cs
 ```
 
-### worker
-
-```
-dotnet only: analyzer:Microsoft.Extensions.Logging.Generators.dll
-dotnet only: analyzer:Microsoft.Extensions.Options.SourceGeneration.dll
-```
-
 ### webapp
 
 ```
@@ -78,10 +71,6 @@ dotnet only: src:ValidatableTypeAttribute.cs
 ```
 dotnet only: analyzer:ILLink.CodeFixProvider.dll
 dotnet only: analyzer:ILLink.RoslynAnalyzer.dll
-dotnet only: analyzer:Microsoft.AspNetCore.Components.Analyzers.dll
-dotnet only: analyzer:Microsoft.Extensions.Logging.Generators.dll
-dotnet only: analyzer:Microsoft.Extensions.Options.SourceGeneration.dll
-dotnet only: analyzer:Microsoft.Extensions.Validation.ValidationsGenerator.dll
 bazel only: analyzerconfig:.editorconfig
 dotnet only: features:interceptorsnamespaces=microsoft.aspnetcore.http.generated;microsoft.extensions.validation.generated
 bazel only: features:interceptorsnamespaces=microsoft.extensions.validation.generated
@@ -94,8 +83,6 @@ dotnet only: src:ValidatableTypeAttribute.cs
 ### xunit
 
 ```
-dotnet only: analyzer:xunit.analyzers.dll
-dotnet only: analyzer:xunit.analyzers.fixes.dll
 dotnet only: src:Microsoft.NET.Test.Sdk.Program.cs
 dotnet only: target:exe
 bazel only: target:library
@@ -112,8 +99,6 @@ bazel only: target:library
 ### mstest
 
 ```
-dotnet only: analyzer:MSTest.Analyzers.CodeFixes.dll
-dotnet only: analyzer:MSTest.Analyzers.dll
 dotnet only: analyzerconfig:mstest-default.globalconfig
 dotnet only: src:Microsoft.NET.Test.Sdk.Program.cs
 dotnet only: target:exe
@@ -129,10 +114,6 @@ bazel only: analyzerconfig:.editorconfig
 ### razorclasslib
 
 ```
-dotnet only: analyzer:Microsoft.AspNetCore.Components.Analyzers.dll
-dotnet only: analyzer:Microsoft.Extensions.Logging.Generators.dll
-dotnet only: analyzer:Microsoft.Extensions.Options.SourceGeneration.dll
-dotnet only: analyzer:Microsoft.Extensions.Validation.ValidationsGenerator.dll
 bazel only: analyzerconfig:.editorconfig
 dotnet only: src:EmbeddedAttribute.cs
 dotnet only: src:ValidatableTypeAttribute.cs
