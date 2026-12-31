@@ -47,6 +47,7 @@ load(
     "razor_app_parts_test",
     "razor_binary_content_root_test",
     "razor_config_test",
+    "razor_embedded_validation_test",
     "razor_generator_only_action_test",
     "razor_sdk_action_test",
     "reference_aliases_action_test",
@@ -491,6 +492,51 @@ csharp_library(
 razor_sdk_action_test(
     name = "razor_sdk_action_test",
     target_under_test = ":razor_class_lib",
+)
+
+# From net10.0 on, the Razor SDK writes embedded validation attributes and their global using when a target has
+# .razor components. The source uses the attribute unqualified, so it compiles only with that using.
+csharp_library(
+    name = "razor_embedded_validation_lib",
+    srcs = [
+        "EmbeddedValidation.cs",
+        "Hello.razor",
+    ],
+    framework_references = ["Microsoft.AspNetCore.App"],
+    implicit_usings = False,
+    sdk = "Microsoft.NET.Sdk.Razor",
+    target_framework = "net10.0",
+    usings = ["Microsoft.AspNetCore.Components"],
+)
+
+razor_embedded_validation_test(
+    name = "razor_embedded_validation_test",
+    embedded = True,
+    target_under_test = ":razor_embedded_validation_lib",
+)
+
+razor_embedded_validation_test(
+    name = "web_embedded_validation_test",
+    embedded = True,
+    target_under_test = ":razor_same_name_lib",
+)
+
+razor_embedded_validation_test(
+    name = "net8_no_embedded_validation_test",
+    target_under_test = ":razor_lib",
+)
+
+csharp_library(
+    name = "razor_pages_only_lib",
+    srcs = ["Pages/Index.cshtml"],
+    sdk = "Microsoft.NET.Sdk.Web",
+    tags = ["manual"],
+    target_framework = "net10.0",
+)
+
+razor_embedded_validation_test(
+    name = "cshtml_no_embedded_validation_test",
+    target_under_test = ":razor_pages_only_lib",
 )
 
 # Only the web and worker hosts default the content root, so a Razor class library binary keeps the run directory.
