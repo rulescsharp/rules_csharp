@@ -61,6 +61,7 @@ bzl_library(
     deps = [
         ":common_bzl",
         ":providers_bzl",
+        ":quirks_bzl",
         ":toolchain_impl_bzl",
         "@bazel_skylib//rules:common_settings",
         "@dotnet_toolchains//:defs_bzl",
@@ -74,6 +75,7 @@ bzl_library(
         ":common_bzl",
         ":compile_bzl",
         ":providers_bzl",
+        ":quirks_bzl",
         ":toolchain_impl_bzl",
     ],
 )
@@ -101,8 +103,14 @@ bzl_library(
     deps = [
         ":common_bzl",
         ":nupkg_bzl",
+        ":quirks_bzl",
         "@bazel_tools//tools/build_defs/repo:utils.bzl",
     ],
+)
+
+bzl_library(
+    name = "quirks_bzl",
+    srcs = ["quirks.bzl"],
 )
 
 bzl_library(
