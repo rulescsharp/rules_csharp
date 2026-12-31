@@ -46,6 +46,7 @@ load(
     "razor_app_parts_test",
     "razor_binary_content_root_test",
     "razor_config_test",
+    "razor_generator_only_action_test",
     "razor_sdk_action_test",
     "reference_aliases_action_test",
     "resolved_path_mapping",
@@ -365,6 +366,12 @@ razor_action_test(
 
 razor_action_test(
     name = "no_razor_action_test",
+    target_under_test = ":aspnetcore_lib",
+)
+
+# dotnet build passes the Razor generator and the Roslyn tokenizer to a web project without Razor files too.
+razor_generator_only_action_test(
+    name = "razor_generator_only_action_test",
     target_under_test = ":web_lib",
 )
 

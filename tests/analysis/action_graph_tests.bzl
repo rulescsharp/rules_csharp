@@ -1291,6 +1291,27 @@ def _razor_action_test_impl(ctx):
 
 razor_action_test = analysistest.make(_razor_action_test_impl, attrs = {"razor": attr.bool()})
 
+def _razor_generator_only_action_test_impl(ctx):
+    env = analysistest.begin(ctx)
+
+    compile_actions = [a for a in analysistest.target_actions(env) if a.mnemonic == "CSharpCompile"]
+    asserts.equals(env, 1, len(compile_actions))
+    argv = compile_actions[0].argv
+    inputs = [f.path for f in compile_actions[0].inputs.to_list()]
+    generator = [a.removeprefix("-analyzer:") for a in argv if a.startswith("-analyzer:") and "/Microsoft.NET.Sdk.Razor/source-generators/" in a]
+    names = [dll.rpartition("/")[2] for dll in generator]
+    asserts.true(env, "Microsoft.CodeAnalysis.Razor.Compiler.dll" in names, "Expected the Razor generator, got: %s" % argv)
+    for dll in generator:
+        asserts.true(env, dll in inputs, "Expected the generator %s in inputs" % dll)
+    asserts.true(env, "-features:use-roslyn-tokenizer=true" in argv, "Expected the Roslyn tokenizer, got: %s" % argv)
+    asserts.false(env, any(["_razor/" in a or a.endswith(".RazorAssemblyInfo.cs") for a in argv]), "Expected no Razor files or config, got: %s" % argv)
+    properties = _written_content(analysistest.target_actions(env), ".GeneratedMSBuildEditorConfig.editorconfig")
+    asserts.true(env, "build_property.RootNamespace = web_lib\n" in properties, properties)
+
+    return analysistest.end(env)
+
+razor_generator_only_action_test = analysistest.make(_razor_generator_only_action_test_impl)
+
 def _razor_config_test_impl(ctx):
     env = analysistest.begin(ctx)
 
@@ -1389,6 +1410,8 @@ def _sdk_quirks_action_test_impl(ctx):
     asserts.equals(env, 1, len(compile_actions))
     web = [a for a in compile_actions[0].argv if a.startswith("-analyzer:") and "/Microsoft.NET.Sdk.Web/analyzers/" in a]
     asserts.equals(env, row.web_analyzers, bool(web), "Web SDK analyzers: %s" % web)
+    razor = [a for a in compile_actions[0].argv if a.startswith("-analyzer:") and "/Microsoft.NET.Sdk.Razor/source-generators/" in a]
+    asserts.equals(env, row.razor, bool(razor), "Razor generator: %s" % razor)
 
     environment = target[RunEnvironmentInfo].environment
     asserts.equals(env, row.content_root, "DOTNET_CONTENTROOT" in environment, "DOTNET_CONTENTROOT in: %s" % environment)
