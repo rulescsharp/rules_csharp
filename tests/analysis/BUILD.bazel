@@ -435,15 +435,11 @@ csharp_library(
 
 razor_config_test(
     name = "razor_same_name_test",
-    additional_files = [
-        "razor_same_name_lib_razor/Sub/Hello.razor",
-        "razor_same_name_lib_razor/Hello.razor",
-    ],
-    config = [
-        "[/Sub/Hello.razor]\nbuild_metadata.AdditionalFiles.TargetPath = U3ViL0hlbGxvLnJhem9y\n",
-        "[/Hello.razor]\nbuild_metadata.AdditionalFiles.TargetPath = SGVsbG8ucmF6b3I=\n",
-    ],
     roslyn_tokenizer = True,
+    target_paths = {
+        "analysis/Hello.razor": "SGVsbG8ucmF6b3I=",
+        "analysis/Sub/Hello.razor": "U3ViL0hlbGxvLnJhem9y",
+    },
     target_under_test = ":razor_same_name_lib",
 )
 
@@ -459,9 +455,8 @@ csharp_library(
 # A Razor library in another repository takes its path in its own package, so Parts/Badge.razor is Widgets.Parts.Badge.
 razor_config_test(
     name = "razor_external_test",
-    additional_files = ["ui/widgets_razor/Parts/Badge.razor"],
-    config = ["[/Parts/Badge.razor]\nbuild_metadata.AdditionalFiles.TargetPath = UGFydHMvQmFkZ2UucmF6b3I=\n"],
     roslyn_tokenizer = True,
+    target_paths = {"ui/Parts/Badge.razor": "UGFydHMvQmFkZ2UucmF6b3I="},
     target_under_test = "@external_tests//ui:widgets",
 )
 

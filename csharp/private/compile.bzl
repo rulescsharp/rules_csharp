@@ -657,7 +657,7 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
 
     # The build properties dotnet build gives analyzers, such as the platforms CA1416 checks calls against.
     global_configs = [analysis_level_config] if analysis_level_config else []
-    if analyzers or net_analyzers.to_list() or web_analyzers or razor_generator:
+    if analyzers or net_analyzers.to_list() or web_analyzers or razor_generator or razor_srcs:
         build_properties = ctx.actions.declare_file(ctx.label.name + ".GeneratedMSBuildEditorConfig.editorconfig")
         ctx.actions.write(build_properties, """is_global = true
 build_property.TargetFramework = {tfm}
@@ -665,7 +665,7 @@ build_property.TargetFrameworkIdentifier = .NETCoreApp
 build_property.TargetFrameworkVersion = v{version}
 build_property._SupportedPlatformList = Linux,macOS,Windows
 """.format(tfm = target_framework, version = framework_version) + (_razor_properties(assembly, major, toolchain.sdk_version) if razor_generator else ""))
-        args.append(("-analyzerconfig:%s", build_properties))
+        args.append(("--razor-config=%s" if razor_srcs else "-analyzerconfig:%s", build_properties))
         global_configs.append(build_properties)
 
     editorconfig_files = getattr(ctx.files, "editorconfig_files", [])
@@ -673,31 +673,23 @@ build_property._SupportedPlatformList = Linux,macOS,Windows
         args.append(("-analyzerconfig:%s", f))
 
     user_additional_files = getattr(ctx.files, "additional_files", [])
-    additional_files = user_additional_files
+    additional_args = [("-additionalfile:%s", f) for f in user_additional_files]
     razor_target_paths = []
-    if razor_srcs:
-        # The generator reads each file's TargetPath from a non-global editorconfig in the directory of links to the
-        # files, so its relative sections match in any execroot, sandbox or remote worker.
-        sections = []
-        for f in razor_srcs:
-            # The path in the owner's package, also for a file in an external repo, whose short_path starts with ../<repo>/.
-            rel = f.path.removeprefix(f.root.path + "/") if f.root.path else f.path
-            rel = rel.removeprefix(f.owner.workspace_root + "/") if f.owner.workspace_root else rel
-            rel = rel.removeprefix(f.owner.package + "/") if f.owner.package else rel
-            razor_target_paths.append(rel)
-            link = ctx.actions.declare_file(ctx.label.name + "_razor/" + rel)
-            ctx.actions.symlink(output = link, target_file = f)
-            additional_files = additional_files + [link]
-            sections.append("[/%s]\nbuild_metadata.AdditionalFiles.TargetPath = %s\nbuild_metadata.AdditionalFiles.CssScope =\n" % (rel, base64(rel)))
-        razor_config = ctx.actions.declare_file(ctx.label.name + "_razor/.editorconfig")
-        ctx.actions.write(razor_config, "root = true\n\n" + "\n".join(sections))
-        args.append(("-analyzerconfig:%s", razor_config))
-        global_configs.append(razor_config)
+    for f in razor_srcs:
+        # The path in the owner's package, also for a file in an external repo, whose short_path starts with ../<repo>/.
+        rel = f.path.removeprefix(f.root.path + "/") if f.root.path else f.path
+        rel = rel.removeprefix(f.owner.workspace_root + "/") if f.owner.workspace_root else rel
+        rel = rel.removeprefix(f.owner.package + "/") if f.owner.package else rel
+        razor_target_paths.append(rel)
+
+        # The worker adds the file's TargetPath to the build properties under its absolute path, like dotnet build.
+        additional_args += [("-additionalfile:%s", f), "--razor-target-path=" + base64(rel)]
+    additional_files = user_additional_files + razor_srcs
+
     if razor_generator and major >= 10:
         # Sdk.Razor.CurrentVersion.targets turns on the Roslyn tokenizer for net10.0 and later.
         args.append("-features:use-roslyn-tokenizer=true")
-    for f in additional_files:
-        args.append(("-additionalfile:%s", f))
+    args.extend(additional_args)
 
     # Synthesized GlobalUsings
     synthesized_srcs = []

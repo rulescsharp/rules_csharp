@@ -65,7 +65,10 @@ def source_name(name):
 def normalize(args):
     out = collections.Counter()
     for a in args:
-        if a.startswith("--"):
+        # The worker passes the build properties with -analyzerconfig after it adds the Razor sections.
+        if a.startswith("--razor-config="):
+            a = "-analyzerconfig:" + a.removeprefix("--razor-config=")
+        elif a.startswith("--"):
             continue
         # An absolute source path also starts with a slash.
         option = a[:1] in "/-" and re.match(r"[/\-][A-Za-z?][A-Za-z0-9?+-]*(:|$)", a) is not None
