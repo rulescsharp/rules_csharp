@@ -203,4 +203,59 @@ foreach (var (dir, id) in new[] { ("Fresh", "AcMe.API"), ("Existing", "acme.API"
 }
 Console.WriteLine("--from-csproj matched NuGet package ids without regard to case.");
 
+// The combined restore puts every package under every framework. A net11.0 package must not fail because
+// another project targets net8.0, but the same package referenced by the net8.0 project itself still fails.
+var compatRoot = Path.Combine(Environment.GetEnvironmentVariable("TEST_TMPDIR") ?? Path.GetTempPath(), "compat_ws");
+var compatFeed = Path.Combine(compatRoot, "feed");
+Directory.CreateDirectory(compatFeed);
+using (var nupkg = System.IO.Compression.ZipFile.Open(Path.Combine(compatFeed, "new.pkg.1.0.0.nupkg"), System.IO.Compression.ZipArchiveMode.Create))
+{
+    using (var nuspec = new StreamWriter(nupkg.CreateEntry("New.Pkg.nuspec").Open()))
+        nuspec.Write("<package><metadata><id>New.Pkg</id><version>1.0.0</version><authors>test</authors><description>test</description><dependencies><group targetFramework='net11.0' /></dependencies></metadata></package>");
+    using (var lib = new StreamWriter(nupkg.CreateEntry("lib/net11.0/New.Pkg.dll").Open()))
+        lib.Write("placeholder");
+}
+// The newest SDK downloads targeting packs to restore older frameworks. Empty packages stand in for them.
+var bundled = Runfiles.Find("Microsoft.NETCoreSdk.BundledVersions.props", key => key.EndsWith("/Microsoft.NETCoreSdk.BundledVersions.props", StringComparison.Ordinal));
+var frameworkRefs = System.Xml.Linq.XDocument.Load(bundled).Descendants("KnownFrameworkReference").Where(e => (string?)e.Attribute("TargetFramework") == "net8.0").ToList();
+foreach (var id in new[] { "Microsoft.NETCore.App.Ref", "Microsoft.AspNetCore.App.Ref" })
+{
+    string packVersion = (string)frameworkRefs.Single(e => (string?)e.Attribute("Include") + ".Ref" == id).Attribute("TargetingPackVersion")!;
+    using var nupkg = System.IO.Compression.ZipFile.Open(Path.Combine(compatFeed, id.ToLowerInvariant() + "." + packVersion + ".nupkg"), System.IO.Compression.ZipArchiveMode.Create);
+    using var nuspec = new StreamWriter(nupkg.CreateEntry(id + ".nuspec").Open());
+    nuspec.Write("<package><metadata><id>" + id + "</id><version>" + packVersion + "</version><authors>test</authors><description>test</description></metadata></package>");
+}
+File.Copy(Path.Combine(cpmFeed, "local.pkg.1.0.0.nupkg"), Path.Combine(compatFeed, "local.pkg.1.0.0.nupkg"));
+File.WriteAllText(Path.Combine(compatRoot, "NuGet.Config"), $"<configuration><packageSources><clear /><add key='local' value='{compatFeed}' /></packageSources></configuration>");
+foreach (var (dir, framework, id) in new[] { ("Old", "net8.0", "Local.Pkg"), ("New", "net11.0", "New.Pkg") })
+{
+    Directory.CreateDirectory(Path.Combine(compatRoot, dir));
+    File.WriteAllText(Path.Combine(compatRoot, dir, dir + ".csproj"), $"<Project Sdk='Microsoft.NET.Sdk'><PropertyGroup><TargetFramework>{framework}</TargetFramework></PropertyGroup><ItemGroup><PackageReference Include='{id}' Version='1.0.0' /></ItemGroup></Project>");
+}
+int CompatRestore()
+{
+    var psi = new ProcessStartInfo(sync) { UseShellExecute = false, RedirectStandardOutput = true };
+    psi.ArgumentList.Add($"--workspace={compatRoot}");
+    psi.ArgumentList.Add("--bootstrap-lock");
+    IsolateDotnet(psi, Path.Combine(compatRoot, ".home"));
+    using var p = Process.Start(psi)!;
+    string output = p.StandardOutput.ReadToEnd();
+    p.WaitForExit();
+    Console.Write(output);
+    return p.ExitCode;
+}
+Expect(CompatRestore() == 0, "--bootstrap-lock failed on a package that is incompatible only with another project's target framework.");
+var compatLock = Path.Combine(compatRoot, "packages.lock.json");
+using (var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(compatLock)))
+{
+    var deps = doc.RootElement.GetProperty("dependencies");
+    Expect(deps.GetProperty("net11.0").TryGetProperty("New.Pkg", out _) && deps.GetProperty("net8.0").TryGetProperty("Local.Pkg", out _), "--bootstrap-lock dropped a package.");
+    Expect(!deps.GetProperty("net8.0").TryGetProperty("New.Pkg", out _), "--bootstrap-lock locked New.Pkg for net8.0, which doesn't use it.");
+}
+File.Delete(compatLock);
+File.Delete(Path.Combine(compatRoot, "Directory.Packages.props"));
+File.WriteAllText(Path.Combine(compatRoot, "Old", "Old.csproj"), "<Project Sdk='Microsoft.NET.Sdk'><PropertyGroup><TargetFramework>net8.0</TargetFramework></PropertyGroup><ItemGroup><PackageReference Include='New.Pkg' Version='1.0.0' /></ItemGroup></Project>");
+Expect(CompatRestore() != 0 && !File.Exists(compatLock), "--bootstrap-lock hid a package that is incompatible with its own project's target framework.");
+Console.WriteLine("--bootstrap-lock restored packages only for the frameworks that use them after a compatibility error.");
+
 return 0;
