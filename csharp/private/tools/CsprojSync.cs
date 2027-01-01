@@ -717,7 +717,7 @@ namespace RulesCsharp.Tools
 
         private static readonly string[] EvaluatedProperties =
             { "OutputType", "AssemblyName", "TargetFramework", "TargetFrameworks", "DefineConstants", "IsTestProject", "AllowUnsafeBlocks", "LangVersion", "GenerateDocumentationFile", "WarningLevel", "EnableDefaultCompileItems",
-              "TreatWarningsAsErrors", "WarningsNotAsErrors", "NoWarn", "CheckForOverflowUnderflow", "ImplicitUsings", "Nullable", "UsingMicrosoftNETSdkWeb", "UsingMicrosoftNETSdkWorker", "UsingMicrosoftNETSdkRazor",
+              "TreatWarningsAsErrors", "WarningsNotAsErrors", "NoWarn", "CheckForOverflowUnderflow", "PlatformTarget", "RuntimeIdentifier", "ImplicitUsings", "Nullable", "UsingMicrosoftNETSdkWeb", "UsingMicrosoftNETSdkWorker", "UsingMicrosoftNETSdkRazor",
               "EnableRequestDelegateGenerator", "EnableConfigurationBindingGenerator", "GenerateAssemblyInfo", "GenerateProgramFile", "Version", "AssemblyVersion", "FileVersion", "InformationalVersion", "Company", "Product", "Copyright" };
         // Each turns off one generated attribute in dotnet build. generate_assembly_info turns them all off together.
         private static readonly string[] AssemblyInfoSwitches =
@@ -930,6 +930,16 @@ namespace RulesCsharp.Tools
                     foreach (var code in P("WarningsNotAsErrors").Split(new[] { ';', ',' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                         .Where(c => !c.StartsWith("NU", StringComparison.OrdinalIgnoreCase)).Distinct())
                         compilerOptions.Add("-warnaserror-:" + code);
+                // Microsoft.NET.RuntimeIdentifierInference.targets derives PlatformTarget from the RuntimeIdentifier.
+                string platform = P("PlatformTarget");
+                string rid = P("RuntimeIdentifier");
+                if (platform == "" && rid != "")
+                {
+                    platform = new[] { "x86", "x64", "arm", "arm64" }
+                        .FirstOrDefault(a => rid.EndsWith("-" + a, StringComparison.Ordinal) || rid.Contains("-" + a + "-", StringComparison.Ordinal)) ?? "anycpu";
+                }
+                if (platform != "")
+                    compilerOptions.Add("-platform:" + platform.ToLowerInvariant());
                 if (compilerOptions.Count > 0)
                     Line(sb, $"    additional_compiler_options = {List(compilerOptions)},");
                 if (sdk != "")

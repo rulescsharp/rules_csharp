@@ -5,6 +5,7 @@ All notable changes to rules_csharp are listed here by release tag.
 ## Unreleased
 
 - Make `sync --bootstrap-lock` and `sync --from-csproj` restore each package for the target frameworks of the projects that use it when restoring every package for every framework fails with NU1202, such as a .NET 10 test package in a workspace that also has .NET 8 projects.
+- Make `sync --from-csproj` pass the compiler platform from `PlatformTarget`, or the one the SDK infers from `RuntimeIdentifier` such as `anycpu` for Blazor WebAssembly, in `additional_compiler_options`.
 - Pass the shared frameworks that a NuGet package declares in its nuspec `frameworkReferences` to everything that depends on the package, the same as `dotnet build`. `csharp_import` takes the new `framework_references` attribute for this.
 - Add `enable_request_delegate_generator` and `enable_configuration_binding_generator`, which run the ASP.NET Core generators that the SDK turns on for trimmed and AOT apps, with their interceptors namespaces, and make `sync --from-csproj` set them from the project like `dotnet build` does.
 - Try SDK, runtime, pack and NuGet package archive downloads up to three times when a transfer breaks off, like with `Premature EOF`. Bazel's downloader doesn't retry those on its own. The checksum is still checked on every attempt.
