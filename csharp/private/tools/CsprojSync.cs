@@ -443,8 +443,8 @@ namespace RulesCsharp.Tools
             var references = PackageReferences(workspace, dotnet);
             if (references == null)
                 return 1;
-            var (packages, frameworks) = references.Value;
-            if (WriteLock(workspace, dotnet, packages, frameworks) != 0)
+            var (packages, frameworks, packageFrameworks) = references.Value;
+            if (WriteLock(workspace, dotnet, packages, frameworks, packageFrameworks) != 0)
                 return 1;
 
             string propsFile = Path.Combine(workspace, "Directory.Packages.props");
@@ -470,10 +470,11 @@ namespace RulesCsharp.Tools
 
         // Explicit PackageReference versions of the workspace's projects as dotnet msbuild evaluates them, so
         // Directory.Build.props and Directory.Packages.props count, and the target frameworks they name.
-        private static (SortedDictionary<string, string> Packages, SortedSet<string> Frameworks)? PackageReferences(string workspace, string dotnet)
+        private static (SortedDictionary<string, string> Packages, SortedSet<string> Frameworks, Dictionary<string, HashSet<string>> PackageFrameworks)? PackageReferences(string workspace, string dotnet)
         {
             var packages = new SortedDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             var frameworks = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+            var packageFrameworks = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
             var projects = CsprojFiles(workspace).ToList();
             EvaluateAll(dotnet, projects);
             foreach (var file in projects)
@@ -482,7 +483,8 @@ namespace RulesCsharp.Tools
                 if (eval == null)
                     return null;
                 var (props, items) = eval.Value;
-                var evaluations = new List<JsonElement> { items };
+                var projectFrameworks = $"{Meta(props, "TargetFramework")};{Meta(props, "TargetFrameworks")}".Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(Supported).ToArray();
+                var evaluations = new List<(JsonElement Items, string[] Frameworks)> { (items, projectFrameworks) };
                 // An ItemGroup conditioned on TargetFramework only shows up in the inner builds of a multi-targeted project.
                 if (Meta(props, "TargetFramework") == "")
                     foreach (var framework in Meta(props, "TargetFrameworks").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(Supported))
@@ -490,11 +492,12 @@ namespace RulesCsharp.Tools
                         var inner = Evaluate(dotnet, file, framework);
                         if (inner == null)
                             return null;
-                        evaluations.Add(inner.Value.Items);
+                        evaluations.Add((inner.Value.Items, new[] { framework }));
                     }
-                foreach (var each in evaluations)
-                foreach (var item in PackageItems(each))
+                foreach (var evaluation in evaluations)
+                foreach (var item in PackageItems(evaluation.Items))
                 {
+                    var each = evaluation.Items;
                     string id = Meta(item, "Identity"), version = Meta(item, "Version");
                     // Central versions fill in PackageReferences that carry no Version, and VersionOverride replaces them.
                     if (version == "")
@@ -503,11 +506,16 @@ namespace RulesCsharp.Tools
                         version = own;
                     // The workspace gets one version of each package, so projects that differ take the highest.
                     if (version != "")
+                    {
                         Raise(packages, id, version);
+                        if (!packageFrameworks.TryGetValue(id, out var used))
+                            packageFrameworks[id] = used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                        used.UnionWith(evaluation.Frameworks);
+                    }
                 }
                 frameworks.UnionWith($"{Meta(props, "TargetFramework")};{Meta(props, "TargetFrameworks")}".Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(Supported));
             }
-            return (packages, frameworks);
+            return (packages, frameworks, packageFrameworks);
         }
 
         // The packages a lock file has as direct dependencies of any framework.
@@ -534,7 +542,7 @@ namespace RulesCsharp.Tools
             values.Any(v => string.Equals(value, v, StringComparison.OrdinalIgnoreCase));
 
         // Writes packages.lock.json at the workspace root when there is none or it lacks a package a project references.
-        private static int WriteLock(string workspace, string dotnet, SortedDictionary<string, string> packages, SortedSet<string> frameworks)
+        private static int WriteLock(string workspace, string dotnet, SortedDictionary<string, string> packages, SortedSet<string> frameworks, Dictionary<string, HashSet<string>> packageFrameworks)
         {
             string target = Path.Combine(workspace, "packages.lock.json");
             var missing = File.Exists(target) ? packages.Keys.Except(LockedDirect(target), StringComparer.OrdinalIgnoreCase).ToList() : null;
@@ -554,12 +562,13 @@ namespace RulesCsharp.Tools
                     // One project restores the packages of all of them, so a version one project pins can sit below
                     // what another's package needs (NU1605). Each project alone restores fine, so take the higher
                     // version, as the project with that package does, and restore again.
+                    bool perFramework = false;
                     for (int attempt = 0; ; attempt++)
                     {
                         // Restoring over the existing lock keeps the versions it already locks.
                         if (File.Exists(target))
                             File.Copy(target, lockFile, true);
-                        File.WriteAllText(project, BootstrapProject(packages, frameworks), Encoding.UTF8);
+                        File.WriteAllText(project, BootstrapProject(packages, frameworks, perFramework ? packageFrameworks : null), Encoding.UTF8);
                         var psi = new System.Diagnostics.ProcessStartInfo(dotnet) { WorkingDirectory = scratch, UseShellExecute = false, RedirectStandardOutput = true };
                         // The packages already include what Directory.Build props and targets add, so importing them again
                         // only duplicates those references and brings the repo's warnings as errors into this restore.
@@ -603,6 +612,15 @@ namespace RulesCsharp.Tools
                                 }
                             }
                         }
+                        // NU1202: a package only some of the workspace's frameworks use may not support the others.
+                        // Restore each package for the frameworks of the projects that reference it. A package that
+                        // its own project cannot use still fails.
+                        if (attempt < 10 && !perFramework && frameworks.Count > 1 && output.Contains("NU1202") &&
+                            packageFrameworks.Values.Any(used => used.Count > 0 && !frameworks.IsSubsetOf(used)))
+                        {
+                            perFramework = true;
+                            raised = true;
+                        }
                         if (!raised)
                         {
                             Console.Write(output);
@@ -622,7 +640,7 @@ namespace RulesCsharp.Tools
             return 0;
         }
 
-        private static string BootstrapProject(SortedDictionary<string, string> packages, SortedSet<string> frameworks)
+        private static string BootstrapProject(SortedDictionary<string, string> packages, SortedSet<string> frameworks, Dictionary<string, HashSet<string>>? packageFrameworks)
         {
             var sb = new StringBuilder();
             sb.AppendLine("<Project Sdk=\"Microsoft.NET.Sdk\">");
@@ -634,7 +652,16 @@ namespace RulesCsharp.Tools
             }
             sb.AppendLine("  <ItemGroup>");
             foreach (var kvp in packages)
-                sb.AppendLine($"    <PackageReference Include=\"{kvp.Key}\" Version=\"{kvp.Value}\" />");
+            {
+                string condition = "";
+                if (packageFrameworks != null && packageFrameworks.TryGetValue(kvp.Key, out var used) &&
+                    used.Count > 0 && !frameworks.IsSubsetOf(used))
+                {
+                    string filters = string.Join(" Or ", frameworks.Where(used.Contains).Select(f => $"'$(TargetFramework)' == '{f}'"));
+                    condition = $" Condition=\"{filters}\"";
+                }
+                sb.AppendLine($"    <PackageReference Include=\"{kvp.Key}\" Version=\"{kvp.Value}\"{condition} />");
+            }
             sb.AppendLine("  </ItemGroup>");
             sb.AppendLine("</Project>");
             return sb.ToString();
@@ -749,7 +776,7 @@ namespace RulesCsharp.Tools
             var canonicalIds = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             if (references != null && references.Value.Packages.Count > 0)
             {
-                if (WriteLock(workspace, dotnet, references.Value.Packages, references.Value.Frameworks) != 0)
+                if (WriteLock(workspace, dotnet, references.Value.Packages, references.Value.Frameworks, references.Value.PackageFrameworks) != 0)
                     status = 1;
                 string lockFile = Path.Combine(workspace, "packages.lock.json");
                 if (File.Exists(lockFile))
