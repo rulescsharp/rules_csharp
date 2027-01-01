@@ -1,7 +1,7 @@
 """Unit tests for the NuGet package helpers."""
 
 load("@bazel_skylib//lib:unittest.bzl", "asserts", "unittest")
-load("//csharp/private:nupkg.bzl", "base64_to_hex", "build_references", "file_url", "hex_to_sri", "interceptors_namespaces", "nearest_framework", "removes_own_analyzers", "strip_signature")
+load("//csharp/private:nupkg.bzl", "base64_to_hex", "build_references", "file_url", "hex_to_sri", "interceptors_namespaces", "nearest_framework", "package_framework_references", "removes_own_analyzers", "strip_signature")
 load("//csharp/private:xml.bzl", "parse_xml")
 
 # Stored zips written by Python's zipfile. UNSIGNED holds lib/a.txt and
@@ -254,6 +254,39 @@ def _removes_own_analyzers_impl(ctx):
 
 removes_own_analyzers_test = unittest.make(_removes_own_analyzers_impl)
 
+def _framework_nuspec(groups):
+    return "<package xmlns='http://schemas.microsoft.com/packaging/2012/06/nuspec.xsd'><metadata><frameworkReferences>" + groups + "</frameworkReferences></metadata></package>"
+
+def _package_framework_references_impl(ctx):
+    env = unittest.begin(ctx)
+    aspnet = ["Microsoft.AspNetCore.App"]
+    web = "<frameworkReference name='Microsoft.AspNetCore.App' />"
+    nuspec = _framework_nuspec(
+        "<group targetFramework='.NETStandard2.0' />" +
+        "<group targetFramework='.NETCoreApp3.1'>" + web + "</group>" +
+        "<group targetFramework='net9.0' />" +
+        "<group targetFramework='net9.0-windows7.0'><frameworkReference name='Microsoft.WindowsDesktop.App' /></group>" +
+        "<group targetFramework='net11.0'><frameworkReference name='microsoft.aspnetcore.app' /></group>",
+    )
+    for tfm, want in {
+        "net6.0": aspnet,
+        "net8.0": aspnet,
+        "net9.0": [],
+        "net10.0": [],
+        "net11.0": aspnet,
+    }.items():
+        asserts.equals(env, want, package_framework_references(nuspec, aspnet, tfm), tfm)
+    long_name = _framework_nuspec("<group targetFramework='.NETCoreApp,Version=v8.0'>" + web + "</group>")
+    asserts.equals(env, [], package_framework_references(long_name, aspnet, "net7.0"))
+    asserts.equals(env, aspnet, package_framework_references(long_name, aspnet, "net8.0"))
+    unsupported = _framework_nuspec("<group targetFramework='net8.0'><frameworkReference name='Microsoft.WindowsDesktop.App.WPF' /><frameworkReference name='Microsoft.NETCore.App' /></group>")
+    asserts.equals(env, [], package_framework_references(unsupported, aspnet, "net8.0"))
+    no_frameworks = "<package><metadata><dependencies><group targetFramework='net8.0' /></dependencies></metadata></package>"
+    asserts.equals(env, [], package_framework_references(no_frameworks, aspnet, "net8.0"))
+    return unittest.end(env)
+
+package_framework_references_test = unittest.make(_package_framework_references_impl)
+
 def nupkg_test_suite(name):
     unittest.suite(
         name,
@@ -270,4 +303,5 @@ def nupkg_test_suite(name):
         build_references_edge_cases_test,
         interceptors_namespaces_test,
         removes_own_analyzers_test,
+        package_framework_references_test,
     )

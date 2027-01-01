@@ -1463,6 +1463,10 @@ _IMPORT_ATTRS = {
         doc = "Dependencies exported to downstream consumers.",
         providers = [[CSharpInfo]],
     ),
+    "framework_references": attr.string_list(
+        default = [],
+        doc = FRAMEWORK_REFERENCES_DOC,
+    ),
     "interceptors_namespaces": attr.string_list(
         default = [],
         doc = "Namespaces to enable interceptors in for targets that compile against this import, merged into one `-features:InterceptorsNamespaces=` with those of other imports and `additional_compiler_options`. NuGet package repos set it from the InterceptorsNamespaces their MSBuild targets always add.",

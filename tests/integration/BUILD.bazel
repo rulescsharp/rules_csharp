@@ -622,3 +622,18 @@ test_suite(
         "@external_tests//sub:library_test",
     ],
 )
+
+# Microsoft.AspNetCore.OpenApi declares Microsoft.AspNetCore.App in its nuspec.
+csharp_library(
+    name = "nuget_framework_reference_lib",
+    srcs = ["NuGetFrameworkReferenceLib.cs"],
+    target_framework = "net10.0",
+    deps = ["@nuget//:Microsoft.AspNetCore.OpenApi"],
+)
+
+csharp_test(
+    name = "nuget_framework_reference_test",
+    srcs = ["NuGetFrameworkReferenceTest.cs"],
+    target_framework = "net10.0",
+    deps = [":nuget_framework_reference_lib"],
+)

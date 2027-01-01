@@ -4,6 +4,7 @@ All notable changes to rules_csharp are listed here by release tag.
 
 ## Unreleased
 
+- Pass the shared frameworks that a NuGet package declares in its nuspec `frameworkReferences` to everything that depends on the package, the same as `dotnet build`. `csharp_import` takes the new `framework_references` attribute for this.
 - Add `enable_request_delegate_generator` and `enable_configuration_binding_generator`, which run the ASP.NET Core generators that the SDK turns on for trimmed and AOT apps, with their interceptors namespaces, and make `sync --from-csproj` set them from the project like `dotnet build` does.
 - Try SDK, runtime, pack and NuGet package archive downloads up to three times when a transfer breaks off, like with `Premature EOF`. Bazel's downloader doesn't retry those on its own. The checksum is still checked on every attempt.
 - Make `sync --from-csproj` put the code generated for `Protobuf` items in the project's `srcs` with the new `csharp_proto_sources` rule, so it compiles into the project's own assembly like `dotnet build` instead of a separate library. The compiler inputs of the grpc template now match.
