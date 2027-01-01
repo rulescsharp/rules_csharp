@@ -326,3 +326,55 @@ def nearest_framework(folders, tfm):
         if best_key == None or key > best_key:
             best, best_key = folder, key
     return best
+
+def _nuspec_framework(name):
+    """Writes a nuspec group framework such as .NETCoreApp3.0 as the short name of a package folder."""
+    lower = name.strip().lower()
+    if ",version=v" in lower:
+        family, version = lower.split(",version=v", 1)
+        lower = family + version
+    for long_name in [".netcoreapp", ".netstandard"]:
+        if lower.startswith(long_name):
+            version = lower[len(long_name):]
+            if long_name == ".netstandard":
+                return "netstandard" + version
+            parsed = _version(version)
+            if parsed and parsed[0] >= 5:
+                return "net" + version
+            return "netcoreapp" + version
+    return lower
+
+def package_framework_references(text, supported, tfm = None):
+    """Returns the supported shared frameworks a nuspec requests for tfm.
+
+    NuGet picks the nearest compatible <frameworkReferences> group, which is independent of the
+    lib/ folder the package assemblies come from.
+    """
+    root = parse_xml(text)
+    if not root:
+        return []
+    canonical = {name.lower(): name for name in supported}
+    groups = {}
+    for metadata in root.children:
+        if metadata.tag != "metadata":
+            continue
+        for refs in metadata.children:
+            if refs.tag != "frameworkReferences":
+                continue
+            for group in refs.children:
+                if group.tag != "group":
+                    continue
+                names = []
+                for item in group.children:
+                    if item.tag == "frameworkReference":
+                        name = _get_attr(item, "name")
+                        if name and name.lower() in canonical and canonical[name.lower()] not in names:
+                            names.append(canonical[name.lower()])
+                tf = _get_attr(group, "targetframework")
+                if tf:
+                    short = _nuspec_framework(tf)
+                    parsed = _parse_framework(short)
+                    if parsed and parsed[0] in (1, 2):
+                        groups[short] = sorted(names)
+    best = nearest_framework(groups.keys(), tfm)
+    return groups[best] if best != None else []

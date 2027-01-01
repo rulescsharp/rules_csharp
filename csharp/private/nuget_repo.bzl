@@ -8,7 +8,7 @@ load(
 )
 load(":common.bzl", "TARGET_FRAMEWORKS")
 load(":download.bzl", "download_and_extract")
-load(":nupkg.bzl", "build_references", "file_url", "nearest_framework", _interceptors_namespaces = "interceptors_namespaces", _removes_own_analyzers = "removes_own_analyzers")
+load(":nupkg.bzl", "build_references", "file_url", "nearest_framework", "package_framework_references", _interceptors_namespaces = "interceptors_namespaces", _removes_own_analyzers = "removes_own_analyzers")
 load(":quirks.bzl", "QUIRKS")
 
 SUPPORTED_RIDS = {
@@ -341,6 +341,21 @@ def _nuget_package_repo_impl(repository_ctx):
     test_runtime_dlls_expr = _select({":" + t: build_dirs[t][0] for t in TARGET_FRAMEWORKS}, build_dirs[None][0])
     build_refs_expr = _select({":" + t: build_dirs[t][1] for t in TARGET_FRAMEWORKS}, build_dirs[None][1])
 
+    # Shared frameworks the package's nuspec requires, per consumer framework.
+    framework_refs = {tfm: [] for tfm in tfms}
+    nuspecs = [
+        f.basename
+        for f in repository_ctx.path(".").readdir()
+        if not f.is_dir and f.basename.lower().endswith(".nuspec")
+    ]
+    for nuspec in sorted(nuspecs):
+        content = repository_ctx.read(repository_ctx.path(nuspec))
+        for tfm in tfms:
+            for name in package_framework_references(content, [QUIRKS.aspnetcore_app.name], tfm):
+                if name not in framework_refs[tfm]:
+                    framework_refs[tfm].append(name)
+    framework_refs_expr = _select({":" + t: repr(framework_refs[t]) for t in TARGET_FRAMEWORKS}, repr(framework_refs[None]))
+
     # Build file generation
     lines = [
         '"""Generated BUILD.bazel for NuGet package: {}"""'.format(pkg_id),
@@ -449,6 +464,8 @@ def _nuget_package_repo_impl(repository_ctx):
     lines.append("    plugins = {},".format(plugins_expr))
     if interceptors_namespaces:
         lines.append("    interceptors_namespaces = {},".format(repr(interceptors_namespaces)))
+    if any(framework_refs.values()):
+        lines.append("    framework_references = {},".format(framework_refs_expr))
     lines.append(")")
     lines.append("")
 
