@@ -217,10 +217,12 @@ using (var nupkg = System.IO.Compression.ZipFile.Open(Path.Combine(compatFeed, "
 }
 // The newest SDK downloads targeting packs to restore older frameworks. Empty packages stand in for them.
 var bundled = Runfiles.Find("Microsoft.NETCoreSdk.BundledVersions.props", key => key.EndsWith("/Microsoft.NETCoreSdk.BundledVersions.props", StringComparison.Ordinal));
-var frameworkRefs = System.Xml.Linq.XDocument.Load(bundled).Descendants("KnownFrameworkReference").Where(e => (string?)e.Attribute("TargetFramework") == "net8.0").ToList();
-foreach (var id in new[] { "Microsoft.NETCore.App.Ref", "Microsoft.AspNetCore.App.Ref" })
+var frameworkRefs = System.Xml.Linq.XDocument.Load(bundled).Descendants("KnownFrameworkReference").Where(e => (string?)e.Attribute("TargetFramework") is "net8.0" or "net11.0").ToList();
+// Windows also downloads Microsoft.WindowsDesktop.App.Ref for other frameworks.
+foreach (var pack in frameworkRefs.DistinctBy(e => ((string?)e.Attribute("TargetingPackName"), (string?)e.Attribute("TargetingPackVersion"))))
 {
-    string packVersion = (string)frameworkRefs.Single(e => (string?)e.Attribute("Include") + ".Ref" == id).Attribute("TargetingPackVersion")!;
+    string id = (string)pack.Attribute("TargetingPackName")!;
+    string packVersion = (string)pack.Attribute("TargetingPackVersion")!;
     using var nupkg = System.IO.Compression.ZipFile.Open(Path.Combine(compatFeed, id.ToLowerInvariant() + "." + packVersion + ".nupkg"), System.IO.Compression.ZipArchiveMode.Create);
     using var nuspec = new StreamWriter(nupkg.CreateEntry(id + ".nuspec").Open());
     nuspec.Write("<package><metadata><id>" + id + "</id><version>" + packVersion + "</version><authors>test</authors><description>test</description></metadata></package>");
@@ -236,6 +238,8 @@ int CompatRestore()
 {
     var psi = new ProcessStartInfo(sync) { UseShellExecute = false, RedirectStandardOutput = true };
     psi.ArgumentList.Add($"--workspace={compatRoot}");
+    // Exercise the targeting packs that restore downloads on Windows, also when the test runs on Linux or macOS.
+    psi.Environment["EnableWindowsTargeting"] = "true";
     psi.ArgumentList.Add("--bootstrap-lock");
     IsolateDotnet(psi, Path.Combine(compatRoot, ".home"));
     using var p = Process.Start(psi)!;
