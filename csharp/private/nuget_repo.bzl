@@ -7,6 +7,7 @@ load(
     "use_netrc",
 )
 load(":common.bzl", "TARGET_FRAMEWORKS")
+load(":download.bzl", "download_and_extract")
 load(":nupkg.bzl", "build_references", "file_url", "nearest_framework", _interceptors_namespaces = "interceptors_namespaces", _removes_own_analyzers = "removes_own_analyzers")
 load(":quirks.bzl", "QUIRKS")
 
@@ -291,7 +292,8 @@ def _nuget_package_repo_impl(repository_ctx):
         repository_ctx.attr.local_package_dirs,
         repository_ctx.attr.use_public_sources,
     )
-    repository_ctx.download_and_extract(
+    download_and_extract(
+        repository_ctx,
         url = urls,
         type = "zip",
         sha256 = repository_ctx.attr.sha256,

@@ -37,13 +37,28 @@ jobs:
         with:
           bazelisk-cache: true
           disk-cache: ${{ github.workflow }}
-          repository-cache: true
           # .bazelversion pins the Bazel that writes the MODULE.bazel.lock files, so fail if one is out of date.
           bazelrc: |
             common --lockfile_mode=error
             common --experimental_repository_downloader_retries=5
             common --http_timeout_scaling=2
           cache-save: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Restore the repository cache
+        # One cache for every OS and job. It holds the same archives everywhere, and a copy per OS and job overflows the Actions cache.
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          # Archives only. Bazel's extracted repository contents differ by OS and are several times larger.
+          path: |
+            ../bazel-repo
+            !../bazel-repo/contents
+          key: bazel-repo-${{ hashFiles('MODULE.bazel', 'csharp/private/sdk_versions.bzl') }}
+          restore-keys: bazel-repo-
+          enableCrossOsArchive: true
+
+      - name: Point Bazel at the repository cache
+        # pwd -W gives Git Bash on Windows a path Bazel reads.
+        run: echo "common --repository_cache=$(cd .. && { pwd -W 2>/dev/null || pwd; })/bazel-repo" >> ~/.bazelrc
 
       - name: Download Bazel
         # Bazelisk does not retry a download that breaks off mid-stream, so try a few times.
@@ -321,6 +336,17 @@ jobs:
           bazel clean
           bazel test //... --disk_cache="$RUNNER_TEMP/examples_disk_cache"
 
+      - name: Save the repository cache
+        if: always() && github.ref == 'refs/heads/main' && matrix.os == 'ubuntu-latest'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          # Archives only. Bazel's extracted repository contents differ by OS and are several times larger.
+          path: |
+            ../bazel-repo
+            !../bazel-repo/contents
+          key: bazel-repo-${{ hashFiles('MODULE.bazel', 'csharp/private/sdk_versions.bzl') }}
+          enableCrossOsArchive: true
+
   bazel-versions:
     name: Root, examples and proto (Bazel ${{ matrix.bazel }})
     runs-on: ubuntu-latest
@@ -340,11 +366,26 @@ jobs:
         with:
           bazelisk-cache: true
           disk-cache: ${{ github.workflow }}-${{ matrix.bazel }}
-          repository-cache: true
           bazelrc: |
             common --experimental_repository_downloader_retries=5
             common --http_timeout_scaling=2
           cache-save: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Restore the repository cache
+        # One cache for every OS and job. It holds the same archives everywhere, and a copy per OS and job overflows the Actions cache.
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          # Archives only. Bazel's extracted repository contents differ by OS and are several times larger.
+          path: |
+            ../bazel-repo
+            !../bazel-repo/contents
+          key: bazel-repo-${{ hashFiles('MODULE.bazel', 'csharp/private/sdk_versions.bzl') }}
+          restore-keys: bazel-repo-
+          enableCrossOsArchive: true
+
+      - name: Point Bazel at the repository cache
+        # pwd -W gives Git Bash on Windows a path Bazel reads.
+        run: echo "common --repository_cache=$(cd .. && { pwd -W 2>/dev/null || pwd; })/bazel-repo" >> ~/.bazelrc
 
       - name: Download Bazel
         # Bazelisk does not retry a download that breaks off mid-stream, so try a few times.
@@ -446,11 +487,26 @@ jobs:
         uses: bazel-contrib/setup-bazel@c5acdfb288317d0b5c0bbd7a396a3dc868bb0f86 # 0.19.0
         with:
           bazelisk-cache: true
-          repository-cache: true
           bazelrc: |
             common --experimental_repository_downloader_retries=5
             common --http_timeout_scaling=2
           cache-save: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Restore the repository cache
+        # One cache for every OS and job. It holds the same archives everywhere, and a copy per OS and job overflows the Actions cache.
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          # Archives only. Bazel's extracted repository contents differ by OS and are several times larger.
+          path: |
+            ../bazel-repo
+            !../bazel-repo/contents
+          key: bazel-repo-${{ hashFiles('MODULE.bazel', 'csharp/private/sdk_versions.bzl') }}
+          restore-keys: bazel-repo-
+          enableCrossOsArchive: true
+
+      - name: Point Bazel at the repository cache
+        # pwd -W gives Git Bash on Windows a path Bazel reads.
+        run: echo "common --repository_cache=$(cd .. && { pwd -W 2>/dev/null || pwd; })/bazel-repo" >> ~/.bazelrc
 
       - name: Download Bazel
         # Bazelisk does not retry a download that breaks off mid-stream, so try a few times.
@@ -504,11 +560,26 @@ jobs:
         uses: bazel-contrib/setup-bazel@c5acdfb288317d0b5c0bbd7a396a3dc868bb0f86 # 0.19.0
         with:
           bazelisk-cache: true
-          repository-cache: true
           bazelrc: |
             common --experimental_repository_downloader_retries=5
             common --http_timeout_scaling=2
           cache-save: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Restore the repository cache
+        # One cache for every OS and job. It holds the same archives everywhere, and a copy per OS and job overflows the Actions cache.
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          # Archives only. Bazel's extracted repository contents differ by OS and are several times larger.
+          path: |
+            ../bazel-repo
+            !../bazel-repo/contents
+          key: bazel-repo-${{ hashFiles('MODULE.bazel', 'csharp/private/sdk_versions.bzl') }}
+          restore-keys: bazel-repo-
+          enableCrossOsArchive: true
+
+      - name: Point Bazel at the repository cache
+        # pwd -W gives Git Bash on Windows a path Bazel reads.
+        run: echo "common --repository_cache=$(cd .. && { pwd -W 2>/dev/null || pwd; })/bazel-repo" >> ~/.bazelrc
 
       - name: Download Bazel
         # Bazelisk does not retry a download that breaks off mid-stream, so try a few times.
@@ -543,11 +614,26 @@ jobs:
         uses: bazel-contrib/setup-bazel@c5acdfb288317d0b5c0bbd7a396a3dc868bb0f86 # 0.19.0
         with:
           bazelisk-cache: true
-          repository-cache: true
           bazelrc: |
             common --experimental_repository_downloader_retries=5
             common --http_timeout_scaling=2
           cache-save: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Restore the repository cache
+        # One cache for every OS and job. It holds the same archives everywhere, and a copy per OS and job overflows the Actions cache.
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          # Archives only. Bazel's extracted repository contents differ by OS and are several times larger.
+          path: |
+            ../bazel-repo
+            !../bazel-repo/contents
+          key: bazel-repo-${{ hashFiles('MODULE.bazel', 'csharp/private/sdk_versions.bzl') }}
+          restore-keys: bazel-repo-
+          enableCrossOsArchive: true
+
+      - name: Point Bazel at the repository cache
+        # pwd -W gives Git Bash on Windows a path Bazel reads.
+        run: echo "common --repository_cache=$(cd .. && { pwd -W 2>/dev/null || pwd; })/bazel-repo" >> ~/.bazelrc
 
       - name: Download Bazel
         # Bazelisk does not retry a download that breaks off mid-stream, so try a few times.
@@ -589,11 +675,26 @@ jobs:
         uses: bazel-contrib/setup-bazel@c5acdfb288317d0b5c0bbd7a396a3dc868bb0f86 # 0.19.0
         with:
           bazelisk-cache: true
-          repository-cache: true
           bazelrc: |
             common --experimental_repository_downloader_retries=5
             common --http_timeout_scaling=2
           cache-save: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Restore the repository cache
+        # One cache for every OS and job. It holds the same archives everywhere, and a copy per OS and job overflows the Actions cache.
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          # Archives only. Bazel's extracted repository contents differ by OS and are several times larger.
+          path: |
+            ../bazel-repo
+            !../bazel-repo/contents
+          key: bazel-repo-${{ hashFiles('MODULE.bazel', 'csharp/private/sdk_versions.bzl') }}
+          restore-keys: bazel-repo-
+          enableCrossOsArchive: true
+
+      - name: Point Bazel at the repository cache
+        # pwd -W gives Git Bash on Windows a path Bazel reads.
+        run: echo "common --repository_cache=$(cd .. && { pwd -W 2>/dev/null || pwd; })/bazel-repo" >> ~/.bazelrc
 
       - name: Download Bazel
         # Bazelisk does not retry a download that breaks off mid-stream, so try a few times.
@@ -678,11 +779,26 @@ jobs:
         uses: bazel-contrib/setup-bazel@c5acdfb288317d0b5c0bbd7a396a3dc868bb0f86 # 0.19.0
         with:
           bazelisk-cache: true
-          repository-cache: true
           bazelrc: |
             common --experimental_repository_downloader_retries=5
             common --http_timeout_scaling=2
           cache-save: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Restore the repository cache
+        # One cache for every OS and job. It holds the same archives everywhere, and a copy per OS and job overflows the Actions cache.
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          # Archives only. Bazel's extracted repository contents differ by OS and are several times larger.
+          path: |
+            ../bazel-repo
+            !../bazel-repo/contents
+          key: bazel-repo-${{ hashFiles('MODULE.bazel', 'csharp/private/sdk_versions.bzl') }}
+          restore-keys: bazel-repo-
+          enableCrossOsArchive: true
+
+      - name: Point Bazel at the repository cache
+        # pwd -W gives Git Bash on Windows a path Bazel reads.
+        run: echo "common --repository_cache=$(cd .. && { pwd -W 2>/dev/null || pwd; })/bazel-repo" >> ~/.bazelrc
 
       - name: Download Bazel
         # Bazelisk does not retry a download that breaks off mid-stream, so try a few times.
@@ -710,11 +826,26 @@ jobs:
         uses: bazel-contrib/setup-bazel@c5acdfb288317d0b5c0bbd7a396a3dc868bb0f86 # 0.19.0
         with:
           bazelisk-cache: true
-          repository-cache: true
           bazelrc: |
             common --experimental_repository_downloader_retries=5
             common --http_timeout_scaling=2
           cache-save: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Restore the repository cache
+        # One cache for every OS and job. It holds the same archives everywhere, and a copy per OS and job overflows the Actions cache.
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          # Archives only. Bazel's extracted repository contents differ by OS and are several times larger.
+          path: |
+            ../bazel-repo
+            !../bazel-repo/contents
+          key: bazel-repo-${{ hashFiles('MODULE.bazel', 'csharp/private/sdk_versions.bzl') }}
+          restore-keys: bazel-repo-
+          enableCrossOsArchive: true
+
+      - name: Point Bazel at the repository cache
+        # pwd -W gives Git Bash on Windows a path Bazel reads.
+        run: echo "common --repository_cache=$(cd .. && { pwd -W 2>/dev/null || pwd; })/bazel-repo" >> ~/.bazelrc
 
       - name: Download Bazel
         # Bazelisk does not retry a download that breaks off mid-stream, so try a few times.
