@@ -246,3 +246,31 @@ deps.
     cfg = csharp_common.target_framework_transition,
     toolchains = csharp_common.toolchains + [GRPC_TOOLCHAIN],
 )
+
+def _csharp_proto_sources_impl(ctx):
+    generated = list(ctx.attr.proto[CSharpProtoGenInfo].srcs)
+    if not generated:
+        fail("No proto sources found in ProtoInfo provider")
+    if ctx.attr.grpc:
+        generated += ctx.attr.proto[CSharpGrpcGenInfo].srcs
+    return [DefaultInfo(files = depset(generated))]
+
+csharp_proto_sources = rule(
+    doc = """Generates C# from the `.proto` files of one `proto_library`, without compiling it.
+Put this target in the `srcs` of a `csharp_library`, `csharp_binary` or `csharp_test` to compile
+the generated code into that target, as `dotnet build` does for a project's `Protobuf` items.
+That target needs the `Google.Protobuf` package, and `Grpc.Core.Api` when `grpc` is True.""",
+    implementation = _csharp_proto_sources_impl,
+    attrs = {
+        "grpc": attr.bool(
+            default = False,
+            doc = "Also generate gRPC client and service code with the `@rules_csharp_proto//csharp/toolchains:grpc_toolchain_type` toolchain.",
+        ),
+        "proto": attr.label(
+            mandatory = True,
+            providers = [ProtoInfo],
+            aspects = [csharp_proto_aspect, csharp_grpc_aspect],
+            doc = "The `proto_library` whose direct `.proto` files generate C#.",
+        ),
+    },
+)

@@ -230,3 +230,28 @@ Compiles Protocol Buffer definitions into a C# assembly library.
 | <a id="csharp_proto_library-warning_level"></a>warning_level |  Compiler warning level, the same as MSBuild `WarningLevel`. The default `-1` uses the major version of the target framework like dotnet build, so `net10.0` compiles with `-warn:10` and reports the [warning waves](https://learn.microsoft.com/dotnet/csharp/language-reference/compiler-messages/warning-waves) up to .NET 10. Set `4` to report only the warnings from before warning waves. That drops only the newer CS warning waves. The SDK's CA rules still run, and each one is silenced with `dotnet_diagnostic.<id>.severity = none` in `editorconfig_files`.   | Integer | optional |  `-1`  |
 
 
+<a id="csharp_proto_sources"></a>
+
+## csharp_proto_sources
+
+<pre>
+load("@rules_csharp_proto//csharp:defs.bzl", "csharp_proto_sources")
+
+csharp_proto_sources(<a href="#csharp_proto_sources-name">name</a>, <a href="#csharp_proto_sources-grpc">grpc</a>, <a href="#csharp_proto_sources-proto">proto</a>)
+</pre>
+
+Generates C# from the `.proto` files of one `proto_library`, without compiling it.
+Put this target in the `srcs` of a `csharp_library`, `csharp_binary` or `csharp_test` to compile
+the generated code into that target, as `dotnet build` does for a project's `Protobuf` items.
+That target needs the `Google.Protobuf` package, and `Grpc.Core.Api` when `grpc` is True.
+
+**ATTRIBUTES**
+
+
+| Name  | Description | Type | Mandatory | Default |
+| :------------- | :------------- | :------------- | :------------- | :------------- |
+| <a id="csharp_proto_sources-name"></a>name |  A unique name for this target.   | <a href="https://bazel.build/concepts/labels#target-names">Name</a> | required |  |
+| <a id="csharp_proto_sources-grpc"></a>grpc |  Also generate gRPC client and service code with the `@rules_csharp_proto//csharp/toolchains:grpc_toolchain_type` toolchain.   | Boolean | optional |  `False`  |
+| <a id="csharp_proto_sources-proto"></a>proto |  The `proto_library` whose direct `.proto` files generate C#.   | <a href="https://bazel.build/concepts/labels">Label</a> | required |  |
+
+

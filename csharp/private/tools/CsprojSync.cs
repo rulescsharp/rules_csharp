@@ -851,9 +851,13 @@ namespace RulesCsharp.Tools
                     .Where(f => extensions.Contains(Path.GetExtension(f), StringComparer.Ordinal))
                     .Select(f => Path.GetRelativePath(dir, f).Replace('\\', '/'))
                     .OrderBy(f => f, StringComparer.Ordinal);
+                var protobuf = I("Protobuf").Where(i => !Is(Meta(i, "ProtoCompile"), "false")).ToList();
+                var protoFiles = LocalFiles(protobuf.Select(Rel));
+                var projectSources = protoFiles.Count > 0 ? compile.Concat([":" + name + "_cs_proto"]).ToList() : compile;
+                string generatedSources = protoFiles.Count > 0 ? " + [" + Q(":" + name + "_cs_proto") + "]" : "";
                 Line(sb, !PIs("EnableDefaultCompileItems", "false") && compile.Count > 0 && compile.SequenceEqual(globbed)
-                    ? $"    srcs = glob([{string.Join(", ", extensions.Select(e => Q("**/*" + e)))}], exclude = [\"bin/**\", \"obj/**\"]),"
-                    : $"    srcs = {List(compile)},");
+                    ? $"    srcs = glob([{string.Join(", ", extensions.Select(e => Q("**/*" + e)))}], exclude = [\"bin/**\", \"obj/**\"]){generatedSources},"
+                    : $"    srcs = {List(projectSources)},");
                 if (test && PIs("GenerateProgramFile", "false"))
                     Line(sb, "    generate_program_file = False,");
                 if (test)
@@ -977,16 +981,14 @@ namespace RulesCsharp.Tools
                         Console.WriteLine($"{where}: no target for ProjectReference {Id(reference)}, add it by hand.");
                 }
                 deps.AddRange(packageRefs.Select(id => $"@nuget//:{canonicalIds.GetValueOrDefault(id, id)}"));
-                // Grpc.Tools compiles Protobuf items into the project. Write that codegen as its own targets in the
-                // optional proto module, and give it the deps of the project, which bring Google.Protobuf and gRPC.
+                // Grpc.Tools compiles Protobuf items into the project. Generate them in the optional proto module
+                // for the project's srcs, so they compile into the same assembly.
                 var protoTargets = new List<string>();
-                var protobuf = I("Protobuf").Where(i => !Is(Meta(i, "ProtoCompile"), "false")).ToList();
-                var protoFiles = LocalFiles(protobuf.Select(Rel));
                 if (protoFiles.Count > 0)
                 {
                     var included = protobuf.Where(i => protoFiles.Contains(Rel(i))).ToList();
                     // Grpc.Tools generates both client and server code unless GrpcServices is None, as csharp_grpc_library does.
-                    string protoRule = included.All(i => Is(Meta(i, "GrpcServices"), "None")) ? "csharp_proto_library" : "csharp_grpc_library";
+                    bool generateGrpc = !included.All(i => Is(Meta(i, "GrpcServices"), "None"));
                     foreach (var item in included)
                     {
                         string protoRoot = Meta(item, "ProtoRoot").Replace('\\', '/').TrimEnd('/');
@@ -1005,17 +1007,13 @@ namespace RulesCsharp.Tools
                     Line(pg, ")");
                     protoTargets.Add(pg.ToString());
                     var pc = new StringBuilder();
-                    Line(pc, $"{protoRule}(");
+                    Line(pc, "csharp_proto_sources(");
                     Line(pc, $"    name = {Q(name + "_cs_proto")},");
+                    if (generateGrpc)
+                        Line(pc, "    grpc = True,");
                     Line(pc, $"    proto = {Q(":" + name + "_proto")},");
-                    if (framework != "")
-                        Line(pc, $"    target_framework = {Q(framework)},");
-                    var protoDeps = deps.Distinct(StringComparer.Ordinal).OrderBy(d => d, StringComparer.Ordinal).ToList();
-                    if (protoDeps.Count > 0)
-                        Line(pc, $"    deps = {List(protoDeps)},");
                     Line(pc, ")");
                     protoTargets.Add(pc.ToString());
-                    deps.Add(":" + name + "_cs_proto");
                 }
                 if (deps.Count > 0)
                     Line(sb, $"    deps = {List(deps.OrderBy(d => d, StringComparer.Ordinal).ToList())},");
@@ -1048,7 +1046,7 @@ namespace RulesCsharp.Tools
                     loads.Add("load(\"@protobuf//bazel:proto_library.bzl\", \"proto_library\")");
                 if (rules.Any())
                     loads.Add($"load(\"@rules_csharp//csharp:defs.bzl\", {string.Join(", ", rules.Select(Q))})");
-                var protoRules = new[] { "csharp_grpc_library", "csharp_proto_library" }.Where(r => list.Any(t => t.StartsWith(r + "("))).ToList();
+                var protoRules = new[] { "csharp_proto_sources" }.Where(r => list.Any(t => t.StartsWith(r + "("))).ToList();
                 if (protoRules.Count > 0)
                     loads.Add($"load(\"@rules_csharp_proto//csharp:defs.bzl\", {string.Join(", ", protoRules.Select(Q))})");
                 string text = loads.Count > 0 ? $"{string.Join("\n", loads)}\n\n{string.Join("\n", list)}" : string.Join("\n", list);

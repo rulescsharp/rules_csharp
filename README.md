@@ -488,7 +488,7 @@ It evaluates each project with the toolchain's `dotnet msbuild`, without restori
 matching attribute carry over, including what `Directory.Build.props` sets. A Web SDK or Razor SDK project's
 `.razor` and `.cshtml` files go into `srcs` with its `.cs` files, and a Razor class library
 (`Sdk="Microsoft.NET.Sdk.Razor"`) gets `sdk = "Microsoft.NET.Sdk.Razor"`. `Content` and `None` items that
-dotnet build copies next to the assembly, such as `appsettings.json`, become `content`. `Protobuf` items become a `proto_library` and a `csharp_grpc_library`, or a `csharp_proto_library` when every item has `GrpcServices="None"`, and the project's target depends on that library. Sync prints the `rules_csharp_proto` and `protobuf` module lines these targets need, as it does the NuGet lines. Libraries are public, so any
+dotnet build copies next to the assembly, such as `appsettings.json`, become `content`. `Protobuf` items become a `proto_library` and a `csharp_proto_sources`, with `grpc = True` unless every item has `GrpcServices="None"`, and the project's target lists that generator in its `srcs` to compile the generated code into its own assembly, like `dotnet build`. Sync prints the `rules_csharp_proto` and `protobuf` module lines these targets need, as it does the NuGet lines. Libraries are public, so any
 project can reference them as `ProjectReference` allows. Directories that already have a BUILD file are left
 alone, so it's safe to run again after adding projects. A rerun also leaves the files sync wrote before,
 and their modification times, as they were. `nowarn` keeps only the codes the project adds, not

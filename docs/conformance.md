@@ -14,7 +14,7 @@ That is the strictest check, and the differences listed below are the gaps left 
 | web | yes | yes | yes |  |
 | webapi | yes | yes | yes |  |
 | worker | yes | yes | yes |  |
-| grpc | yes | yes | no |  |
+| grpc | yes | yes | yes |  |
 | webapp | yes | yes | yes |  |
 | blazor | yes | yes | yes |  |
 | blazorwasm | yes | yes | no |  |
@@ -29,18 +29,9 @@ That is the strictest check, and the differences listed below are the gaps left 
 | --- | --- | --- |
 | dotnet build | 15 of 15 | 100% |
 | Bazel build, no hand edits | 15 of 15 | 100% |
-| Compiler inputs match | 12 of 15 | 80% |
+| Compiler inputs match | 13 of 15 | 87% |
 
 ## Compiler input differences
-
-### grpc
-
-```
-bazel only: reference:GrpcService_cs_proto.ref.dll
-dotnet only: src:Greet.cs
-dotnet only: src:GreetGrpc.cs
-bazel ran 2 CSharpCompile actions, only the first was compared
-```
 
 ### blazorwasm
 

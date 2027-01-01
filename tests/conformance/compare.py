@@ -94,7 +94,14 @@ def normalize(args, execroot=None):
             else:
                 out[key + sep + val.lower()] += 1
         else:
-            out["src:" + source_name(os.path.basename(a.replace("\\", "/")))] += 1
+            directory = os.path.join(execroot, a) if execroot and a else ""
+            # Bazel expands a source directory into the files it holds when the compile runs.
+            if directory and os.path.isdir(directory):
+                for base, _, files in os.walk(directory):
+                    for f in files:
+                        out["src:" + source_name(f)] += 1
+            else:
+                out["src:" + source_name(os.path.basename(a.replace("\\", "/")))] += 1
     # The target framework attribute is one generated source on the dotnet side and part of
     # <AssemblyInfo> on the Bazel side.
     if out["src:<TargetFrameworkAttribute>"]:

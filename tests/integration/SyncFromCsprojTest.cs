@@ -565,15 +565,18 @@ WriteProtoWorkspace("Messages.csproj", """
     <Project Sdk="Microsoft.NET.Sdk">
       <PropertyGroup>
         <TargetFramework>net10.0</TargetFramework>
+        <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
       </PropertyGroup>
       <ItemGroup>
         <Protobuf Include="money.proto" GrpcServices="None" />
         <Protobuf Include="order.proto" GrpcServices="None" />
         <Protobuf Include="../outside.proto" />
+        <Compile Include="Messages.cs" />
         <PackageReference Include="Google.Protobuf" Version="3.27.0" />
       </ItemGroup>
     </Project>
     """);
+WriteProtoWorkspace("Messages.cs", "class Messages {}");
 WriteProtoWorkspace("money.proto", "syntax = \"proto3\"; message Money {}");
 WriteProtoWorkspace("order.proto", "syntax = \"proto3\"; import \"money.proto\"; message Order { Money money = 1; }");
 var protoSync = RunSync(protoWs);
@@ -582,7 +585,7 @@ var grpcBuild = File.ReadAllText(Path.Combine(protoWs, "GrpcService", "BUILD.baz
 var expectedGrpc = """
     load("@protobuf//bazel:proto_library.bzl", "proto_library")
     load("@rules_csharp//csharp:defs.bzl", "csharp_binary")
-    load("@rules_csharp_proto//csharp:defs.bzl", "csharp_grpc_library")
+    load("@rules_csharp_proto//csharp:defs.bzl", "csharp_proto_sources")
 
     proto_library(
         name = "GrpcService_proto",
@@ -590,25 +593,25 @@ var expectedGrpc = """
         strip_import_prefix = "",
     )
 
-    csharp_grpc_library(
+    csharp_proto_sources(
         name = "GrpcService_cs_proto",
+        grpc = True,
         proto = ":GrpcService_proto",
-        target_framework = "net10.0",
-        deps = ["@nuget//:Grpc.AspNetCore"],
     )
 
     csharp_binary(
         name = "GrpcService",
+        srcs = glob(["**/*.cs"], exclude = ["bin/**", "obj/**"]) + [":GrpcService_cs_proto"],
     """ + "\n";
 expectedGrpc = expectedGrpc.Replace("\r\n", "\n");
 var grpcNormalized = grpcBuild.Replace("\r\n", "\n");
-Expect(grpcNormalized.StartsWith(expectedGrpc, StringComparison.Ordinal), "the grpc project's Protobuf item did not write proto_library and csharp_grpc_library:\n" + grpcBuild + protoSync.Output);
-Expect(grpcNormalized.Contains("    deps = [\n        \":GrpcService_cs_proto\",\n        \"@nuget//:Grpc.AspNetCore\",\n    ],", StringComparison.Ordinal), "the grpc project's csharp_binary did not depend on its generated code:\n" + grpcBuild);
+Expect(grpcNormalized.StartsWith(expectedGrpc, StringComparison.Ordinal), "the grpc project's Protobuf item did not write proto_library and csharp_proto_sources for the project's srcs:\n" + grpcBuild + protoSync.Output);
+Expect(grpcNormalized.Contains("    deps = [\"@nuget//:Grpc.AspNetCore\"],", StringComparison.Ordinal), "the grpc project's csharp_binary did not keep only its package dependencies:\n" + grpcBuild);
 var messagesBuild = File.ReadAllText(Path.Combine(protoWs, "BUILD.bazel"));
 var expectedMessages = """
     load("@protobuf//bazel:proto_library.bzl", "proto_library")
     load("@rules_csharp//csharp:defs.bzl", "csharp_library")
-    load("@rules_csharp_proto//csharp:defs.bzl", "csharp_proto_library")
+    load("@rules_csharp_proto//csharp:defs.bzl", "csharp_proto_sources")
 
     proto_library(
         name = "Messages_proto",
@@ -618,19 +621,21 @@ var expectedMessages = """
         ],
     )
 
-    csharp_proto_library(
+    csharp_proto_sources(
         name = "Messages_cs_proto",
         proto = ":Messages_proto",
-        target_framework = "net10.0",
-        deps = ["@nuget//:Google.Protobuf"],
     )
 
     csharp_library(
         name = "Messages",
+        srcs = [
+            "Messages.cs",
+            ":Messages_cs_proto",
+        ],
     """ + "\n";
 expectedMessages = expectedMessages.Replace("\r\n", "\n");
-Expect(messagesBuild.StartsWith(expectedMessages, StringComparison.Ordinal), "GrpcServices None did not write csharp_proto_library:\n" + messagesBuild + protoSync.Output);
-Expect(messagesBuild.Contains("\":Messages_cs_proto\"", StringComparison.Ordinal), "the protobuf library did not depend on its generated code:\n" + messagesBuild);
+Expect(messagesBuild.StartsWith(expectedMessages, StringComparison.Ordinal), "GrpcServices None did not write csharp_proto_sources for the project's srcs:\n" + messagesBuild + protoSync.Output);
+Expect(messagesBuild.Contains("    deps = [\"@nuget//:Google.Protobuf\"],", StringComparison.Ordinal), "the protobuf library did not keep only its package dependencies:\n" + messagesBuild);
 Expect(protoSync.Output.Contains("../outside.proto is outside the package, add it by hand.", StringComparison.Ordinal), "a Protobuf item outside the package was not reported:\n" + protoSync.Output);
 foreach (var line in new[] { "bazel_dep(name = \"rules_csharp_proto\", version = \"0.14.0\")", "bazel_dep(name = \"protobuf\", version = \"33.4\")" })
     Expect(protoSync.Output.Contains(line, StringComparison.Ordinal), $"sync did not print {line} for MODULE.bazel:\n" + protoSync.Output);
