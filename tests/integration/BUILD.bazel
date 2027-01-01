@@ -202,6 +202,36 @@ ide_descriptions(
     deps = [":razor_lib"],
 )
 
+# Each generator can be turned on by itself, and the IDE project has to do the same.
+csharp_library(
+    name = "ide_request_generator",
+    srcs = ["IdeGenerators.cs"],
+    enable_request_delegate_generator = True,
+    sdk = "Microsoft.NET.Sdk.Web",
+)
+
+csharp_library(
+    name = "ide_binding_generator",
+    srcs = ["IdeGenerators.cs"],
+    enable_configuration_binding_generator = True,
+    sdk = "Microsoft.NET.Sdk.Web",
+)
+
+csharp_library(
+    name = "ide_no_generator",
+    srcs = ["IdeGenerators.cs"],
+    sdk = "Microsoft.NET.Sdk.Web",
+)
+
+ide_descriptions(
+    name = "ide_generators_descriptions",
+    deps = [
+        ":ide_binding_generator",
+        ":ide_no_generator",
+        ":ide_request_generator",
+    ],
+)
+
 # A friend that uses the internals of ide_secret through an extern alias and reads resources by the names Bazel
 # embeds them under, which the generated projects keep, MSBuild special characters included.
 csharp_library(
@@ -276,6 +306,7 @@ csharp_test(
         ":app_ide_descriptions",
         ":fake_bazel",
         ":ide_friend_ide_descriptions",
+        ":ide_generators_descriptions",
         ":razor_lib_ide_descriptions",
         "//csharp:sync",
         "//tests/integration/generated:lib_ide_descriptions",

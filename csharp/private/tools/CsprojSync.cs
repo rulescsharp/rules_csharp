@@ -344,6 +344,10 @@ namespace RulesCsharp.Tools
                 sb.AppendLine($"    <LangVersion>{X(langversion)}</LangVersion>");
             if (project.GetProperty("allow_unsafe_blocks").GetBoolean())
                 sb.AppendLine("    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>");
+            if (project.GetProperty("enable_request_delegate_generator").GetBoolean())
+                sb.AppendLine("    <EnableRequestDelegateGenerator>true</EnableRequestDelegateGenerator>");
+            if (project.GetProperty("enable_configuration_binding_generator").GetBoolean())
+                sb.AppendLine("    <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>");
             // The project compiles the assembly info Bazel generated.
             sb.AppendLine("    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>");
             sb.AppendLine("    <GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>");
