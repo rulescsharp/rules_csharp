@@ -5,6 +5,7 @@ All notable changes to rules_csharp are listed here by release tag.
 ## Unreleased
 
 - Add `enable_request_delegate_generator` and `enable_configuration_binding_generator`, which run the ASP.NET Core generators that the SDK turns on for trimmed and AOT apps, with their interceptors namespaces, and make `sync --from-csproj` set them from the project like `dotnet build` does.
+- Try SDK, runtime, pack and NuGet package archive downloads up to three times when a transfer breaks off, like with `Premature EOF`. Bazel's downloader doesn't retry those on its own. The checksum is still checked on every attempt.
 - Compile a library `csharp_test` that gets `Microsoft.NET.Test.Sdk` as a program with the package's generated `Microsoft.NET.Test.Sdk.Program.cs`, the same as `dotnet build`. Set the new `generate_program_file = False` when the test's sources have their own `Main`, and `sync --from-csproj` writes it for `GenerateProgramFile` false. The compiler inputs of the xunit, nunit and mstest templates now match.
 - Give the Razor generator each file's TargetPath in the generated build properties, under the file's absolute path, the same as `dotnet build`, instead of in a separate `.editorconfig` next to links to the Razor files. The Razor Pages, MVC, Blazor and Razor class library templates' compiler inputs now match.
 - Generate `EmbeddedAttribute.cs` and `ValidatableTypeAttribute.cs`, and add the global using for `Microsoft.Extensions.Validation.Embedded`, for targets with `.razor` components on net10.0 and later, the same as the Razor SDK in `dotnet build`.

@@ -6,6 +6,7 @@ load(
     "read_user_netrc",
     "use_netrc",
 )
+load("//csharp/private:download.bzl", "download_and_extract")
 load(
     "//csharp/private:sdk_versions.bzl",
     _DOTNET_ARTIFACTS = "DOTNET_ARTIFACTS",
@@ -229,7 +230,7 @@ def _sdk_exec_impl(repository_ctx):
     elif sha256:
         download_kwargs["sha256"] = sha256
 
-    repository_ctx.download_and_extract(**download_kwargs)
+    download_and_extract(repository_ctx, **download_kwargs)
 
     is_windows = "win" in rid
     dotnet_bin = "dotnet.exe" if is_windows else "dotnet"
@@ -391,7 +392,8 @@ sdk_exec = repository_rule(
 )
 
 def _dotnet_archive_impl(repository_ctx):
-    repository_ctx.download_and_extract(
+    download_and_extract(
+        repository_ctx,
         auth = _resolve_netrc_auth(repository_ctx, repository_ctx.attr.urls),
         integrity = repository_ctx.attr.integrity,
         output = repository_ctx.attr.add_prefix,
