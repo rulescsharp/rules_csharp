@@ -23,6 +23,7 @@ The xunit, nunit and mstest projects get a name that differs from the template. 
 - Options that only name outputs, and flags that repeat csc defaults such as `/optimize-`, are dropped.
 - Repeated `nowarn` values count once, and define, nowarn and interceptor lists compare as sets.
 - The generated assembly info and target framework attribute sources compare under fixed names, because the two sides name them differently.
+- A Bazel source directory, such as the output of the protobuf and gRPC generator, compares as the files in that directory, which is what the compile receives.
 
 Everything else compares as written. A template passes the compiler check only when both builds succeed and the diff is empty.
 
