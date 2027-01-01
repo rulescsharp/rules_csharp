@@ -36,6 +36,11 @@ bzl_library(
 )
 
 bzl_library(
+    name = "download_bzl",
+    srcs = ["download.bzl"],
+)
+
+bzl_library(
     name = "ide_bzl",
     srcs = ["ide.bzl"],
     deps = [
@@ -102,6 +107,7 @@ bzl_library(
     srcs = ["nuget_repo.bzl"],
     deps = [
         ":common_bzl",
+        ":download_bzl",
         ":nupkg_bzl",
         ":quirks_bzl",
         "@bazel_tools//tools/build_defs/repo:utils.bzl",

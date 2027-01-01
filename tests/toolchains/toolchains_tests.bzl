@@ -2,6 +2,7 @@
 
 load("@bazel_skylib//lib:unittest.bzl", "asserts", "unittest")
 load("//csharp:toolchains.bzl", "DEFAULT_SDK_BASE", "DOTNET_ARTIFACTS", "DOTNET_REF_PACKS", "DOTNET_RUNTIME_PACKS", "PLATFORMS", "bazel_supports_path_mapping", "merge_dotnet_versions", "missing_sdk_hint", "ref_pack_artifact", "sdk_archive_urls")
+load("//csharp/private:download.bzl", "download_and_extract")
 
 _DEFAULTS = ["8.0.403", "9.0.200", "10.0.100"]
 
@@ -167,6 +168,33 @@ def _missing_sdk_hint_impl(ctx):
 
 missing_sdk_hint_test = unittest.make(_missing_sdk_hint_impl)
 
+def _fake_download(failures):
+    calls = []
+
+    def download_and_extract(allow_fail = False, **kwargs):
+        calls.append((allow_fail, kwargs["url"]))
+        return struct(success = len(calls) > failures)
+
+    return struct(download_and_extract = download_and_extract), calls
+
+def _download_retries_impl(ctx):
+    env = unittest.begin(ctx)
+    fake, calls = _fake_download(0)
+    download_and_extract(fake, url = ["u"])
+    asserts.equals(env, [(True, ["u"])], calls)
+
+    fake, calls = _fake_download(1)
+    download_and_extract(fake, url = ["u"])
+    asserts.equals(env, [(True, ["u"]), (True, ["u"])], calls)
+
+    # The last attempt doesn't allow failure, so a download that never works still fails the fetch.
+    fake, calls = _fake_download(10)
+    download_and_extract(fake, url = ["u"])
+    asserts.equals(env, [(True, ["u"]), (True, ["u"]), (False, ["u"])], calls)
+    return unittest.end(env)
+
+download_retries_test = unittest.make(_download_retries_impl)
+
 def toolchains_test_suite(name):
     unittest.suite(
         name,
@@ -180,4 +208,5 @@ def toolchains_test_suite(name):
         runtime_packs_cover_builtin_sdks_test,
         path_mapping_from_bazel_8_test,
         missing_sdk_hint_test,
+        download_retries_test,
     )
