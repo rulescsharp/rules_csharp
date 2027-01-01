@@ -131,17 +131,13 @@ filegroup(
     srcs = glob(["packs/Microsoft.AspNetCore.App.Ref/*/ref/*/*.dll"]),
 )
 
-# dotnet build leaves the request delegate and configuration binding generators off unless the app is trimmed.
+# All of them, also the generators that compiles leave off unless the target turns them on.
 filegroup(
     name = "aspnetcore_ref_pack_analyzers",
     srcs = glob(
         [
             "packs/Microsoft.AspNetCore.App.Ref/*/analyzers/dotnet/cs/*.dll",
             "packs/Microsoft.AspNetCore.App.Ref/*/analyzers/dotnet/roslyn*/cs/*.dll",
-        ],
-        exclude = [
-            "**/Microsoft.AspNetCore.Http.RequestDelegateGenerator.dll",
-            "**/Microsoft.Extensions.Configuration.Binder.SourceGeneration.dll",
         ],
         allow_empty = True,
     ),

@@ -90,6 +90,15 @@ GENERATE_DOCUMENTATION_FILE_DOC = """Writes the `///` comments to `<assembly>.xm
 MSBuild, the compiler then warns with CS1591 for each public member that has no `///` comment, which fails the build \
 under `warn_as_error` unless `nowarn` lists it."""
 
+ENABLE_REQUEST_DELEGATE_GENERATOR_DOC = """Runs the request delegate generator of the ASP.NET Core targeting pack, which \
+writes the minimal API endpoints at compile time, the same as MSBuild `EnableRequestDelegateGenerator`. The SDK turns it \
+on for apps with `PublishTrimmed` or `PublishAot`, and `sync --from-csproj` sets it from the project."""
+
+ENABLE_CONFIGURATION_BINDING_GENERATOR_DOC = """Runs the configuration binding generator of the ASP.NET Core targeting \
+pack, which writes the `Bind` and `Get` calls on configuration at compile time, the same as MSBuild \
+`EnableConfigurationBindingGenerator`. The SDK turns it on for apps with `PublishTrimmed` or `PublishAot`, and \
+`sync --from-csproj` sets it from the project."""
+
 NULLABLE_DOC = """Nullable context, the same as MSBuild `Nullable`: `enable`, `disable`, `warnings` or `annotations`. \
 The default `enable` matches the `dotnet new` templates. A project with no `<Nullable>` compiles with `disable`, so set \
 `nullable = "disable"` for code that has not moved to nullable reference types."""
@@ -546,6 +555,14 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
     if uses_aspnetcore:
         pack_analyzers.append(toolchain.aspnetcore_ref_pack_analyzers)
 
+    # Generators the SDK leaves off unless the project turns them on, and the namespaces they intercept in.
+    off_generators = {}
+    for name, generator in QUIRKS.off_by_default_generators.generators.items():
+        if not getattr(ctx.attr, name, False):
+            off_generators[generator.dll] = True
+        elif generator.namespace not in interceptors_namespaces:
+            interceptors_namespaces.append(generator.namespace)
+
     validation = QUIRKS.validation_interceptors
     if major >= validation.since and validation.namespace not in interceptors_namespaces:
         interceptors_namespaces.append(validation.namespace)
@@ -629,7 +646,7 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
     # unless the Microsoft.CodeAnalysis.NetAnalyzers package already brings its own copy. A package that ships
     # buildTransitive/config also turns the SDK's config off, and its targets add the config of that level from the
     # package, or none when it lacks that level. A package without them, like 10.0.100, leaves the SDK's config on.
-    all_analyzers = analyzers_depset.to_list()
+    all_analyzers = [a for a in analyzers_depset.to_list() if not (a in pack_analyzer_names and a.basename in off_generators)]
     analyzer_origins = {}
     for o in _nuget_packages([dep[CSharpAnalyzerInfo] for dep in plugins + list(deps) if CSharpAnalyzerInfo in dep]).to_list():
         analyzer_origins.setdefault(o.file, o)
@@ -1327,6 +1344,14 @@ _COMMON_ATTRS = {
     "framework_references": attr.string_list(
         default = [],
         doc = FRAMEWORK_REFERENCES_DOC,
+    ),
+    "enable_configuration_binding_generator": attr.bool(
+        default = False,
+        doc = ENABLE_CONFIGURATION_BINDING_GENERATOR_DOC,
+    ),
+    "enable_request_delegate_generator": attr.bool(
+        default = False,
+        doc = ENABLE_REQUEST_DELEGATE_GENERATOR_DOC,
     ),
     "generate_assembly_info": attr.bool(
         default = True,

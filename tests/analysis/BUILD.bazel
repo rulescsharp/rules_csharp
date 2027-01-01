@@ -35,6 +35,7 @@ load(
     "newest_exec_sdk_only_test",
     "no_sdk_framework_failure_test",
     "no_sdk_platform_failure_test",
+    "off_by_default_generators_action_test",
     "older_csharp_info",
     "older_csharp_info_dep_test",
     "one_copy_test",
@@ -660,6 +661,39 @@ runtimeconfig_action_test(
     name = "web_runtimeconfig_action_test",
     server_gc = True,
     target_under_test = ":web_app",
+)
+
+# PublishAot turns on both generators in dotnet build.
+csharp_binary(
+    name = "aot_web_app",
+    srcs = ["CrossApp.cs"],
+    enable_configuration_binding_generator = True,
+    enable_request_delegate_generator = True,
+    sdk = "Microsoft.NET.Sdk.Web",
+)
+
+off_by_default_generators_action_test(
+    name = "off_by_default_generators_action_test",
+    on = [
+        "enable_configuration_binding_generator",
+        "enable_request_delegate_generator",
+    ],
+    pack = True,
+    target_under_test = ":aot_web_app",
+)
+
+# The Blazor WebAssembly SDK turns on only the request delegate generator, in an app without ASP.NET Core.
+csharp_binary(
+    name = "request_delegate_app",
+    srcs = ["CrossApp.cs"],
+    enable_request_delegate_generator = True,
+)
+
+off_by_default_generators_action_test(
+    name = "request_delegate_without_aspnetcore_action_test",
+    on = ["enable_request_delegate_generator"],
+    pack = False,
+    target_under_test = ":request_delegate_app",
 )
 
 runtimeconfig_action_test(

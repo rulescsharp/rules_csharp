@@ -834,6 +834,37 @@ def _interceptors_namespaces_action_test_impl(ctx):
 
 interceptors_namespaces_action_test = analysistest.make(_interceptors_namespaces_action_test_impl)
 
+def _off_by_default_generators_action_test_impl(ctx):
+    env = analysistest.begin(ctx)
+
+    compile_actions = [a for a in analysistest.target_actions(env) if a.mnemonic == "CSharpCompile"]
+    asserts.equals(env, 1, len(compile_actions))
+    action = compile_actions[0]
+    analyzers = [a.rpartition("/")[2] for a in action.argv if a.startswith("-analyzer:")]
+    inputs = [f.basename for f in action.inputs.to_list()]
+    flags = [a for a in action.argv if a.lower().startswith("-features:interceptorsnamespaces=")]
+    asserts.equals(env, 1, len(flags), "Expected one InterceptorsNamespaces flag, got: %s" % flags)
+    namespaces = flags[0].partition("=")[2].split(";") if flags else []
+
+    # Like dotnet build, a generator that is on runs only from a targeting pack the target references, and its
+    # interceptors namespace comes with the property alone.
+    for name, generator in QUIRKS.off_by_default_generators.generators.items():
+        on = name in ctx.attr.on
+        runs = on and ctx.attr.pack
+        asserts.equals(env, runs, generator.dll in analyzers, "%s in -analyzer: %s" % (generator.dll, analyzers))
+        asserts.equals(env, runs, generator.dll in inputs, "%s in compile inputs" % generator.dll)
+        asserts.equals(env, on, generator.namespace in namespaces, "%s in: %s" % (generator.namespace, namespaces))
+
+    return analysistest.end(env)
+
+off_by_default_generators_action_test = analysistest.make(
+    _off_by_default_generators_action_test_impl,
+    attrs = {
+        "on": attr.string_list(),
+        "pack": attr.bool(mandatory = True),
+    },
+)
+
 def _package_overrides_action_test_impl(ctx):
     env = analysistest.begin(ctx)
 
