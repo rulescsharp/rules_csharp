@@ -63,6 +63,7 @@ load(
     "sdk_quirks_action_test",
     "target_framework_action_test",
     "test_invariant_default_action_test",
+    "test_sdk_program_action_test",
     "toolchain_path_mapping_test",
     "transitive_package_analyzer_action_test",
     "usings_action_test",
@@ -2008,6 +2009,42 @@ xunit3_entry_point_action_test(
 xunit3_entry_point_action_test(
     name = "no_xunit3_entry_point_action_test",
     target_under_test = ":pdb_library_test",
+)
+
+# The test project `dotnet new xunit` writes, which dotnet build compiles as a program.
+csharp_test(
+    name = "xunit_template_test",
+    srcs = ["LibA.cs"],
+    tags = ["manual"],
+    target_type = "library",
+    deps = [
+        "@nuget//:Microsoft.NET.Test.Sdk",
+        "@nuget//:xunit",
+        "@nuget//:xunit.runner.visualstudio",
+    ],
+)
+
+test_sdk_program_action_test(
+    name = "test_sdk_program_action_test",
+    target_under_test = ":xunit_template_test",
+)
+
+csharp_test(
+    name = "own_main_library_test",
+    srcs = ["CrossApp.cs"],
+    generate_program_file = False,
+    tags = ["manual"],
+    target_type = "library",
+    deps = [
+        ":lib_b",
+        "@nuget//:Microsoft.NET.Test.Sdk",
+    ],
+)
+
+test_sdk_program_action_test(
+    name = "no_test_sdk_program_action_test",
+    generate_program_file = False,
+    target_under_test = ":own_main_library_test",
 )
 
 # A package's analyzers reach projects that get the package only through another package.

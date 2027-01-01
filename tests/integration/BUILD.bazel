@@ -525,6 +525,7 @@ csharp_test(
         "VstestLauncherTest.cs",
         "//csharp/private/tools:VstestLauncher.cs",
     ],
+    generate_program_file = False,
     target_type = "library",
     deps = [
         "@nuget//:MSTest.TestAdapter",

@@ -2,3 +2,4 @@
 .NEW_github.com
 state/
 bazel-*
+__pycache__/
