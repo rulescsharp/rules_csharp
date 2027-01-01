@@ -78,13 +78,14 @@ for entry in "${templates[@]}"; do
       note="${note:+$note. }Bazel build failed: ${err:-$(tail -n1 bazel.log | cut -c1-200)}"
     fi
     limit 120 bazel aquery "${flags[@]}" 'mnemonic(CSharpCompile, //...)' > aquery.txt 2> aquery.err || true
+    execroot=$(limit 120 bazel info "${flags[@]}" execution_root 2> /dev/null || true)
   else
     note="${note:+$note. }sync --from-csproj wrote no BUILD.bazel"
     : > aquery.txt
   fi
 
   if [ "$dn" = yes ] && [ "$bz" = yes ]; then
-    result=$(python3 "$here/compare.py" diag.log aquery.txt diff.txt)
+    result=$(python3 "$here/compare.py" diag.log aquery.txt diff.txt "$execroot")
     if [ "$result" = match ]; then
       same=yes
       matched=$((matched + 1))

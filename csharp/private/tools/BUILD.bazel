@@ -6,7 +6,10 @@ exports_files(glob(["*"]))
 
 csharp_library(
     name = "apphost_patcher",
-    srcs = ["AppHostPatcher.cs"],
+    srcs = [
+        "AppHostPatcher.cs",
+        "ApplicationParts.cs",
+    ],
     target_type = "exe",
     visibility = ["//visibility:public"],
 )

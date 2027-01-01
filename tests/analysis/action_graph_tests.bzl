@@ -1370,14 +1370,56 @@ def _razor_app_parts_test_impl(ctx):
     asserts.equals(env, 1, len(compile_actions))
     argv = compile_actions[0].argv
     name = ctx.attr.target_under_test.label.name + ".MvcApplicationPartsAssemblyInfo.cs"
-    asserts.equals(env, bool(ctx.attr.parts), any([a.endswith("/" + name) for a in argv]), "Expected %s in the compile only with parts, got: %s" % (name, argv))
-    if ctx.attr.parts:
-        expected = "".join(['[assembly: global::Microsoft.AspNetCore.Mvc.ApplicationParts.ApplicationPartAttribute("%s")]\n' % p for p in ctx.attr.parts])
-        asserts.equals(env, expected, _written_content(actions, name))
+    discovery = [a for a in actions if a.mnemonic == "CSharpApplicationParts"]
+    asserts.equals(env, 1 if ctx.attr.assemblies else 0, len(discovery))
+    asserts.equals(env, bool(ctx.attr.assemblies), any([a.endswith("/" + name) for a in argv]), "Expected %s in the compile only when dependencies are inspected, got: %s" % (name, argv))
+    if ctx.attr.assemblies and discovery:
+        action = discovery[0]
+        output = action.outputs.to_list()[0]
+        asserts.equals(env, name, output.basename)
+        asserts.true(env, output.path in argv, "Expected %s in compiler arguments: %s" % (output.path, argv))
+        asserts.true(env, output.path in [f.path for f in compile_actions[0].inputs.to_list()], "Expected the compiler to read %s" % output.path)
+        asserts.true(env, "--optional-source=" + output.path in argv, "Expected the worker to omit %s when no parts are found" % output.path)
+        inputs = [f.path for f in action.inputs.to_list()]
+        for assembly in ctx.attr.assemblies:
+            mapped = [a for a in action.argv if a.startswith("implementation=") and a.endswith("/" + assembly + ".dll")]
+            direct = [a for a in action.argv if a.startswith("assembly=") and a.endswith("/" + assembly + ".dll")]
+            if assembly == "Microsoft.AspNetCore.OpenApi":
+                asserts.true(env, bool(direct), "Expected the package assembly %s in application part discovery" % assembly)
+            else:
+                asserts.true(env, bool(mapped), "Expected the implementation assembly %s in application part discovery, got: %s" % (assembly, action.argv))
+            for m in mapped:
+                compile_ref, _, implementation = m.removeprefix("implementation=").partition("\t")
+                asserts.true(env, "assembly=" + compile_ref in action.argv, "Expected discovery of %s" % compile_ref)
+                asserts.true(env, implementation in inputs, "Expected %s among discovery inputs" % implementation)
+            for d in direct:
+                asserts.true(env, d.removeprefix("assembly=") in inputs, "Expected %s among discovery inputs" % d)
+        asserts.equals(
+            env,
+            [
+                "mvc=Microsoft.AspNetCore.Mvc",
+                "mvc=Microsoft.AspNetCore.Mvc.Abstractions",
+                "mvc=Microsoft.AspNetCore.Mvc.ApiExplorer",
+                "mvc=Microsoft.AspNetCore.Mvc.Core",
+                "mvc=Microsoft.AspNetCore.Mvc.Cors",
+                "mvc=Microsoft.AspNetCore.Mvc.DataAnnotations",
+                "mvc=Microsoft.AspNetCore.Mvc.Formatters.Json",
+                "mvc=Microsoft.AspNetCore.Mvc.Formatters.Xml",
+                "mvc=Microsoft.AspNetCore.Mvc.Localization",
+                "mvc=Microsoft.AspNetCore.Mvc.NewtonsoftJson",
+                "mvc=Microsoft.AspNetCore.Mvc.Razor",
+                "mvc=Microsoft.AspNetCore.Mvc.RazorPages",
+                "mvc=Microsoft.AspNetCore.Mvc.TagHelpers",
+                "mvc=Microsoft.AspNetCore.Mvc.ViewFeatures",
+            ],
+            [a for a in action.argv if a.startswith("mvc=")],
+        )
 
     return analysistest.end(env)
 
-razor_app_parts_test = analysistest.make(_razor_app_parts_test_impl, attrs = {"parts": attr.string_list()})
+razor_app_parts_test = analysistest.make(_razor_app_parts_test_impl, attrs = {"assemblies": attr.string_list()})
+
+mvc_application_parts_action_test = razor_app_parts_test
 
 def _razor_embedded_validation_test_impl(ctx):
     env = analysistest.begin(ctx)

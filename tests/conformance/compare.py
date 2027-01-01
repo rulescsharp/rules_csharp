@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compare the csc command line dotnet build ran with the CSharpCompile action Bazel ran.
 
-Usage: compare.py <diag log of dotnet build -v:diag> <bazel aquery output> <diff file>
+Usage: compare.py <diag log of dotnet build -v:diag> <bazel aquery output> <diff file> [bazel execution root]
 Prints "match", "differ" or "missing" and writes the differences to the diff file.
 """
 import collections
@@ -62,13 +62,16 @@ def source_name(name):
     return name
 
 
-def normalize(args):
+def normalize(args, execroot=None):
     out = collections.Counter()
+    # Like the worker, leave out an optional source that the build left empty.
+    optional = [a.removeprefix("--optional-source=") for a in args if a.startswith("--optional-source=")]
+    empty = {p for p in optional if execroot and os.path.isfile(os.path.join(execroot, p)) and not os.path.getsize(os.path.join(execroot, p))}
     for a in args:
         # The worker passes the build properties with -analyzerconfig after it adds the Razor sections.
         if a.startswith("--razor-config="):
             a = "-analyzerconfig:" + a.removeprefix("--razor-config=")
-        elif a.startswith("--"):
+        elif a.startswith("--") or a in empty:
             continue
         # An absolute source path also starts with a slash.
         option = a[:1] in "/-" and re.match(r"[/\-][A-Za-z?][A-Za-z0-9?+-]*(:|$)", a) is not None
@@ -101,6 +104,7 @@ def normalize(args):
 
 def main():
     diag, aquery, diff_file = sys.argv[1:4]
+    execroot = sys.argv[4] if len(sys.argv) > 4 else None
     d = dotnet_args(diag)
     actions = bazel_actions(aquery)
     lines = []
@@ -109,7 +113,7 @@ def main():
         lines.append("No csc invocation from " + ("dotnet build" if d is None else "bazel aquery") + ".")
     else:
         dn = normalize(d)
-        bn = normalize(actions[0])
+        bn = normalize(actions[0], execroot)
         for k in sorted(set(dn) | set(bn)):
             if dn[k] != bn[k]:
                 side = "dotnet only" if dn[k] > bn[k] else "bazel only"

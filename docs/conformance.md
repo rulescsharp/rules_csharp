@@ -2,7 +2,7 @@
 
 `tests/conformance/corpus.sh` also builds five pinned open-source repositories and writes the pass rates for each repository to the CI job summary. These repositories are known to build only in part.
 
-Templates from `dotnet new` with the toolchain's .NET SDK 10.0.116, Linux x86_64, 2026-12-31.
+Templates from `dotnet new` with the toolchain's .NET SDK 10.0.116, Linux x86_64, 2027-01-01.
 Each project gets the BUILD files that `sync --from-csproj` writes, with no edits.
 Compiler inputs match when the normalized csc command line of `dotnet build` equals the CSharpCompile action from `bazel aquery`.
 That is the strictest check, and the differences listed below are the gaps left to close.
@@ -12,7 +12,7 @@ That is the strictest check, and the differences listed below are the gaps left 
 | console | yes | yes | yes |  |
 | classlib | yes | yes | yes |  |
 | web | yes | yes | yes |  |
-| webapi | yes | yes | no |  |
+| webapi | yes | yes | yes |  |
 | worker | yes | yes | yes |  |
 | grpc | yes | yes | no |  |
 | webapp | yes | yes | yes |  |
@@ -29,15 +29,9 @@ That is the strictest check, and the differences listed below are the gaps left 
 | --- | --- | --- |
 | dotnet build | 15 of 15 | 100% |
 | Bazel build, no hand edits | 15 of 15 | 100% |
-| Compiler inputs match | 8 of 15 | 53% |
+| Compiler inputs match | 9 of 15 | 60% |
 
 ## Compiler input differences
-
-### webapi
-
-```
-dotnet only: src:WebApi.MvcApplicationPartsAssemblyInfo.cs
-```
 
 ### grpc
 
@@ -92,5 +86,4 @@ dotnet only: analyzer:Microsoft.AspNetCore.Http.RequestDelegateGenerator.dll
 dotnet only: analyzer:Microsoft.Extensions.Configuration.Binder.SourceGeneration.dll
 dotnet only: features:interceptorsnamespaces=microsoft.aspnetcore.http.generated;microsoft.aspnetcore.openapi.generated;microsoft.extensions.configuration.binder.sourcegeneration;microsoft.extensions.validation.generated
 bazel only: features:interceptorsnamespaces=microsoft.aspnetcore.openapi.generated;microsoft.extensions.validation.generated
-dotnet only: src:WebApiAot.MvcApplicationPartsAssemblyInfo.cs
 ```
