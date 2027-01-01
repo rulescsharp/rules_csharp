@@ -94,7 +94,7 @@ def cell(text):
     return str(text).replace("|", "\\|").replace("\r", " ").replace("\n", " ")
 
 
-def compare_projects(ws, logs, dotnet):
+def compare_projects(ws, logs, dotnet, execroot=""):
     data = load(os.path.join(logs, "result.json"))
     built = set(built_targets(ws, logs, data))
     actions = {}
@@ -195,7 +195,7 @@ def compare_projects(ws, logs, dotnet):
             diff = os.path.join(logs, str(i) + ".diff.txt")
             write(one_d, command_for(project, tfm) or "")
             write(one_b, "".join(actions.get(target, [])))
-            code, out = run(60, [sys.executable, os.path.join(os.path.dirname(__file__), "compare.py"), one_d, one_b, diff])
+            code, out = run(60, [sys.executable, os.path.join(os.path.dirname(__file__), "compare.py"), one_d, one_b, diff, execroot])
             if code != 0:
                 notes.append("comparison failed")
             elif out.strip() == "match":

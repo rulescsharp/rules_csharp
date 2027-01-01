@@ -15,21 +15,21 @@ That is the strictest check, and the differences listed below are the gaps left 
 | webapi | yes | yes | yes |  |
 | worker | yes | yes | yes |  |
 | grpc | yes | yes | no |  |
-| webapp | yes | yes | no |  |
-| blazor | yes | yes | no |  |
+| webapp | yes | yes | yes |  |
+| blazor | yes | yes | yes |  |
 | blazorwasm | yes | yes | no |  |
 | xunit | yes | yes | yes |  |
 | nunit | yes | yes | yes |  |
 | mstest | yes | yes | yes |  |
-| mvc | yes | yes | no |  |
-| razorclasslib | yes | yes | no |  |
+| mvc | yes | yes | yes |  |
+| razorclasslib | yes | yes | yes |  |
 | webapiaot | yes | yes | no |  |
 
 | Check | Passed | Rate |
 | --- | --- | --- |
 | dotnet build | 15 of 15 | 100% |
 | Bazel build, no hand edits | 15 of 15 | 100% |
-| Compiler inputs match | 8 of 15 | 53% |
+| Compiler inputs match | 12 of 15 | 80% |
 
 ## Compiler input differences
 
@@ -39,20 +39,7 @@ That is the strictest check, and the differences listed below are the gaps left 
 bazel only: reference:GrpcService_cs_proto.ref.dll
 dotnet only: src:Greet.cs
 dotnet only: src:GreetGrpc.cs
-bazel only: src:GrpcService.MvcApplicationPartsAssemblyInfo.cs
 bazel ran 2 CSharpCompile actions, only the first was compared
-```
-
-### webapp
-
-```
-bazel only: analyzerconfig:.editorconfig
-```
-
-### blazor
-
-```
-bazel only: analyzerconfig:.editorconfig
 ```
 
 ### blazorwasm
@@ -60,24 +47,10 @@ bazel only: analyzerconfig:.editorconfig
 ```
 dotnet only: analyzer:ILLink.CodeFixProvider.dll
 dotnet only: analyzer:ILLink.RoslynAnalyzer.dll
-bazel only: analyzerconfig:.editorconfig
 dotnet only: features:interceptorsnamespaces=microsoft.aspnetcore.http.generated;microsoft.extensions.validation.generated
 bazel only: features:interceptorsnamespaces=microsoft.extensions.validation.generated
 dotnet only: platform:anycpu
 dotnet only: reference:Microsoft.DotNet.HotReload.WebAssembly.Browser.dll
-bazel only: src:BlazorWasmApp.MvcApplicationPartsAssemblyInfo.cs
-```
-
-### mvc
-
-```
-bazel only: analyzerconfig:.editorconfig
-```
-
-### razorclasslib
-
-```
-bazel only: analyzerconfig:.editorconfig
 ```
 
 ### webapiaot
