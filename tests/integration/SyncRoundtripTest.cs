@@ -216,7 +216,8 @@ using (var nupkg = System.IO.Compression.ZipFile.Open(Path.Combine(compatFeed, "
         lib.Write("placeholder");
 }
 // The newest SDK downloads targeting packs to restore older frameworks. Empty packages stand in for them.
-var bundled = Runfiles.Find("Microsoft.NETCoreSdk.BundledVersions.props", key => key.EndsWith("/Microsoft.NETCoreSdk.BundledVersions.props", StringComparison.Ordinal));
+// Bazel 7 also exposes external files under _main/external. Use the top-level SDK repository.
+var bundled = Runfiles.Find("Microsoft.NETCoreSdk.BundledVersions.props", key => !key.StartsWith("_main/", StringComparison.Ordinal) && key.EndsWith("/Microsoft.NETCoreSdk.BundledVersions.props", StringComparison.Ordinal));
 var frameworkRefs = System.Xml.Linq.XDocument.Load(bundled).Descendants("KnownFrameworkReference").Where(e => (string?)e.Attribute("TargetFramework") is "net8.0" or "net11.0").ToList();
 // Windows also downloads Microsoft.WindowsDesktop.App.Ref for other frameworks.
 foreach (var pack in frameworkRefs.DistinctBy(e => ((string?)e.Attribute("TargetingPackName"), (string?)e.Attribute("TargetingPackVersion"))))
