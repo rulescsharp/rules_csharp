@@ -691,7 +691,7 @@ namespace RulesCsharp.Tools
         private static readonly string[] EvaluatedProperties =
             { "OutputType", "AssemblyName", "TargetFramework", "TargetFrameworks", "DefineConstants", "IsTestProject", "AllowUnsafeBlocks", "LangVersion", "GenerateDocumentationFile", "WarningLevel", "EnableDefaultCompileItems",
               "TreatWarningsAsErrors", "WarningsNotAsErrors", "NoWarn", "CheckForOverflowUnderflow", "ImplicitUsings", "Nullable", "UsingMicrosoftNETSdkWeb", "UsingMicrosoftNETSdkWorker", "UsingMicrosoftNETSdkRazor",
-              "GenerateAssemblyInfo", "Version", "AssemblyVersion", "FileVersion", "InformationalVersion", "Company", "Product", "Copyright" };
+              "GenerateAssemblyInfo", "GenerateProgramFile", "Version", "AssemblyVersion", "FileVersion", "InformationalVersion", "Company", "Product", "Copyright" };
         // Each turns off one generated attribute in dotnet build. generate_assembly_info turns them all off together.
         private static readonly string[] AssemblyInfoSwitches =
             { "GenerateAssemblyCompanyAttribute", "GenerateAssemblyConfigurationAttribute", "GenerateAssemblyTitleAttribute", "GenerateAssemblyProductAttribute",
@@ -854,6 +854,8 @@ namespace RulesCsharp.Tools
                 Line(sb, !PIs("EnableDefaultCompileItems", "false") && compile.Count > 0 && compile.SequenceEqual(globbed)
                     ? $"    srcs = glob([{string.Join(", ", extensions.Select(e => Q("**/*" + e)))}], exclude = [\"bin/**\", \"obj/**\"]),"
                     : $"    srcs = {List(compile)},");
+                if (test && PIs("GenerateProgramFile", "false"))
+                    Line(sb, "    generate_program_file = False,");
                 if (test)
                     Line(sb, "    target_type = \"library\",");
                 if (P("AssemblyName") != name && P("AssemblyName") != "")
