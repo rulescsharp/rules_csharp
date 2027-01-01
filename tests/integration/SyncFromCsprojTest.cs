@@ -69,6 +69,9 @@ Write("app.tests/LibTest.cs", "public class LibTest { }");
 // templates of SDK 10 do. Each project restores on its own, so the shared lock must not fail on the downgrade.
 Write("mstest/MSTest.Tests.csproj", """
     <Project Sdk="Microsoft.NET.Sdk">
+      <PropertyGroup>
+        <GenerateProgramFile>false</GenerateProgramFile>
+      </PropertyGroup>
       <ItemGroup>
         <PackageReference Include="MSTest" Version="4.0.1" />
       </ItemGroup>
@@ -320,6 +323,7 @@ Expect(!Build("worker").Contains("visibility", StringComparison.Ordinal), "a bin
 // MSTest sets IsTestProject in package props that only a restore imports, so the package itself marks the test.
 var mstest = Build("mstest");
 Expect(mstest.Contains("csharp_test(\n    name = \"MSTest.Tests\",", StringComparison.Ordinal) && mstest.Contains("target_type = \"library\"", StringComparison.Ordinal), "the MSTest project is not a library csharp_test:\n" + mstest);
+Expect(mstest.Contains("generate_program_file = False", StringComparison.Ordinal) && !tests.Contains("generate_program_file", StringComparison.Ordinal), "GenerateProgramFile false did not become generate_program_file = False on the MSTest project only:\n" + mstest + tests);
 
 // Settings with a matching attribute carry over, and the SDK's own defaults stay out.
 var flags = Build("flags");

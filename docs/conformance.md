@@ -18,9 +18,9 @@ That is the strictest check, and the differences listed below are the gaps left 
 | webapp | yes | yes | yes |  |
 | blazor | yes | yes | yes |  |
 | blazorwasm | yes | yes | no |  |
-| xunit | yes | yes | no |  |
-| nunit | yes | yes | no |  |
-| mstest | yes | yes | no |  |
+| xunit | yes | yes | yes |  |
+| nunit | yes | yes | yes |  |
+| mstest | yes | yes | yes |  |
 | mvc | yes | yes | yes |  |
 | razorclasslib | yes | yes | yes |  |
 | webapiaot | yes | yes | no |  |
@@ -29,7 +29,7 @@ That is the strictest check, and the differences listed below are the gaps left 
 | --- | --- | --- |
 | dotnet build | 15 of 15 | 100% |
 | Bazel build, no hand edits | 15 of 15 | 100% |
-| Compiler inputs match | 9 of 15 | 60% |
+| Compiler inputs match | 12 of 15 | 80% |
 
 ## Compiler input differences
 
@@ -49,30 +49,6 @@ dotnet only: analyzer:ILLink.CodeFixProvider.dll
 dotnet only: analyzer:ILLink.RoslynAnalyzer.dll
 dotnet only: platform:anycpu
 dotnet only: reference:Microsoft.DotNet.HotReload.WebAssembly.Browser.dll
-```
-
-### xunit
-
-```
-dotnet only: src:Microsoft.NET.Test.Sdk.Program.cs
-dotnet only: target:exe
-bazel only: target:library
-```
-
-### nunit
-
-```
-dotnet only: src:Microsoft.NET.Test.Sdk.Program.cs
-dotnet only: target:exe
-bazel only: target:library
-```
-
-### mstest
-
-```
-dotnet only: src:Microsoft.NET.Test.Sdk.Program.cs
-dotnet only: target:exe
-bazel only: target:library
 ```
 
 ### webapiaot

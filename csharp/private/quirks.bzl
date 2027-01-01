@@ -200,6 +200,10 @@ internal sealed class ValidatableTypeAttribute : global::System.Attribute
     # Microsoft.NET.Test.Sdk brings the testhost vstest runs a library test in.
     test_sdk = struct(package_id = "Microsoft.NET.Test.Sdk", testhost = "testhost.dll", test = "missing_test_sdk_test"),
 
+    # Microsoft.NET.Test.Sdk's targets make a test with its testhost an exe, with an empty Main in this file, unless
+    # another package sets GenerateProgramFile to false, as xunit.v3.core does.
+    test_sdk_program = struct(file = "Microsoft.NET.Test.Sdk.Program.cs", test = "test_sdk_program_action_test"),
+
     # The Coverlet console that bazel coverage runs a test under.
     coverlet = struct(console_dll = "coverlet.console.dll", test = "coverage_includes_action_test"),
 )
