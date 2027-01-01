@@ -30,6 +30,7 @@ load(
     "keyfile_option_action_test",
     "msbuild_parity_action_test",
     "mstest_analyzer_config_action_test",
+    "mvc_application_parts_action_test",
     "net_analyzers_real_package_action_test",
     "newest_exec_sdk_only_test",
     "no_sdk_framework_failure_test",
@@ -403,7 +404,10 @@ csharp_binary(
 
 razor_app_parts_test(
     name = "razor_app_parts_test",
-    parts = ["razor_lib"],
+    assemblies = [
+        "RazorSameName",
+        "razor_lib",
+    ],
     target_under_test = ":razor_app",
 )
 
@@ -416,7 +420,99 @@ csharp_binary(
 
 razor_app_parts_test(
     name = "razor_components_app_parts_test",
+    assemblies = ["RazorSameName"],
     target_under_test = ":razor_components_app",
+)
+
+csharp_test(
+    name = "razor_app_parts_runtime_test",
+    srcs = ["MvcApplicationPartsTest.cs"],
+    defines = ["EXPECT_RAZOR"],
+    sdk = "Microsoft.NET.Sdk.Web",
+    deps = [
+        ":razor_lib",
+        ":razor_same_name_lib",
+    ],
+)
+
+csharp_test(
+    name = "razor_components_app_parts_runtime_test",
+    srcs = ["MvcApplicationPartsTest.cs"],
+    defines = ["EXPECT_NONE"],
+    sdk = "Microsoft.NET.Sdk.Web",
+    deps = [":razor_same_name_lib"],
+)
+
+# Like dotnet build, an executable names imported packages and libraries, transitively, when they reference MVC.
+csharp_library(
+    name = "mvc_lib",
+    srcs = ["MvcLib.cs"],
+    framework_references = ["Microsoft.AspNetCore.App"],
+    output_assembly = "MvcLib",
+)
+
+csharp_library(
+    name = "mvc_middle",
+    srcs = ["MvcMiddle.cs"],
+    output_assembly = "MvcMiddle",
+    deps = [":mvc_lib"],
+)
+
+csharp_test(
+    name = "mvc_application_parts_test",
+    srcs = ["MvcApplicationPartsTest.cs"],
+    sdk = "Microsoft.NET.Sdk.Web",
+    deps = [
+        ":lib_a",
+        ":mvc_middle",
+        "@nuget//:Microsoft.AspNetCore.OpenApi",
+    ],
+)
+
+mvc_application_parts_action_test(
+    name = "mvc_application_parts_action_test",
+    assemblies = [
+        "Microsoft.AspNetCore.OpenApi",
+        "MvcLib",
+        "MvcMiddle",
+        "lib_a",
+    ],
+    target_under_test = ":mvc_application_parts_test",
+)
+
+csharp_binary(
+    name = "mvc_default_sdk_app",
+    srcs = ["CrossApp.cs"],
+    tags = ["manual"],
+    deps = [":mvc_middle"],
+)
+
+mvc_application_parts_action_test(
+    name = "mvc_default_sdk_no_application_parts_action_test",
+    target_under_test = ":mvc_default_sdk_app",
+)
+
+csharp_test(
+    name = "mvc_library_test",
+    srcs = ["LibA.cs"],
+    output_assembly = "MvcLibraryTest",
+    sdk = "Microsoft.NET.Sdk.Web",
+    tags = ["manual"],
+    target_type = "library",
+    deps = [
+        ":mvc_middle",
+        "@nuget//:Microsoft.NET.Test.Sdk",
+    ],
+)
+
+mvc_application_parts_action_test(
+    name = "mvc_library_no_application_parts_action_test",
+    target_under_test = ":mvc_library_test",
+)
+
+mvc_application_parts_action_test(
+    name = "mvc_web_library_no_application_parts_action_test",
+    target_under_test = ":web_lib",
 )
 
 base64_test(name = "base64_test")

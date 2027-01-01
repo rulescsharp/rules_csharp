@@ -12,7 +12,7 @@ That is the strictest check, and the differences listed below are the gaps left 
 | console | yes | yes | yes |  |
 | classlib | yes | yes | yes |  |
 | web | yes | yes | yes |  |
-| webapi | yes | yes | no |  |
+| webapi | yes | yes | yes |  |
 | worker | yes | yes | yes |  |
 | grpc | yes | yes | no |  |
 | webapp | yes | yes | no |  |
@@ -29,15 +29,9 @@ That is the strictest check, and the differences listed below are the gaps left 
 | --- | --- | --- |
 | dotnet build | 15 of 15 | 100% |
 | Bazel build, no hand edits | 15 of 15 | 100% |
-| Compiler inputs match | 4 of 15 | 27% |
+| Compiler inputs match | 5 of 15 | 33% |
 
 ## Compiler input differences
-
-### webapi
-
-```
-dotnet only: src:WebApi.MvcApplicationPartsAssemblyInfo.cs
-```
 
 ### grpc
 
@@ -117,5 +111,4 @@ dotnet only: analyzer:Microsoft.AspNetCore.Http.RequestDelegateGenerator.dll
 dotnet only: analyzer:Microsoft.Extensions.Configuration.Binder.SourceGeneration.dll
 dotnet only: features:interceptorsnamespaces=microsoft.aspnetcore.http.generated;microsoft.aspnetcore.openapi.generated;microsoft.extensions.configuration.binder.sourcegeneration;microsoft.extensions.validation.generated
 bazel only: features:interceptorsnamespaces=microsoft.aspnetcore.openapi.generated;microsoft.extensions.validation.generated
-dotnet only: src:WebApiAot.MvcApplicationPartsAssemblyInfo.cs
 ```

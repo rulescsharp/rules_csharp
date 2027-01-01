@@ -130,29 +130,17 @@ def _binary_common_impl(ctx, is_test = False):
         extra_srcs = [entry_point]
         compile_target_type = "exe"
 
-    # Like the Web SDK's MvcApplicationPartsDiscovery.targets, an app names each library with Razor pages or views as
-    # an MVC application part, so MapRazorPages and MVC find them.
+    # The Razor and Web SDKs name every referenced assembly that uses MVC as an MVC application part of an executable.
     sdk_quirks = QUIRKS.sdks[ctx.attr.sdk]
-    if sdk_quirks.application_parts:
-        parts = {
-            a.runtime_dll.basename[:-len(".dll")]: None
-            for a in depset(order = "preorder", transitive = [
-                dep[CSharpInfo].transitive_assemblies
-                for dep in ctx.attr.deps + ctx.attr.exports
-                if CSharpInfo in dep
-            ]).to_list()
-            if getattr(a, "application_part", False)
-        }
-        if parts:
-            parts_info = ctx.actions.declare_file(ctx.label.name + ".MvcApplicationPartsAssemblyInfo.cs")
-            ctx.actions.write(parts_info, "".join([
-                '[assembly: global::Microsoft.AspNetCore.Mvc.ApplicationParts.ApplicationPartAttribute("%s")]\n' % name
-                for name in parts
-            ]))
-            extra_srcs = extra_srcs + [parts_info]
+    application_parts_tool = None
+    if sdk_quirks.application_parts and ctx.attr.target_type == "exe":
+        application_parts_tool = struct(
+            dll = ctx.attr._patcher[CSharpInfo].runtime_dll,
+            runtimeconfig = ctx.file._patcher_runtimeconfig,
+        )
 
     # Compile the assembly
-    compile_providers = compile_assembly(ctx, ctx.files.srcs, ctx.attr.deps, ctx.attr.exports, ctx.attr.target_framework, out_dir = app_dir, extra_srcs = extra_srcs, target_type = compile_target_type)
+    compile_providers = compile_assembly(ctx, ctx.files.srcs, ctx.attr.deps, ctx.attr.exports, ctx.attr.target_framework, out_dir = app_dir, extra_srcs = extra_srcs, target_type = compile_target_type, application_parts_tool = application_parts_tool)
     csharp_info = compile_providers[0]
     main_dll = csharp_info.runtime_dll
     pdb = csharp_info.pdb

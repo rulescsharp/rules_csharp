@@ -27,8 +27,8 @@ Microsoft.Extensions hosting usings and, as in MSBuild, no reference, so the tar
 
 SRCS_DOC = """Source files to compile: C# (`.cs`), Razor components (`.razor`) and Razor pages and views (`.cshtml`). \
 Razor files compile with the SDK's Razor source generator, the same as `sdk = "Microsoft.NET.Sdk.Razor"` or `"Microsoft.NET.Sdk.Web"` in dotnet build, \
-under the namespace of `output_assembly` and their path in the package. Like dotnet build, a web `csharp_binary` or \
-`csharp_test` names each library it depends on that has `.cshtml` files as an MVC application part, so `MapRazorPages` \
+under the namespace of `output_assembly` and their path in the package. Like dotnet build, a web or Razor `csharp_binary` or \
+`csharp_test` executable names each library or package it depends on that references MVC, directly or transitively, as an MVC application part, so `MapRazorPages` \
 serves its pages. Scoped CSS and static web assets are not built."""
 
 RESOURCES_DOC = """Files to embed in the assembly, the same as MSBuild `EmbeddedResource`, each mapped to its \
@@ -372,7 +372,10 @@ def _settle_pack_clashes(ctx, files, pack_files, origins, overrides):
             dropped[f] = True
     return [f for f in files if f not in dropped]
 
-def compile_assembly(ctx, srcs, deps, exports, target_framework, is_analyzer = False, out_dir = "", extra_srcs = [], target_type = None):
+def _application_parts_mapping(a):
+    return ["implementation=" + ref.path + "\t" + a.runtime_dll.path for ref in a.compile_refs]
+
+def compile_assembly(ctx, srcs, deps, exports, target_framework, is_analyzer = False, out_dir = "", extra_srcs = [], target_type = None, application_parts_tool = None):
     """Implements compile, with the output directory, the sources that go after the synthesized ones and a target_type that overrides the attribute."""
     toolchain = csharp_toolchain(ctx)
     razor_srcs = [s for s in srcs if s.extension in ("razor", "cshtml")]
@@ -807,7 +810,45 @@ implicit_usings = False.""".format(ctx.label, sdk_flavor, _ASPNETCORE_APP))
                 args.append(("-resource:%s", f))
 
     # Sources
-    shared_srcs = list(srcs) + synthesized_srcs + list(extra_srcs)
+    parts_info = None
+    if application_parts_tool and all_compile_refs:
+        # The SDK reads the implementation assemblies of projects, which keep references used only in method bodies.
+        parts_info = ctx.actions.declare_file(ctx.label.name + ".MvcApplicationPartsAssemblyInfo.cs")
+        parts_args = ctx.actions.args()
+        parts_args.set_param_file_format("multiline")
+        parts_args.use_param_file("--application-parts=%s", use_always = True)
+        parts_args.add_all(QUIRKS.mvc_application_parts.assemblies, format_each = "mvc=%s")
+        parts_args.add_all(dep_assemblies, map_each = _application_parts_mapping)
+        parts_args.add_all(pack_refs + all_compile_refs, format_each = "assembly=%s")
+        parts_env = dict(toolchain.dotnet_env) if toolchain.dotnet_env else dict(SEALED_DOTNET_ENV)
+        parts_env["DOTNET_ROOT"] = toolchain.dotnet_muxer.dirname
+        parts_env["PATH"] = "C:\\Windows\\System32;C:\\Windows" if "win" in toolchain.host_rid else "/usr/bin:/bin"
+        ctx.actions.run(
+            toolchain = Label("//csharp:toolchain_type"),
+            executable = toolchain.dotnet_muxer,
+            inputs = depset(
+                [application_parts_tool.dll, application_parts_tool.runtimeconfig] + pack_refs + all_compile_refs,
+                transitive = [toolchain.runtime_pack] + ([toolchain.dotnet_runtime_files] if toolchain.dotnet_runtime_files else []) + [
+                    dep[CSharpInfo].transitive_runtime_dlls
+                    for dep in direct_deps_and_exports
+                    if CSharpInfo in dep
+                ],
+            ),
+            arguments = [
+                "exec",
+                "--runtimeconfig",
+                application_parts_tool.runtimeconfig.path,
+                application_parts_tool.dll.path,
+                parts_args,
+                "--output=" + parts_info.path,
+            ],
+            outputs = [parts_info],
+            env = parts_env,
+            mnemonic = "CSharpApplicationParts",
+            progress_message = "Finding MVC application parts %{label}",
+            use_default_shell_env = False,
+        )
+    shared_srcs = list(srcs) + synthesized_srcs + list(extra_srcs) + ([parts_info] if parts_info else [])
 
     # A directory in srcs, such as a generator's tree artifact, adds the .cs files it holds when the action runs.
     src_dirs = [s for s in shared_srcs if s.is_directory]
@@ -848,6 +889,8 @@ implicit_usings = False.""".format(ctx.label, sdk_flavor, _ASPNETCORE_APP))
     _add_flags(compile_args, args)
     compile_args.add_all(src_dirs)
     compile_args.add(assembly_info_file)
+    if parts_info:
+        compile_args.add(parts_info, format = "--optional-source=%s")
     compile_env = dict(toolchain.dotnet_env) if toolchain.dotnet_env else dict(SEALED_DOTNET_ENV)
     compile_env["DOTNET_ROOT"] = toolchain.dotnet_muxer.dirname
     is_win = "win" in toolchain.host_rid
