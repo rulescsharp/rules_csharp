@@ -2,7 +2,7 @@
 
 `tests/conformance/corpus.sh` also builds five pinned open-source repositories and writes the pass rates for each repository to the CI job summary. These repositories are known to build only in part.
 
-Templates from `dotnet new` with the toolchain's .NET SDK 10.0.116, Linux x86_64, 2026-12-31.
+Templates from `dotnet new` with the toolchain's .NET SDK 10.0.116, Linux x86_64, 2027-01-01.
 Each project gets the BUILD files that `sync --from-csproj` writes, with no edits.
 Compiler inputs match when the normalized csc command line of `dotnet build` equals the CSharpCompile action from `bazel aquery`.
 That is the strictest check, and the differences listed below are the gaps left to close.
@@ -15,21 +15,21 @@ That is the strictest check, and the differences listed below are the gaps left 
 | webapi | yes | yes | yes |  |
 | worker | yes | yes | yes |  |
 | grpc | yes | yes | no |  |
-| webapp | yes | yes | no |  |
-| blazor | yes | yes | no |  |
+| webapp | yes | yes | yes |  |
+| blazor | yes | yes | yes |  |
 | blazorwasm | yes | yes | no |  |
 | xunit | yes | yes | no |  |
 | nunit | yes | yes | no |  |
 | mstest | yes | yes | no |  |
-| mvc | yes | yes | no |  |
-| razorclasslib | yes | yes | no |  |
+| mvc | yes | yes | yes |  |
+| razorclasslib | yes | yes | yes |  |
 | webapiaot | yes | yes | no |  |
 
 | Check | Passed | Rate |
 | --- | --- | --- |
 | dotnet build | 15 of 15 | 100% |
 | Bazel build, no hand edits | 15 of 15 | 100% |
-| Compiler inputs match | 5 of 15 | 33% |
+| Compiler inputs match | 9 of 15 | 60% |
 
 ## Compiler input differences
 
@@ -42,24 +42,11 @@ dotnet only: src:GreetGrpc.cs
 bazel ran 2 CSharpCompile actions, only the first was compared
 ```
 
-### webapp
-
-```
-bazel only: analyzerconfig:.editorconfig
-```
-
-### blazor
-
-```
-bazel only: analyzerconfig:.editorconfig
-```
-
 ### blazorwasm
 
 ```
 dotnet only: analyzer:ILLink.CodeFixProvider.dll
 dotnet only: analyzer:ILLink.RoslynAnalyzer.dll
-bazel only: analyzerconfig:.editorconfig
 dotnet only: features:interceptorsnamespaces=microsoft.aspnetcore.http.generated;microsoft.extensions.validation.generated
 bazel only: features:interceptorsnamespaces=microsoft.extensions.validation.generated
 dotnet only: platform:anycpu
@@ -88,18 +75,6 @@ bazel only: target:library
 dotnet only: src:Microsoft.NET.Test.Sdk.Program.cs
 dotnet only: target:exe
 bazel only: target:library
-```
-
-### mvc
-
-```
-bazel only: analyzerconfig:.editorconfig
-```
-
-### razorclasslib
-
-```
-bazel only: analyzerconfig:.editorconfig
 ```
 
 ### webapiaot

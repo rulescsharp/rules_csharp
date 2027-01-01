@@ -76,7 +76,8 @@ for entry in "${corpus[@]}"; do
       limit 300 bazel aquery "${flags[@]}" --keep_going "$query" > "$logs/aquery.txt" 2> "$logs/aquery.err" || true
     fi
 
-    "${py[@]}" compare "$ws" "$logs" "$dotnet"
+    execroot=$(limit 120 bazel info "${flags[@]}" execution_root 2> /dev/null || true)
+    "${py[@]}" compare "$ws" "$logs" "$dotnet" "$execroot"
 
     mv tools.log sync.log "$logs/"
     if [ -f nuget.txt ]; then mv nuget.txt "$logs/"; fi

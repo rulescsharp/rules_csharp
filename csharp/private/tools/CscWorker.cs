@@ -321,10 +321,10 @@ namespace RulesCsharp.Tools
                 return (1, "Compiler entry point not initialized.");
             }
 
-            string? resxDir = null;
+            string? scratchDir = null;
             try
             {
-                compileArgs = PreprocessArgs(compileArgs, ref resxDir);
+                compileArgs = PreprocessArgs(compileArgs, ref scratchDir);
                 return compileArgs.Any(IsRazorGenerator) && compileArgs.Any(IsRazorFile) ? CompileRazor(compileArgs) : Compile(compileArgs);
             }
             catch (InvalidDataException ex)
@@ -333,9 +333,9 @@ namespace RulesCsharp.Tools
             }
             finally
             {
-                if (resxDir != null && Directory.Exists(resxDir))
+                if (scratchDir != null && Directory.Exists(scratchDir))
                 {
-                    Directory.Delete(resxDir, true);
+                    Directory.Delete(scratchDir, true);
                 }
             }
         }
@@ -483,7 +483,7 @@ namespace RulesCsharp.Tools
             }
         }
 
-        private static string[] PreprocessArgs(string[] compileArgs, ref string? resxDir)
+        private static string[] PreprocessArgs(string[] compileArgs, ref string? scratchDir)
         {
             // The worker gets the param file already split into arguments. A plain process gets @file, one argument per
             // line, which csc would split again on spaces.
@@ -498,6 +498,31 @@ namespace RulesCsharp.Tools
                 {
                     expanded.Add(arg);
                 }
+            }
+
+            // dotnet build gives the Razor generator each file's TargetPath in a global config section under the file's
+            // absolute path, which only exists where the compile runs. Add those sections to the build properties here.
+            var razorConfig = expanded.FirstOrDefault(a => a.StartsWith("--razor-config=", StringComparison.Ordinal));
+            if (razorConfig != null)
+            {
+                var configPath = razorConfig.Substring("--razor-config=".Length);
+                var config = new StringBuilder(File.ReadAllText(configPath));
+                for (int i = 1; i < expanded.Count; i++)
+                {
+                    if (expanded[i].StartsWith("--razor-target-path=", StringComparison.Ordinal))
+                    {
+                        var file = Path.GetFullPath(expanded[i - 1].Substring("-additionalfile:".Length)).Replace('\\', '/');
+                        config.Append($"\n[{file}]\nbuild_metadata.AdditionalFiles.TargetPath = {expanded[i].Substring("--razor-target-path=".Length)}\nbuild_metadata.AdditionalFiles.CssScope =\n");
+                    }
+                }
+                scratchDir ??= Path.Combine(OutputDir(expanded), "_csc_" + Path.GetRandomFileName());
+                Directory.CreateDirectory(scratchDir);
+                var expandedConfig = Path.Combine(scratchDir, Path.GetFileName(configPath)).Replace('\\', '/');
+                File.WriteAllText(expandedConfig, config.ToString());
+                expanded = expanded
+                    .Where(a => !a.StartsWith("--razor-target-path=", StringComparison.Ordinal))
+                    .Select(a => a == razorConfig ? "-analyzerconfig:" + expandedConfig : a)
+                    .ToList();
             }
 
             var processed = new List<string>(expanded.Count);
@@ -515,8 +540,8 @@ namespace RulesCsharp.Tools
                     {
                         // Compile next to the outputs, never next to the input, which may sit in the source tree.
                         // One directory per resource, so two Strings.resx in different packages don't collide.
-                        resxDir ??= Path.Combine(OutputDir(expanded), "_resx_" + Path.GetRandomFileName());
-                        string compiledPath = CompileResx(resPath, Path.Combine(resxDir, processed.Count.ToString())).Replace('\\', '/');
+                        scratchDir ??= Path.Combine(OutputDir(expanded), "_csc_" + Path.GetRandomFileName());
+                        string compiledPath = CompileResx(resPath, Path.Combine(scratchDir, processed.Count.ToString())).Replace('\\', '/');
                         if (!string.IsNullOrEmpty(logicalName))
                         {
                             processed.Add($"{prefix}{compiledPath},{logicalName}");
