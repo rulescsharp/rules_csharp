@@ -157,6 +157,23 @@ internal sealed class ValidatableTypeAttribute : global::System.Attribute
         test = "razor_embedded_validation_test",
     ),
 
+    # ResolveOffByDefaultAnalyzers in the SDK drops these targeting pack generators, by file name, unless the project turns
+    # them on with the property that the rule attribute is named after. PublishTrimmed and PublishAot turn both on. Each adds
+    # its interceptors namespace when on, also in a project that doesn't reference the pack.
+    off_by_default_generators = struct(
+        generators = {
+            "enable_request_delegate_generator": struct(
+                dll = "Microsoft.AspNetCore.Http.RequestDelegateGenerator.dll",
+                namespace = "Microsoft.AspNetCore.Http.Generated",
+            ),
+            "enable_configuration_binding_generator": struct(
+                dll = "Microsoft.Extensions.Configuration.Binder.SourceGeneration.dll",
+                namespace = "Microsoft.Extensions.Configuration.Binder.SourceGeneration",
+            ),
+        },
+        test = "off_by_default_generators_action_test",
+    ),
+
     # The SDK lets the validations generator intercept AddValidation from net10.0 on, in every project.
     validation_interceptors = struct(namespace = "Microsoft.Extensions.Validation.Generated", since = 10, test = "interceptors_namespaces_action_test"),
 

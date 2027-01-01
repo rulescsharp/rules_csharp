@@ -47,8 +47,6 @@ bazel ran 2 CSharpCompile actions, only the first was compared
 ```
 dotnet only: analyzer:ILLink.CodeFixProvider.dll
 dotnet only: analyzer:ILLink.RoslynAnalyzer.dll
-dotnet only: features:interceptorsnamespaces=microsoft.aspnetcore.http.generated;microsoft.extensions.validation.generated
-bazel only: features:interceptorsnamespaces=microsoft.extensions.validation.generated
 dotnet only: platform:anycpu
 dotnet only: reference:Microsoft.DotNet.HotReload.WebAssembly.Browser.dll
 ```
@@ -82,8 +80,4 @@ bazel only: target:library
 ```
 dotnet only: analyzer:ILLink.CodeFixProvider.dll
 dotnet only: analyzer:ILLink.RoslynAnalyzer.dll
-dotnet only: analyzer:Microsoft.AspNetCore.Http.RequestDelegateGenerator.dll
-dotnet only: analyzer:Microsoft.Extensions.Configuration.Binder.SourceGeneration.dll
-dotnet only: features:interceptorsnamespaces=microsoft.aspnetcore.http.generated;microsoft.aspnetcore.openapi.generated;microsoft.extensions.configuration.binder.sourcegeneration;microsoft.extensions.validation.generated
-bazel only: features:interceptorsnamespaces=microsoft.aspnetcore.openapi.generated;microsoft.extensions.validation.generated
 ```

@@ -4,6 +4,7 @@ All notable changes to rules_csharp are listed here by release tag.
 
 ## Unreleased
 
+- Add `enable_request_delegate_generator` and `enable_configuration_binding_generator`, which run the ASP.NET Core generators that the SDK turns on for trimmed and AOT apps, with their interceptors namespaces, and make `sync --from-csproj` set them from the project like `dotnet build` does.
 - Give the Razor generator each file's TargetPath in the generated build properties, under the file's absolute path, the same as `dotnet build`, instead of in a separate `.editorconfig` next to links to the Razor files. The Razor Pages, MVC, Blazor and Razor class library templates' compiler inputs now match.
 - Generate `EmbeddedAttribute.cs` and `ValidatableTypeAttribute.cs`, and add the global using for `Microsoft.Extensions.Validation.Embedded`, for targets with `.razor` components on net10.0 and later, the same as the Razor SDK in `dotnet build`.
 - Make `sync --from-csproj` write `proto_library` and the `csharp_proto_library` or `csharp_grpc_library` targets for `Protobuf` items, and add the generated library to the project's deps, so projects like the one `dotnet new grpc` writes build without edits.

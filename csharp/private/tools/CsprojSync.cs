@@ -691,7 +691,7 @@ namespace RulesCsharp.Tools
         private static readonly string[] EvaluatedProperties =
             { "OutputType", "AssemblyName", "TargetFramework", "TargetFrameworks", "DefineConstants", "IsTestProject", "AllowUnsafeBlocks", "LangVersion", "GenerateDocumentationFile", "WarningLevel", "EnableDefaultCompileItems",
               "TreatWarningsAsErrors", "WarningsNotAsErrors", "NoWarn", "CheckForOverflowUnderflow", "ImplicitUsings", "Nullable", "UsingMicrosoftNETSdkWeb", "UsingMicrosoftNETSdkWorker", "UsingMicrosoftNETSdkRazor",
-              "GenerateAssemblyInfo", "Version", "AssemblyVersion", "FileVersion", "InformationalVersion", "Company", "Product", "Copyright" };
+              "EnableRequestDelegateGenerator", "EnableConfigurationBindingGenerator", "GenerateAssemblyInfo", "Version", "AssemblyVersion", "FileVersion", "InformationalVersion", "Company", "Product", "Copyright" };
         // Each turns off one generated attribute in dotnet build. generate_assembly_info turns them all off together.
         private static readonly string[] AssemblyInfoSwitches =
             { "GenerateAssemblyCompanyAttribute", "GenerateAssemblyConfigurationAttribute", "GenerateAssemblyTitleAttribute", "GenerateAssemblyProductAttribute",
@@ -901,6 +901,11 @@ namespace RulesCsharp.Tools
                     Line(sb, $"    additional_compiler_options = {List(compilerOptions)},");
                 if (sdk != "")
                     Line(sb, $"    sdk = {Q(sdk)},");
+                // The SDK turns these generators on for trimmed and AOT apps, and the Blazor WebAssembly SDK only the first.
+                if (PIs("EnableRequestDelegateGenerator", "true"))
+                    Line(sb, "    enable_request_delegate_generator = True,");
+                if (PIs("EnableConfigurationBindingGenerator", "true"))
+                    Line(sb, "    enable_configuration_binding_generator = True,");
                 // MSBuild adds implicit usings only when ImplicitUsings is enable or true, the rules by default.
                 if (!PIs("ImplicitUsings", "enable", "true"))
                     Line(sb, "    implicit_usings = False,");
