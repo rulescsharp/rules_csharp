@@ -194,9 +194,9 @@ do from a `dotnet publish` folder. A value in `env`, or a content root the app s
 <pre>
 load("@rules_csharp//csharp:defs.bzl", "csharp_import")
 
-csharp_import(<a href="#csharp_import-name">name</a>, <a href="#csharp_import-deps">deps</a>, <a href="#csharp_import-analyzers">analyzers</a>, <a href="#csharp_import-compile_refs">compile_refs</a>, <a href="#csharp_import-dlls">dlls</a>, <a href="#csharp_import-exports">exports</a>, <a href="#csharp_import-interceptors_namespaces">interceptors_namespaces</a>,
-              <a href="#csharp_import-native_libs">native_libs</a>, <a href="#csharp_import-nuget_package">nuget_package</a>, <a href="#csharp_import-plugins">plugins</a>, <a href="#csharp_import-runtime_dlls">runtime_dlls</a>, <a href="#csharp_import-satellites">satellites</a>, <a href="#csharp_import-target_framework">target_framework</a>,
-              <a href="#csharp_import-test_runtime_dlls">test_runtime_dlls</a>)
+csharp_import(<a href="#csharp_import-name">name</a>, <a href="#csharp_import-deps">deps</a>, <a href="#csharp_import-analyzers">analyzers</a>, <a href="#csharp_import-compile_refs">compile_refs</a>, <a href="#csharp_import-dlls">dlls</a>, <a href="#csharp_import-exports">exports</a>, <a href="#csharp_import-framework_references">framework_references</a>,
+              <a href="#csharp_import-interceptors_namespaces">interceptors_namespaces</a>, <a href="#csharp_import-native_libs">native_libs</a>, <a href="#csharp_import-nuget_package">nuget_package</a>, <a href="#csharp_import-plugins">plugins</a>, <a href="#csharp_import-runtime_dlls">runtime_dlls</a>, <a href="#csharp_import-satellites">satellites</a>,
+              <a href="#csharp_import-target_framework">target_framework</a>, <a href="#csharp_import-test_runtime_dlls">test_runtime_dlls</a>)
 </pre>
 
 Imports precompiled reference and implementation assemblies.
@@ -212,6 +212,7 @@ Imports precompiled reference and implementation assemblies.
 | <a id="csharp_import-compile_refs"></a>compile_refs |  Precompiled reference assembly DLL files.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="csharp_import-dlls"></a>dlls |  Precompiled implementation assembly DLL files.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="csharp_import-exports"></a>exports |  Dependencies exported to downstream consumers.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
+| <a id="csharp_import-framework_references"></a>framework_references |  Shared frameworks this target uses, the same as MSBuild `FrameworkReference` items. The only supported value is `"Microsoft.AspNetCore.App"`, since `Microsoft.NETCore.App` is always referenced. A target gets the framework's reference assemblies at compile time, and everything that depends on it gets them too, so an executable lists the framework in its runtimeconfig.json and the runtime loads it. `sdk = "Microsoft.NET.Sdk.Web"` implies `"Microsoft.AspNetCore.App"`.   | List of strings | optional |  `[]`  |
 | <a id="csharp_import-interceptors_namespaces"></a>interceptors_namespaces |  Namespaces to enable interceptors in for targets that compile against this import, merged into one `-features:InterceptorsNamespaces=` with those of other imports and `additional_compiler_options`. NuGet package repos set it from the InterceptorsNamespaces their MSBuild targets always add.   | List of strings | optional |  `[]`  |
 | <a id="csharp_import-native_libs"></a>native_libs |  Unmanaged target platform shared libraries.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="csharp_import-nuget_package"></a>nuget_package |  The NuGet package this target comes from, as `<id>/<version>`. NuGet package repositories set it, so a compile can settle a file that the package and a targeting pack both ship from the pack's PackageOverrides.txt, like dotnet build.   | String | optional |  `""`  |
