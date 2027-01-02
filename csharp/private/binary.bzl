@@ -1,7 +1,7 @@
 """Binary and test rules for rules_csharp."""
 
 load(":common.bzl", "CSHARP_TOOLCHAIN", "TARGET_FRAMEWORKS", "TARGET_FRAMEWORK_DOC", "TARGET_FRAMEWORK_FLAG_ATTR", "assembly_copies", "csharp_toolchain", "target_framework_transition")
-load(":compile.bzl", "ADDITIONAL_COMPILER_OPTIONS_DOC", "ADDITIONAL_FILES_DOC", "ALLOW_UNSAFE_BLOCKS_DOC", "COPY_TO_OUTPUT_DOC", "DATA_DOC", "DEFINES_DOC", "EDITORCONFIG_FILES_DOC", "ENABLE_CONFIGURATION_BINDING_GENERATOR_DOC", "ENABLE_REQUEST_DELEGATE_GENERATOR_DOC", "FRAMEWORK_REFERENCES_DOC", "GENERATE_ASSEMBLY_INFO_DOC", "GENERATE_DOCUMENTATION_FILE_DOC", "INTERNALS_VISIBLE_TO_DOC", "LANGVERSION_DOC", "NATIVE_LIBS_DOC", "NULLABLE_DOC", "OUTPUT_ASSEMBLY_DOC", "REFERENCE_ALIASES_DOC", "RESOURCES_DOC", "SDK_DOC", "SRCS_DOC", "USINGS_DOC", "VERSION_DOC", "WARNING_LEVEL_DOC", "compile_assembly", "library_runfiles", "output_assembly", "own_content")
+load(":compile.bzl", "ADDITIONAL_COMPILER_OPTIONS_DOC", "ADDITIONAL_FILES_DOC", "ALLOW_UNSAFE_BLOCKS_DOC", "COPY_TO_OUTPUT_DOC", "DATA_DOC", "DEFINES_DOC", "EDITORCONFIG_FILES_DOC", "ENABLE_AOT_ANALYZER_DOC", "ENABLE_CONFIGURATION_BINDING_GENERATOR_DOC", "ENABLE_REQUEST_DELEGATE_GENERATOR_DOC", "ENABLE_SINGLE_FILE_ANALYZER_DOC", "ENABLE_TRIM_ANALYZER_DOC", "FRAMEWORK_REFERENCES_DOC", "GENERATE_ASSEMBLY_INFO_DOC", "GENERATE_DOCUMENTATION_FILE_DOC", "INTERNALS_VISIBLE_TO_DOC", "LANGVERSION_DOC", "NATIVE_LIBS_DOC", "NULLABLE_DOC", "OUTPUT_ASSEMBLY_DOC", "PUBLISH_TRIMMED_DOC", "REFERENCE_ALIASES_DOC", "RESOURCES_DOC", "SDK_DOC", "SRCS_DOC", "USINGS_DOC", "VERSION_DOC", "WARNING_LEVEL_DOC", "compile_assembly", "library_runfiles", "output_assembly", "own_content")
 load(":providers.bzl", "CSharpAnalyzerInfo", "CSharpInfo")
 load(":quirks.bzl", "QUIRKS")
 load(":toolchain_impl.bzl", "SEALED_DOTNET_ENV")
@@ -1114,6 +1114,22 @@ _BINARY_ATTRS = {
     "enable_request_delegate_generator": attr.bool(
         default = False,
         doc = ENABLE_REQUEST_DELEGATE_GENERATOR_DOC,
+    ),
+    "enable_aot_analyzer": attr.bool(
+        default = False,
+        doc = ENABLE_AOT_ANALYZER_DOC,
+    ),
+    "enable_single_file_analyzer": attr.bool(
+        default = False,
+        doc = ENABLE_SINGLE_FILE_ANALYZER_DOC,
+    ),
+    "enable_trim_analyzer": attr.bool(
+        default = False,
+        doc = ENABLE_TRIM_ANALYZER_DOC,
+    ),
+    "publish_trimmed": attr.bool(
+        default = False,
+        doc = PUBLISH_TRIMMED_DOC,
     ),
     "generate_assembly_info": attr.bool(
         default = True,

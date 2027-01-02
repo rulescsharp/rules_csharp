@@ -21,8 +21,10 @@ Like dotnet build, every target framework compiles with the newest SDK in
 `dotnet_versions`, so a build downloads one SDK for each platform it runs on.
 Reference packs always come from their `Microsoft.NETCore.App.Ref` and
 `Microsoft.AspNetCore.App.Ref` `.nupkg` packages once per version, never from an
-SDK archive. With `use_public_sources = False` or a custom version, the target
-platform's SDK still supplies its runtime and apphost.
+SDK archive, and the analyzers of trimmed and AOT apps from the
+`Microsoft.NET.ILLink.Tasks` package of the same version. With
+`use_public_sources = False` or a custom version, the target platform's SDK
+still supplies its runtime and apphost.
 """,
     attrs = {
         "auth_patterns": attr.string_dict(
@@ -70,7 +72,8 @@ csharp.toolchain(
 
 Each platform a build uses needs its SDK archive here, and each custom SDK
 version needs its `microsoft.netcore.app.ref.<pack version>.nupkg` and
-`microsoft.aspnetcore.app.ref.<pack version>.nupkg` entries.""",
+`microsoft.aspnetcore.app.ref.<pack version>.nupkg` entries. Trimmed and AOT
+targets also need `microsoft.net.illink.tasks.<pack version>.nupkg`.""",
         ),
         "url_templates": attr.string_list(
             default = [
@@ -144,6 +147,26 @@ filegroup(
 )
 """
 
+_ILLINK_PACK = "Microsoft.NET.ILLink.Tasks"
+
+_ILLINK_PACK_BUILD = """package(default_visibility = ["//visibility:public"])
+
+# The analyzers dotnet build passes once trim, AOT or single-file analysis is on.
+filegroup(
+    name = "trim_analyzers",
+    srcs = glob(["packs/Microsoft.NET.ILLink.Tasks/*/analyzers/dotnet/cs/*.dll"], allow_empty = True),
+)
+"""
+
+def _pack_without_checksum_impl(repository_ctx):
+    repository_ctx.file("BUILD.bazel", repository_ctx.attr.build_file_content)
+
+# The repository of a pack that no checksum pins, with its targets left empty.
+_pack_without_checksum = repository_rule(
+    implementation = _pack_without_checksum_impl,
+    attrs = {"build_file_content": attr.string(mandatory = True)},
+)
+
 # The same targets as the SDK's, with the dotnet of the target platform that the app directory carries.
 _RUNTIME_BUILD = """package(default_visibility = ["//visibility:public"])
 
@@ -188,6 +211,7 @@ _SDK_TARGETS = [
     "ref_pack_analyzers",
     "runtime_pack",
     "sdk_files",
+    "trim_analyzers",
     "web_analyzers",
 ]
 
@@ -196,6 +220,7 @@ def _sdk_alias_impl(repository_ctx):
     slug = repository_ctx.attr.version_slug
     repos = {n: "dotnet_ref_" + slug for n in ["ref_pack", "ref_pack_analyzers"]}
     repos.update({n: "dotnet_aspnetcore_ref_" + slug for n in ["aspnetcore_ref_pack", "aspnetcore_ref_pack_analyzers"]})
+    repos["trim_analyzers"] = "dotnet_illink_" + slug
     repository_ctx.file("BUILD.bazel", "".join([
         'alias(name = "{0}", actual = "@{1}//:{0}", visibility = ["//visibility:public"])\n'.format(n, repos.get(n, repository_ctx.attr.exec_repo))
         for n in names
@@ -285,15 +310,21 @@ def _csharp_impl(module_ctx):
                 version_slug = v_slug,
             )
 
-    # The targeting packs are the same for every RID, so each version gets one nupkg repository
-    # that every toolchain shares, never an SDK archive.
+    # The targeting packs and the ILLink pack of the same version are the same for every RID, so each version gets one
+    # nupkg repository that every toolchain shares, never an SDK archive.
     for version in dotnet_versions:
         v_slug = version.replace(".", "_")
         for name, pack, build in [
             ("dotnet_ref_" + v_slug, "Microsoft.NETCore.App.Ref", _REF_PACK_BUILD),
             ("dotnet_aspnetcore_ref_" + v_slug, "Microsoft.AspNetCore.App.Ref", _ASPNETCORE_REF_PACK_BUILD),
+            ("dotnet_illink_" + v_slug, _ILLINK_PACK, _ILLINK_PACK_BUILD),
         ]:
-            pack_version, nupkg, digest = ref_pack_artifact(version, pack, sdk_checksums)
+            # Only trimmed and AOT targets need the ILLink pack, so a version that sdk_checksums pins may leave it out.
+            artifact = ref_pack_artifact(version, pack, sdk_checksums, required = pack != _ILLINK_PACK)
+            if not artifact:
+                _pack_without_checksum(name = name, build_file_content = build)
+                continue
+            pack_version, nupkg, digest = artifact
             urls = [base + "/" + nupkg for base in mirrors]
             if use_public_sources:
                 urls.append("https://api.nuget.org/v3-flatcontainer/{}/{}/{}".format(pack.lower(), pack_version.lower(), nupkg))

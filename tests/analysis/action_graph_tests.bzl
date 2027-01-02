@@ -865,6 +865,37 @@ off_by_default_generators_action_test = analysistest.make(
     },
 )
 
+def _illink_analyzers_action_test_impl(ctx):
+    env = analysistest.begin(ctx)
+
+    actions = analysistest.target_actions(env)
+    compile_actions = [a for a in actions if a.mnemonic == "CSharpCompile"]
+    asserts.equals(env, 1, len(compile_actions))
+    action = compile_actions[0]
+    analyzers = [a.rpartition("/")[2] for a in action.argv if a.startswith("-analyzer:")]
+    inputs = [f.basename for f in action.inputs.to_list()]
+    properties = _written_content(actions, ".GeneratedMSBuildEditorConfig.editorconfig") or ""
+
+    # dotnet build gets these from the Microsoft.NET.ILLink.Tasks pack for a trimmed app or once any analysis is on.
+    on = bool(ctx.attr.properties)
+    for dll in ["ILLink.RoslynAnalyzer.dll", "ILLink.CodeFixProvider.dll"]:
+        asserts.equals(env, on, dll in analyzers, "%s in -analyzer: %s" % (dll, analyzers))
+        asserts.equals(env, on, dll in inputs, "%s in compile inputs" % dll)
+
+    # The pack's props make these visible to the analyzers, first in the build properties like dotnet build.
+    if on:
+        expected = "is_global = true\n" + "".join(["build_property.%s\n" % p for p in ctx.attr.properties]) + "build_property.TargetFramework = "
+        asserts.true(env, properties.startswith(expected), "Expected the build properties to start with:\n%s\ngot:\n%s" % (expected, properties))
+    else:
+        asserts.false(env, "Analyzer = " in properties or "IncludeAllContentForSelfExtract" in properties, properties)
+
+    return analysistest.end(env)
+
+illink_analyzers_action_test = analysistest.make(
+    _illink_analyzers_action_test_impl,
+    attrs = {"properties": attr.string_list()},
+)
+
 def _package_overrides_action_test_impl(ctx):
     env = analysistest.begin(ctx)
 

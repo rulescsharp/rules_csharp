@@ -4,6 +4,7 @@ All notable changes to rules_csharp are listed here by release tag.
 
 ## Unreleased
 
+- Add `publish_trimmed`, `enable_trim_analyzer`, `enable_aot_analyzer` and `enable_single_file_analyzer`, which pass the ILLink analyzers of the `Microsoft.NET.ILLink.Tasks` pack and the build properties they read, the same as `dotnet build` for trimmed, AOT and single-file apps, and make `sync --from-csproj` set them from the project. The toolchain downloads the pack of each SDK version like the reference packs, so a mirror with `use_public_sources = False` needs `microsoft.net.illink.tasks.<version>.nupkg` too. The compiler inputs of the webapiaot template now match, and blazorwasm gets the same analyzers.
 - Carry `enable_request_delegate_generator` and `enable_configuration_binding_generator` into the IDE projects that `sync` writes, so the IDE runs the same ASP.NET Core generators as Bazel.
 - Make `sync --bootstrap-lock` and `sync --from-csproj` restore each package for the target frameworks of the projects that use it when restoring every package for every framework fails with NU1202, such as a .NET 10 test package in a workspace that also has .NET 8 projects.
 - Make `sync --from-csproj` pass the compiler platform from `PlatformTarget`, or the one the SDK infers from `RuntimeIdentifier` such as `anycpu` for Blazor WebAssembly, in `additional_compiler_options`.

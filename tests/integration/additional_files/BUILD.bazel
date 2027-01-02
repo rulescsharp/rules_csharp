@@ -40,3 +40,52 @@ csharp_test(
     srcs = ["GreetingTest.cs"],
     deps = [":greeting_lib"],
 )
+
+csharp_analyzer_library(
+    name = "trim_properties_generator",
+    srcs = ["TrimPropertiesGenerator.cs"],
+    target_framework = "net10.0",
+    deps = [":roslyn_import"],
+)
+
+csharp_library(
+    name = "trim_aot",
+    srcs = ["Placeholder.cs"],
+    enable_aot_analyzer = True,
+    enable_single_file_analyzer = True,
+    enable_trim_analyzer = True,
+    plugins = [":trim_properties_generator"],
+    publish_trimmed = True,
+)
+
+csharp_library(
+    name = "trim_net8",
+    srcs = ["Placeholder.cs"],
+    enable_trim_analyzer = True,
+    plugins = [":trim_properties_generator"],
+    target_framework = "net8.0",
+)
+
+csharp_library(
+    name = "trim_disabled",
+    srcs = ["Placeholder.cs"],
+    plugins = [":trim_properties_generator"],
+    publish_trimmed = True,
+)
+
+csharp_library(
+    name = "trim_default",
+    srcs = ["Placeholder.cs"],
+    plugins = [":trim_properties_generator"],
+)
+
+csharp_test(
+    name = "trim_properties_test",
+    srcs = ["TrimPropertiesTest.cs"],
+    deps = [
+        ":trim_aot",
+        ":trim_default",
+        ":trim_disabled",
+        ":trim_net8",
+    ],
+)

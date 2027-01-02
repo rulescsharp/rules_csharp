@@ -366,8 +366,9 @@ Expect(web.Contains("usings = [\"System.Text\"]", StringComparison.Ordinal), "us
 Expect(!web.Contains("nullable", StringComparison.Ordinal), "Nullable enable is the default but was written:\n" + web);
 Expect(web.Contains("srcs = glob([\"**/*.cs\", \"**/*.cshtml\", \"**/*.razor\"], exclude = [\"bin/**\", \"obj/**\"])", StringComparison.Ordinal) && !output.Contains("web/Web.csproj: Content", StringComparison.Ordinal), "the Web SDK's Razor files did not go into srcs:\n" + web + output);
 Expect(web.Contains("enable_request_delegate_generator = True", StringComparison.Ordinal) && web.Contains("enable_configuration_binding_generator = True", StringComparison.Ordinal), "PublishAot did not turn on the generators the SDK turns on for it:\n" + web);
+Expect(web.Contains("enable_aot_analyzer = True", StringComparison.Ordinal) && web.Contains("enable_single_file_analyzer = True", StringComparison.Ordinal) && web.Contains("enable_trim_analyzer = True", StringComparison.Ordinal) && web.Contains("publish_trimmed = True", StringComparison.Ordinal), "PublishAot did not turn on PublishTrimmed and the ILLink analyses the SDK turns on for it:\n" + web);
 var blazor = Build("blazor");
-Expect(!blazor.Contains("generator", StringComparison.Ordinal), "an app that isn't trimmed got the generators the SDK leaves off:\n" + blazor);
+Expect(!blazor.Contains("generator", StringComparison.Ordinal) && !blazor.Contains("_analyzer", StringComparison.Ordinal) && !blazor.Contains("trimmed", StringComparison.Ordinal), "an app that isn't trimmed got the generators or ILLink analyses the SDK leaves off:\n" + blazor);
 Expect(blazor.Contains("srcs = glob([\"**/*.cs\", \"**/*.razor\"], exclude = [\"bin/**\", \"obj/**\"])", StringComparison.Ordinal), "a Blazor app's glob should name only .cs and .razor:\n" + blazor);
 var json = Build("json");
 Expect(!json.Contains("usings", StringComparison.Ordinal), "System.Net.Http.Json on net11.0 comes from implicit_usings, so it doesn't belong in usings:\n" + json);

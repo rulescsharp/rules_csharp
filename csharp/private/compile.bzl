@@ -99,6 +99,23 @@ pack, which writes the `Bind` and `Get` calls on configuration at compile time, 
 `EnableConfigurationBindingGenerator`. The SDK turns it on for apps with `PublishTrimmed` or `PublishAot`, and \
 `sync --from-csproj` sets it from the project."""
 
+ENABLE_TRIM_ANALYZER_DOC = """Reports code that trimming can break, with the analyzers of the toolchain's \
+Microsoft.NET.ILLink.Tasks pack, the same as MSBuild `EnableTrimAnalyzer`. The SDK turns it on for `PublishTrimmed`, \
+`PublishAot` and `IsTrimmable`, and `sync --from-csproj` sets it from the project."""
+
+ENABLE_AOT_ANALYZER_DOC = """Reports code that native AOT can't compile, with the analyzers of the toolchain's \
+Microsoft.NET.ILLink.Tasks pack, the same as MSBuild `EnableAotAnalyzer`. The SDK turns it on for `PublishAot` and \
+`IsAotCompatible`, and `sync --from-csproj` sets it from the project."""
+
+ENABLE_SINGLE_FILE_ANALYZER_DOC = """Reports code that breaks in a single-file app, with the analyzers of the \
+toolchain's Microsoft.NET.ILLink.Tasks pack, the same as MSBuild `EnableSingleFileAnalyzer`. The SDK turns it on for \
+`PublishSingleFile`, `PublishAot` and `IsAotCompatible`, and `sync --from-csproj` sets it from the project."""
+
+PUBLISH_TRIMMED_DOC = """Compiles the target as part of a trimmed app, the same as MSBuild `PublishTrimmed`, which \
+`PublishAot` turns on too. Like dotnet build, its compiles pass the analyzers of the toolchain's \
+Microsoft.NET.ILLink.Tasks pack, with trim analysis off unless `enable_trim_analyzer` turns it on. \
+`sync --from-csproj` sets both from the project."""
+
 NULLABLE_DOC = """Nullable context, the same as MSBuild `Nullable`: `enable`, `disable`, `warnings` or `annotations`. \
 The default `enable` matches the `dotnet new` templates. A project with no `<Nullable>` compiles with `disable`, so set \
 `nullable = "disable"` for code that has not moved to nullable reference types."""
@@ -670,7 +687,24 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
     analysis_level_config = analysis_level_configs.get("analysislevel_%d_default.globalconfig" % major)
     razor_generator = toolchain.razor_generator.to_list() if sdk_quirks.razor and toolchain.sdk_version else []
     web_analyzers = toolchain.web_analyzers.to_list() if sdk_quirks.web_analyzers else []
-    for analyzer in net_analyzers.to_list() + web_analyzers + razor_generator + analyzers:
+
+    # The ILLink analyzers, which dotnet build passes to a trimmed app or once trim, AOT or single-file analysis is on,
+    # with the properties they read.
+    illink = QUIRKS.illink_analyzers
+    illink_values = {prop: "true" if getattr(ctx.attr, name, False) else "" for name, prop in illink.attributes.items()}
+    trimmed = getattr(ctx.attr, illink.publish_trimmed.attribute, False)
+    if trimmed and not illink_values[illink.publish_trimmed.turns_on]:
+        illink_values[illink.publish_trimmed.turns_on] = "false"
+    trim_analyzers = []
+    illink_properties = ""
+    if trimmed or "true" in illink_values.values():
+        trim_analyzers = toolchain.trim_analyzers.to_list()
+        if not trim_analyzers:
+            fail("""{} needs the ILLink analyzers, but the C# toolchain for {} has no ILLink pack. Pin its \
+microsoft.net.illink.tasks.<version>.nupkg in sdk_checksums on the csharp.toolchain tag.""".format(ctx.label, target_framework))
+        visible = illink.compiler_visible_properties + [p for since, props in illink.since.items() if major >= since for p in props]
+        illink_properties = "".join(["build_property.%s = %s\n" % (p, illink_values.get(p, "")) for p in visible])
+    for analyzer in net_analyzers.to_list() + web_analyzers + razor_generator + trim_analyzers + analyzers:
         args.append(("-analyzer:%s", analyzer))
     if analysis_level_config:
         args.append(("-analyzerconfig:%s", analysis_level_config))
@@ -679,10 +713,9 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
 
     # The build properties dotnet build gives analyzers, such as the platforms CA1416 checks calls against.
     global_configs = [analysis_level_config] if analysis_level_config else []
-    if analyzers or net_analyzers.to_list() or web_analyzers or razor_generator or razor_srcs:
+    if analyzers or net_analyzers.to_list() or web_analyzers or razor_generator or trim_analyzers or razor_srcs:
         build_properties = ctx.actions.declare_file(ctx.label.name + ".GeneratedMSBuildEditorConfig.editorconfig")
-        ctx.actions.write(build_properties, """is_global = true
-build_property.TargetFramework = {tfm}
+        ctx.actions.write(build_properties, "is_global = true\n" + illink_properties + """build_property.TargetFramework = {tfm}
 build_property.TargetFrameworkIdentifier = .NETCoreApp
 build_property.TargetFrameworkVersion = v{version}
 build_property._SupportedPlatformList = Linux,macOS,Windows
@@ -869,7 +902,7 @@ implicit_usings = False.""".format(ctx.label, sdk_flavor, _ASPNETCORE_APP))
 
     # Inputs strictly limited to srcs, resources, toolchain ref_pack, analyzers, and transitive_compile_refs
     direct_inputs = [toolchain.csc_dll] + shared_srcs + resource_files + editorconfig_files + additional_files + internal_refs.values() + global_configs
-    transitive_inputs = [toolchain.ref_pack, net_analyzers, depset(web_analyzers + razor_generator), analyzers_depset] + ([depset(dep_compile_refs)] if dropped else transitive_compile_depsets) + aspnet_depsets
+    transitive_inputs = [toolchain.ref_pack, net_analyzers, depset(web_analyzers + razor_generator + trim_analyzers), analyzers_depset] + ([depset(dep_compile_refs)] if dropped else transitive_compile_depsets) + aspnet_depsets
 
     # Bazel keys a persistent worker on its tools, so a changed CscWorker.dll starts a new worker.
     worker_tools = toolchain.csc_worker_files
@@ -1354,6 +1387,22 @@ _COMMON_ATTRS = {
     "enable_request_delegate_generator": attr.bool(
         default = False,
         doc = ENABLE_REQUEST_DELEGATE_GENERATOR_DOC,
+    ),
+    "enable_aot_analyzer": attr.bool(
+        default = False,
+        doc = ENABLE_AOT_ANALYZER_DOC,
+    ),
+    "enable_single_file_analyzer": attr.bool(
+        default = False,
+        doc = ENABLE_SINGLE_FILE_ANALYZER_DOC,
+    ),
+    "enable_trim_analyzer": attr.bool(
+        default = False,
+        doc = ENABLE_TRIM_ANALYZER_DOC,
+    ),
+    "publish_trimmed": attr.bool(
+        default = False,
+        doc = PUBLISH_TRIMMED_DOC,
     ),
     "generate_assembly_info": attr.bool(
         default = True,

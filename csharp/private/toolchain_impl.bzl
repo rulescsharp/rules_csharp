@@ -71,6 +71,7 @@ def _csharp_toolchain_impl(ctx):
         supports_path_mapping = ctx.attr.supports_path_mapping,
         target_framework = ctx.attr.target_framework,
         target_rid = ctx.attr.target_rid,
+        trim_analyzers = depset(ctx.files.trim_analyzers),
     )
 
     return [
@@ -196,6 +197,11 @@ csharp_toolchain = rule(
         ),
         "sdk_version": attr.string(
             doc = "Version of the SDK that razor_generator comes from, such as 11.0.101.",
+        ),
+        "trim_analyzers": attr.label_list(
+            allow_files = True,
+            cfg = "target",
+            doc = "The ILLink analyzer dlls of the Microsoft.NET.ILLink.Tasks pack, which compiles pass once trim, AOT or single-file analysis is on.",
         ),
         "web_analyzers": attr.label_list(
             allow_files = True,

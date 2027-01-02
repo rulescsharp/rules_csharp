@@ -17,7 +17,7 @@ import urllib.request
 METADATA_BASE = "https://builds.dotnet.microsoft.com/dotnet/release-metadata"
 NUGET_FLAT = "https://api.nuget.org/v3-flatcontainer"
 RIDS = ("linux-arm64", "linux-x64", "osx-arm64", "osx-x64", "win-arm64", "win-x64")
-REF_PACKS = ("Microsoft.AspNetCore.App.Ref", "Microsoft.NETCore.App.Ref")
+REF_PACKS = ("Microsoft.AspNetCore.App.Ref", "Microsoft.NETCore.App.Ref", "Microsoft.NET.ILLink.Tasks")
 DEFAULT_OUTPUT = pathlib.Path(__file__).resolve().parent.parent / "csharp" / "private" / "sdk_versions.bzl"
 
 
@@ -168,8 +168,9 @@ def format_bzl(artifacts: dict, ref_packs: dict, runtime_packs: dict) -> str:
     lines.extend([
         "}",
         "",
-        "# The targeting packs each built-in SDK bundles, as nuget.org publishes them: their version and the SRI",
-        "# integrity of each nupkg. They hold no RID, so every target platform compiles against the same download.",
+        "# The targeting packs each built-in SDK bundles and the ILLink pack of the same version, as nuget.org publishes",
+        "# them: their version and the SRI integrity of each nupkg. They hold no RID, so every target platform compiles",
+        "# against the same download.",
         "DOTNET_REF_PACKS = {",
     ])
     for ver in sorted(ref_packs, key=version_key):

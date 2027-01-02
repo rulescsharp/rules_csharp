@@ -10,6 +10,25 @@ csharp_library(
     warn_as_error = True,
 )
 
+# Fails to build: the ILLink analyzers report trim, AOT and single-file warnings under warn_as_error.
+csharp_library(
+    name = "trim_warnings_lib",
+    srcs = ["TrimWarnings.cs"],
+    enable_aot_analyzer = True,
+    enable_single_file_analyzer = True,
+    enable_trim_analyzer = True,
+    publish_trimmed = True,
+    tags = ["manual"],
+    warn_as_error = True,
+)
+
+# The same code compiles when none of the trimming analyzers is on.
+csharp_library(
+    name = "trim_warnings_off_lib",
+    srcs = ["TrimWarnings.cs"],
+    warn_as_error = True,
+)
+
 worker_files(name = "worker_files")
 
 # One persistent CscWorker compiles with the SDK's CA analyzers a few hundred times and its memory stays flat, then
