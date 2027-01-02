@@ -1,7 +1,5 @@
 # dotnet build conformance
 
-`tests/conformance/corpus.sh` also builds five pinned open-source repositories and writes the pass rates for each repository to the CI job summary. These repositories are known to build only in part.
-
 Templates from `dotnet new` with the toolchain's .NET SDK 10.0.116, Linux x86_64, 2027-01-02.
 Each project gets the BUILD files that `sync --from-csproj` writes, with no edits.
 Compiler inputs match when the normalized csc command line of `dotnet build` equals the CSharpCompile action from `bazel aquery`.
