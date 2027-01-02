@@ -122,6 +122,12 @@ jobs:
           if bazel build //tests/integration/net_analyzers:trim_warnings_lib > trim.log 2>&1; then exit 1; fi
           for id in IL2026 IL3050 IL3000; do grep "error $id" trim.log; done
 
+      - name: Check the SDK's code style analyzers run
+        # dotnet build fails this library when EnforceCodeStyleInBuild is on and the editorconfig makes IDE0022 an error.
+        run: |
+          if bazel build //tests/integration/additional_files:code_style_violation > style.log 2>&1; then exit 1; fi
+          grep "error IDE0022" style.log
+
       - name: Analyze for an exec platform that is not the host
         # The SDK repo of a foreign exec platform has to fetch without running its dotnet on the host, and its
         # compile still runs CscWorker, built there by that platform's csc, with that platform's dotnet runtime.

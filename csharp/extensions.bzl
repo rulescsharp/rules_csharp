@@ -198,6 +198,7 @@ filegroup(
 _SDK_TARGETS = [
     "aspnetcore_ref_pack",
     "aspnetcore_ref_pack_analyzers",
+    "code_style_analyzers",
     "csc_dll",
     "csc_worker",
     "csc_worker_files",

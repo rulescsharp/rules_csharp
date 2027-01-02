@@ -1,0 +1,4 @@
+is_global = true
+
+dotnet_diagnostic.IDE0022.severity = error
+csharp_style_expression_bodied_methods = true:error

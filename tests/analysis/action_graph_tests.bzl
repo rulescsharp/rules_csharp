@@ -896,6 +896,39 @@ illink_analyzers_action_test = analysistest.make(
     attrs = {"properties": attr.string_list()},
 )
 
+def _code_style_analyzers_action_test_impl(ctx):
+    env = analysistest.begin(ctx)
+
+    actions = analysistest.target_actions(env)
+    compile_actions = [a for a in actions if a.mnemonic == "CSharpCompile"]
+    asserts.equals(env, 1, len(compile_actions))
+    action = compile_actions[0]
+    analyzers = [a for a in action.argv if a.startswith("-analyzer:")]
+    inputs = [f.path for f in action.inputs.to_list()]
+    properties = _written_content(actions, ".GeneratedMSBuildEditorConfig.editorconfig") or ""
+    on = ctx.attr.analysis_level != ""
+
+    for dll in [
+        "Microsoft.CodeAnalysis.CodeStyle.dll",
+        "Microsoft.CodeAnalysis.CodeStyle.Fixes.dll",
+        "Microsoft.CodeAnalysis.CSharp.CodeStyle.dll",
+        "Microsoft.CodeAnalysis.CSharp.CodeStyle.Fixes.dll",
+    ]:
+        found = [a.removeprefix("-analyzer:") for a in analyzers if a.endswith("/Sdks/Microsoft.NET.Sdk/codestyle/cs/" + dll)]
+        asserts.equals(env, 1 if on else 0, len(found), "%s in -analyzer: %s" % (dll, analyzers))
+        for f in found:
+            asserts.true(env, f in inputs, "%s missing from compile inputs" % f)
+
+    expected = ["build_property.EffectiveAnalysisLevelStyle = " + ctx.attr.analysis_level, "build_property.EnableCodeStyleSeverity = "] if on else []
+    actual = [line for line in properties.split("\n") if "EffectiveAnalysisLevelStyle" in line or "EnableCodeStyleSeverity" in line]
+    asserts.equals(env, expected, actual)
+    return analysistest.end(env)
+
+code_style_analyzers_action_test = analysistest.make(
+    _code_style_analyzers_action_test_impl,
+    attrs = {"analysis_level": attr.string()},
+)
+
 def _package_overrides_action_test_impl(ctx):
     env = analysistest.begin(ctx)
 

@@ -89,3 +89,57 @@ csharp_test(
         ":trim_net8",
     ],
 )
+
+csharp_analyzer_library(
+    name = "code_style_generator",
+    srcs = ["CodeStyleGenerator.cs"],
+    target_framework = "net10.0",
+    deps = [":roslyn_import"],
+)
+
+csharp_library(
+    name = "code_style_off",
+    srcs = ["CodeStyle.cs"],
+    editorconfig_files = [".editorconfig"],
+    plugins = [":code_style_generator"],
+    target_framework = "net8.0",
+    warn_as_error = True,
+)
+
+csharp_library(
+    name = "code_style_on",
+    srcs = ["CodeStyleClean.cs"],
+    editorconfig_files = [".editorconfig"],
+    enforce_code_style_in_build = True,
+    plugins = [":code_style_generator"],
+    target_framework = "net8.0",
+    warn_as_error = True,
+)
+
+csharp_library(
+    name = "code_style_on_newest",
+    srcs = ["CodeStyleClean.cs"],
+    editorconfig_files = [".editorconfig"],
+    enforce_code_style_in_build = True,
+    plugins = [":code_style_generator"],
+    warn_as_error = True,
+)
+
+# Fails to build: the code style analyzer reports IDE0022 as an error.
+csharp_library(
+    name = "code_style_violation",
+    srcs = ["CodeStyle.cs"],
+    editorconfig_files = [".editorconfig"],
+    enforce_code_style_in_build = True,
+    tags = ["manual"],
+)
+
+csharp_test(
+    name = "code_style_test",
+    srcs = ["CodeStyleTest.cs"],
+    deps = [
+        ":code_style_off",
+        ":code_style_on",
+        ":code_style_on_newest",
+    ],
+)

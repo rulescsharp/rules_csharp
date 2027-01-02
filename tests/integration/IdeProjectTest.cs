@@ -346,6 +346,8 @@ foreach (var c in generatorCases)
     using (var json = JsonDocument.Parse(File.ReadAllText(descriptions)))
         StageBuilt(json.RootElement);
     var generatorProject = Path.Combine(package, c.Name + ".bazel.csproj");
+    Expect(File.ReadAllText(generatorProject).Contains("<EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>", StringComparison.Ordinal) == (c.Name == "ide_no_generator"),
+        $"{c.Name}: the IDE project does not carry enforce_code_style_in_build.");
     Expect(Dotnet("restore", generatorProject).ExitCode == 0, $"dotnet restore of {c.Name} exited nonzero.");
     var emitted = Path.Combine(tmp, "emitted", c.Name);
     var generatorBuild = Dotnet("build", generatorProject, "--no-restore", "-tl:off", "-nodeReuse:false", "-p:UseSharedCompilation=false",
