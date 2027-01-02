@@ -312,6 +312,17 @@ filegroup(
     ], allow_empty = True),
 )
 
+# The C# code style analyzers that the SDK passes when EnforceCodeStyleInBuild is on.
+filegroup(
+    name = "code_style_analyzers",
+    srcs = glob([
+        "sdk/*/Sdks/Microsoft.NET.Sdk/codestyle/cs/Microsoft.CodeAnalysis.CodeStyle.dll",
+        "sdk/*/Sdks/Microsoft.NET.Sdk/codestyle/cs/Microsoft.CodeAnalysis.CodeStyle.Fixes.dll",
+        "sdk/*/Sdks/Microsoft.NET.Sdk/codestyle/cs/Microsoft.CodeAnalysis.CSharp.CodeStyle.dll",
+        "sdk/*/Sdks/Microsoft.NET.Sdk/codestyle/cs/Microsoft.CodeAnalysis.CSharp.CodeStyle.Fixes.dll",
+    ], allow_empty = True),
+)
+
 # The ASP.NET Core analyzers that the Web SDK passes to every C# project.
 filegroup(
     name = "web_analyzers",
@@ -520,6 +531,7 @@ def _csharp_toolchains_hub_impl(repository_ctx):
     target_framework = "{tfm}",
     target_rid = "{target_rid}",
     host_rid = "{host_rid}",
+    code_style_analyzers = ["@dotnet_exec_{newest_slug}_{exec_p}//:code_style_analyzers"],
     net_analyzers = ["@dotnet_exec_{newest_slug}_{exec_p}//:net_analyzers"],
     razor_generator = ["@dotnet_exec_{newest_slug}_{exec_p}//:razor_generator"],
     web_analyzers = ["@dotnet_exec_{newest_slug}_{exec_p}//:web_analyzers"],

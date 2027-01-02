@@ -45,6 +45,7 @@ def _csharp_toolchain_impl(ctx):
     toolchain_info = CSharpToolchainInfo(
         aspnetcore_ref_pack = depset(aspnet_files),
         aspnetcore_ref_pack_analyzers = depset(ctx.files.aspnetcore_ref_pack_analyzers),
+        code_style_analyzers = depset(ctx.files.code_style_analyzers),
         csc_dll = ctx.file.csc_dll,
         csc_worker = ctx.file.csc_worker,
         csc_worker_files = depset(worker_files),
@@ -184,6 +185,11 @@ csharp_toolchain = rule(
         "target_rid": attr.string(
             doc = "Target runtime identifier string.",
             mandatory = True,
+        ),
+        "code_style_analyzers": attr.label_list(
+            allow_files = True,
+            cfg = "exec",
+            doc = "The SDK's C# code style analyzer dlls, which compiles pass when enforce_code_style_in_build is on.",
         ),
         "net_analyzers": attr.label_list(
             allow_files = True,

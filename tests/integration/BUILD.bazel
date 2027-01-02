@@ -220,6 +220,7 @@ csharp_library(
 csharp_library(
     name = "ide_no_generator",
     srcs = ["IdeGenerators.cs"],
+    enforce_code_style_in_build = True,
     sdk = "Microsoft.NET.Sdk.Web",
 )
 

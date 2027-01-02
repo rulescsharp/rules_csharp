@@ -103,6 +103,8 @@ ENABLE_TRIM_ANALYZER_DOC = """Reports code that trimming can break, with the ana
 Microsoft.NET.ILLink.Tasks pack, the same as MSBuild `EnableTrimAnalyzer`. The SDK turns it on for `PublishTrimmed`, \
 `PublishAot` and `IsTrimmable`, and `sync --from-csproj` sets it from the project."""
 
+ENFORCE_CODE_STYLE_IN_BUILD_DOC = """Runs the toolchain SDK's C# code style analyzers during the build, the same as MSBuild `EnforceCodeStyleInBuild`. Set the severity of each rule in `editorconfig_files`. `sync --from-csproj` sets it from the project."""
+
 ENABLE_AOT_ANALYZER_DOC = """Reports code that native AOT can't compile, with the analyzers of the toolchain's \
 Microsoft.NET.ILLink.Tasks pack, the same as MSBuild `EnableAotAnalyzer`. The SDK turns it on for `PublishAot` and \
 `IsAotCompatible`, and `sync --from-csproj` sets it from the project."""
@@ -466,6 +468,7 @@ def compile_assembly(ctx, srcs, deps, exports, target_framework, is_analyzer = F
         allow_unsafe_blocks = getattr(ctx.attr, "allow_unsafe_blocks", False),
         enable_request_delegate_generator = getattr(ctx.attr, "enable_request_delegate_generator", False),
         enable_configuration_binding_generator = getattr(ctx.attr, "enable_configuration_binding_generator", False),
+        enforce_code_style_in_build = getattr(ctx.attr, QUIRKS.code_style_analyzers.attribute, False),
         generate_assembly_info = getattr(ctx.attr, "generate_assembly_info", True),
         version = getattr(ctx.attr, "version", "1.0.0"),
         warning_level = getattr(ctx.attr, "warning_level", -1),
@@ -704,7 +707,21 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
 microsoft.net.illink.tasks.<version>.nupkg in sdk_checksums on the csharp.toolchain tag.""".format(ctx.label, target_framework))
         visible = illink.compiler_visible_properties + [p for since, props in illink.since.items() if major >= since for p in props]
         illink_properties = "".join(["build_property.%s = %s\n" % (p, illink_values.get(p, "")) for p in visible])
-    for analyzer in net_analyzers.to_list() + web_analyzers + razor_generator + trim_analyzers + analyzers:
+    code_style = QUIRKS.code_style_analyzers
+    code_style_analyzers = depset()
+    code_style_properties = ""
+    if getattr(ctx.attr, code_style.attribute, False):
+        code_style_analyzers = toolchain.code_style_analyzers
+        if not code_style_analyzers:
+            fail("{} sets {}, but the C# toolchain for {} has no code style analyzers. Set code_style_analyzers on the toolchain.".format(
+                ctx.label,
+                code_style.attribute,
+                target_framework,
+            ))
+        style_level, style_severity = code_style.compiler_visible_properties
+        code_style_properties = "build_property.%s = %s\nbuild_property.%s = \n" % (style_level, framework_version, style_severity)
+
+    for analyzer in net_analyzers.to_list() + web_analyzers + razor_generator + trim_analyzers + code_style_analyzers.to_list() + analyzers:
         args.append(("-analyzer:%s", analyzer))
     if analysis_level_config:
         args.append(("-analyzerconfig:%s", analysis_level_config))
@@ -713,13 +730,13 @@ microsoft.net.illink.tasks.<version>.nupkg in sdk_checksums on the csharp.toolch
 
     # The build properties dotnet build gives analyzers, such as the platforms CA1416 checks calls against.
     global_configs = [analysis_level_config] if analysis_level_config else []
-    if analyzers or net_analyzers.to_list() or web_analyzers or razor_generator or trim_analyzers or razor_srcs:
+    if analyzers or net_analyzers.to_list() or web_analyzers or razor_generator or trim_analyzers or code_style_analyzers or razor_srcs:
         build_properties = ctx.actions.declare_file(ctx.label.name + ".GeneratedMSBuildEditorConfig.editorconfig")
         ctx.actions.write(build_properties, "is_global = true\n" + illink_properties + """build_property.TargetFramework = {tfm}
 build_property.TargetFrameworkIdentifier = .NETCoreApp
 build_property.TargetFrameworkVersion = v{version}
 build_property._SupportedPlatformList = Linux,macOS,Windows
-""".format(tfm = target_framework, version = framework_version) + (_razor_properties(assembly, major, toolchain.sdk_version) if razor_generator else ""))
+""".format(tfm = target_framework, version = framework_version) + (_razor_properties(assembly, major, toolchain.sdk_version) if razor_generator else "") + code_style_properties)
         args.append(("--razor-config=%s" if razor_srcs else "-analyzerconfig:%s", build_properties))
         global_configs.append(build_properties)
 
@@ -902,7 +919,7 @@ implicit_usings = False.""".format(ctx.label, sdk_flavor, _ASPNETCORE_APP))
 
     # Inputs strictly limited to srcs, resources, toolchain ref_pack, analyzers, and transitive_compile_refs
     direct_inputs = [toolchain.csc_dll] + shared_srcs + resource_files + editorconfig_files + additional_files + internal_refs.values() + global_configs
-    transitive_inputs = [toolchain.ref_pack, net_analyzers, depset(web_analyzers + razor_generator + trim_analyzers), analyzers_depset] + ([depset(dep_compile_refs)] if dropped else transitive_compile_depsets) + aspnet_depsets
+    transitive_inputs = [toolchain.ref_pack, net_analyzers, depset(web_analyzers + razor_generator + trim_analyzers, transitive = [code_style_analyzers]), analyzers_depset] + ([depset(dep_compile_refs)] if dropped else transitive_compile_depsets) + aspnet_depsets
 
     # Bazel keys a persistent worker on its tools, so a changed CscWorker.dll starts a new worker.
     worker_tools = toolchain.csc_worker_files
@@ -1387,6 +1404,10 @@ _COMMON_ATTRS = {
     "enable_request_delegate_generator": attr.bool(
         default = False,
         doc = ENABLE_REQUEST_DELEGATE_GENERATOR_DOC,
+    ),
+    "enforce_code_style_in_build": attr.bool(
+        default = False,
+        doc = ENFORCE_CODE_STYLE_IN_BUILD_DOC,
     ),
     "enable_aot_analyzer": attr.bool(
         default = False,

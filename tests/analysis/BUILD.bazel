@@ -7,6 +7,7 @@ load(
     "additional_files_action_test",
     "analyzes_test",
     "base64_test",
+    "code_style_analyzers_action_test",
     "compilation_mode_action_test",
     "compile_reads_exec_sdk_only_test",
     "content_once_test",
@@ -749,6 +750,30 @@ illink_analyzers_action_test(
 illink_analyzers_action_test(
     name = "no_illink_analyzers_action_test",
     target_under_test = ":aot_web_app",
+)
+
+csharp_library(
+    name = "no_code_style_lib",
+    srcs = ["CrossApp.cs"],
+)
+
+# EnforceCodeStyleInBuild passes the SDK's four C# code style analyzers, and nothing does by default.
+csharp_library(
+    name = "code_style_lib",
+    srcs = ["CrossApp.cs"],
+    enforce_code_style_in_build = True,
+    target_framework = "net8.0",
+)
+
+code_style_analyzers_action_test(
+    name = "code_style_analyzers_action_test",
+    analysis_level = "8.0",
+    target_under_test = ":code_style_lib",
+)
+
+code_style_analyzers_action_test(
+    name = "no_code_style_analyzers_action_test",
+    target_under_test = ":no_code_style_lib",
 )
 
 # The Blazor WebAssembly SDK turns on only the request delegate generator, in an app without ASP.NET Core.
