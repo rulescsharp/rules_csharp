@@ -26,6 +26,7 @@ load(
     "friend_ref_action_test",
     "hermetic_sandbox_action_test",
     "http_json_using_action_test",
+    "illink_analyzers_action_test",
     "interceptors_namespaces_action_test",
     "keyfile_option_action_test",
     "msbuild_parity_action_test",
@@ -679,6 +680,74 @@ off_by_default_generators_action_test(
         "enable_request_delegate_generator",
     ],
     pack = True,
+    target_under_test = ":aot_web_app",
+)
+
+# PublishAot turns on PublishTrimmed and all three ILLink analyses in dotnet build.
+csharp_binary(
+    name = "aot_analysis_app",
+    srcs = ["CrossApp.cs"],
+    enable_aot_analyzer = True,
+    enable_single_file_analyzer = True,
+    enable_trim_analyzer = True,
+    publish_trimmed = True,
+)
+
+illink_analyzers_action_test(
+    name = "illink_analyzers_action_test",
+    properties = [
+        "EnableAotAnalyzer = true",
+        "EnableSingleFileAnalyzer = true",
+        "EnableTrimAnalyzer = true",
+        "IncludeAllContentForSelfExtract = ",
+        "VerifyReferenceTrimCompatibility = ",
+        "VerifyReferenceAotCompatibility = ",
+    ],
+    target_under_test = ":aot_analysis_app",
+)
+
+# IsTrimmable turns on only trim analysis. The .NET 8 pack makes fewer properties visible.
+csharp_binary(
+    name = "trim_analysis_net8_app",
+    srcs = ["CrossApp.cs"],
+    enable_trim_analyzer = True,
+    target_framework = "net8.0",
+)
+
+illink_analyzers_action_test(
+    name = "trim_analysis_net8_action_test",
+    properties = [
+        "EnableAotAnalyzer = ",
+        "EnableSingleFileAnalyzer = ",
+        "EnableTrimAnalyzer = true",
+        "IncludeAllContentForSelfExtract = ",
+    ],
+    target_under_test = ":trim_analysis_net8_app",
+)
+
+# A trimmed app that turns trim analysis off, like the Blazor WebAssembly SDK does, still gets the analyzers.
+csharp_binary(
+    name = "trimmed_app",
+    srcs = ["CrossApp.cs"],
+    publish_trimmed = True,
+)
+
+illink_analyzers_action_test(
+    name = "trimmed_illink_analyzers_action_test",
+    properties = [
+        "EnableAotAnalyzer = ",
+        "EnableSingleFileAnalyzer = ",
+        "EnableTrimAnalyzer = false",
+        "IncludeAllContentForSelfExtract = ",
+        "VerifyReferenceTrimCompatibility = ",
+        "VerifyReferenceAotCompatibility = ",
+    ],
+    target_under_test = ":trimmed_app",
+)
+
+# The generators PublishAot turns on don't bring the ILLink analyzers by themselves.
+illink_analyzers_action_test(
+    name = "no_illink_analyzers_action_test",
     target_under_test = ":aot_web_app",
 )
 

@@ -41,12 +41,13 @@ def sdk_archive_urls(version, rid, archive_ext, mirrors = [], url_templates = []
         urls.append("{}/Sdk/{}/{}".format(DEFAULT_SDK_BASE, version, archive))
     return urls
 
-def ref_pack_artifact(version, pack, sdk_checksums = {}):
+def ref_pack_artifact(version, pack, sdk_checksums = {}, required = True):
     """Returns `(pack_version, nupkg, digest)` for a targeting pack of an SDK version.
 
     Checks built-in `DOTNET_REF_PACKS[version]` first (taking precedence over
     `sdk_checksums` band pins), then `sdk_checksums` for a matching
-    `<pack>.<major.minor>.*.nupkg` entry (case-insensitive). Fails if neither pins it.
+    `<pack>.<major.minor>.*.nupkg` entry (case-insensitive). Fails if neither pins it,
+    or returns None when `required` is False.
     """
     if version in DOTNET_REF_PACKS:
         pack_version = DOTNET_REF_PACKS[version]["version"]
@@ -68,6 +69,8 @@ def ref_pack_artifact(version, pack, sdk_checksums = {}):
         key, digest = matches[0]
         pack_version = key[len(pack) + 1:-len(".nupkg")]
         return pack_version, "{}.{}.nupkg".format(pack.lower(), pack_version.lower()), digest
+    if not required:
+        return None
     fail("No checksum for {} of .NET SDK {}. Add {}.<pack version>.nupkg to sdk_checksums on the csharp.toolchain tag.".format(
         pack,
         version,
@@ -520,6 +523,7 @@ def _csharp_toolchains_hub_impl(repository_ctx):
     net_analyzers = ["@dotnet_exec_{newest_slug}_{exec_p}//:net_analyzers"],
     razor_generator = ["@dotnet_exec_{newest_slug}_{exec_p}//:razor_generator"],
     web_analyzers = ["@dotnet_exec_{newest_slug}_{exec_p}//:web_analyzers"],
+    trim_analyzers = ["@{illink}//:trim_analyzers"],
     sdk_version = "{newest}",
     supports_path_mapping = {supports_path_mapping},
 )
@@ -528,6 +532,7 @@ def _csharp_toolchains_hub_impl(repository_ctx):
                     apphost_repo = apphost_repo,
                     exec_p = exec_p,
                     host_rid = exec_info["rid"],
+                    illink = "dotnet_illink_" + v_slug,
                     impl_name = impl_name,
                     newest = newest,
                     newest_slug = newest_slug,

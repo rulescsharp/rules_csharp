@@ -111,6 +111,7 @@ def _csharp_toolchain_info_init(
         supports_path_mapping = False,
         target_framework = None,
         target_rid = None,
+        trim_analyzers = None,
         web_analyzers = None):
     # Each field is listed so the docs show them all. Toolchains defined outside this module may predate some.
     return dict(
@@ -138,6 +139,7 @@ def _csharp_toolchain_info_init(
         supports_path_mapping = supports_path_mapping,
         target_framework = target_framework,
         target_rid = target_rid,
+        trim_analyzers = trim_analyzers or depset(),
         web_analyzers = web_analyzers or depset(),
     )
 
@@ -169,6 +171,7 @@ CSharpToolchainInfo, _new_csharp_toolchain_info = provider(
         "supports_path_mapping": "Whether compiles let Bazel map their paths under --experimental_output_paths=strip.",
         "target_framework": "Target framework moniker string.",
         "target_rid": "Target runtime identifier string.",
+        "trim_analyzers": "Depset of the ILLink analyzer Files of the Microsoft.NET.ILLink.Tasks pack, which compiles pass once trim, AOT or single-file analysis is on.",
         "web_analyzers": "Depset of the ASP.NET Core analyzer Files that compiles pass with `sdk = \"Microsoft.NET.Sdk.Web\"`, like dotnet build.",
     },
 )

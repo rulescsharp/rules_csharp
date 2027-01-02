@@ -91,7 +91,7 @@ def _ref_packs_cover_builtin_sdks_impl(ctx):
     for sdk, packs in DOTNET_REF_PACKS.items():
         major_minor = ".".join(sdk.split(".")[:2]) + "."
         asserts.true(env, packs["version"].startswith(major_minor), "SDK {} bundles packs {}".format(sdk, packs["version"]))
-        for pack in ["Microsoft.NETCore.App.Ref", "Microsoft.AspNetCore.App.Ref"]:
+        for pack in ["Microsoft.NETCore.App.Ref", "Microsoft.AspNetCore.App.Ref", "Microsoft.NET.ILLink.Tasks"]:
             asserts.true(env, packs[pack].startswith("sha512-"), "{} of SDK {} needs a sha512 integrity".format(pack, sdk))
     asserts.equals(
         env,
@@ -107,6 +107,9 @@ def _ref_packs_cover_builtin_sdks_impl(ctx):
         ("8.0.11", "microsoft.netcore.app.ref.8.0.11.nupkg", "sha256-abc"),
         ref_pack_artifact("8.0.404", "Microsoft.NETCore.App.Ref", custom_pins),
     )
+
+    # Only trimmed and AOT targets need the ILLink pack, so a custom version may leave it out.
+    asserts.equals(env, None, ref_pack_artifact("8.0.404", "Microsoft.NET.ILLink.Tasks", custom_pins, required = False))
     asserts.equals(
         env,
         ("8.0.34", "microsoft.netcore.app.ref.8.0.34.nupkg", DOTNET_REF_PACKS["8.0.428"]["Microsoft.NETCore.App.Ref"]),

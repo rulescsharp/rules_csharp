@@ -174,6 +174,27 @@ internal sealed class ValidatableTypeAttribute : global::System.Attribute
         test = "off_by_default_generators_action_test",
     ),
 
+    # PublishTrimmed, PublishAot, PublishSingleFile, IsTrimmable and IsAotCompatible turn on the MSBuild property that each
+    # attribute is named after. PublishTrimmed, which PublishAot turns on too, turns on trim analysis unless the project
+    # turns it off. Any of them brings the Microsoft.NET.ILLink.Tasks pack, whose analyzers compiles then pass. Its props
+    # make these properties visible to the analyzers, empty unless set, the last two from the .NET 10 pack on.
+    illink_analyzers = struct(
+        publish_trimmed = struct(attribute = "publish_trimmed", turns_on = "EnableTrimAnalyzer"),
+        attributes = {
+            "enable_aot_analyzer": "EnableAotAnalyzer",
+            "enable_single_file_analyzer": "EnableSingleFileAnalyzer",
+            "enable_trim_analyzer": "EnableTrimAnalyzer",
+        },
+        compiler_visible_properties = [
+            "EnableAotAnalyzer",
+            "EnableSingleFileAnalyzer",
+            "EnableTrimAnalyzer",
+            "IncludeAllContentForSelfExtract",
+        ],
+        since = {10: ["VerifyReferenceTrimCompatibility", "VerifyReferenceAotCompatibility"]},
+        test = "illink_analyzers_action_test",
+    ),
+
     # The SDK lets the validations generator intercept AddValidation from net10.0 on, in every project.
     validation_interceptors = struct(namespace = "Microsoft.Extensions.Validation.Generated", since = 10, test = "interceptors_namespaces_action_test"),
 

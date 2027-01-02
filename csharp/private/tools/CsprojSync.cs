@@ -722,7 +722,7 @@ namespace RulesCsharp.Tools
         private static readonly string[] EvaluatedProperties =
             { "OutputType", "AssemblyName", "TargetFramework", "TargetFrameworks", "DefineConstants", "IsTestProject", "AllowUnsafeBlocks", "LangVersion", "GenerateDocumentationFile", "WarningLevel", "EnableDefaultCompileItems",
               "TreatWarningsAsErrors", "WarningsNotAsErrors", "NoWarn", "CheckForOverflowUnderflow", "PlatformTarget", "RuntimeIdentifier", "ImplicitUsings", "Nullable", "UsingMicrosoftNETSdkWeb", "UsingMicrosoftNETSdkWorker", "UsingMicrosoftNETSdkRazor",
-              "EnableRequestDelegateGenerator", "EnableConfigurationBindingGenerator", "GenerateAssemblyInfo", "GenerateProgramFile", "Version", "AssemblyVersion", "FileVersion", "InformationalVersion", "Company", "Product", "Copyright" };
+              "EnableRequestDelegateGenerator", "EnableConfigurationBindingGenerator", "PublishTrimmed", "EnableAotAnalyzer", "EnableSingleFileAnalyzer", "EnableTrimAnalyzer", "GenerateAssemblyInfo", "GenerateProgramFile", "Version", "AssemblyVersion", "FileVersion", "InformationalVersion", "Company", "Product", "Copyright" };
         // Each turns off one generated attribute in dotnet build. generate_assembly_info turns them all off together.
         private static readonly string[] AssemblyInfoSwitches =
             { "GenerateAssemblyCompanyAttribute", "GenerateAssemblyConfigurationAttribute", "GenerateAssemblyTitleAttribute", "GenerateAssemblyProductAttribute",
@@ -953,6 +953,16 @@ namespace RulesCsharp.Tools
                     Line(sb, "    enable_request_delegate_generator = True,");
                 if (PIs("EnableConfigurationBindingGenerator", "true"))
                     Line(sb, "    enable_configuration_binding_generator = True,");
+                // PublishAot turns on PublishTrimmed, and the SDK turns these on for trimmed, AOT and single-file apps and for
+                // IsTrimmable and IsAotCompatible projects.
+                if (PIs("PublishTrimmed", "true"))
+                    Line(sb, "    publish_trimmed = True,");
+                if (PIs("EnableAotAnalyzer", "true"))
+                    Line(sb, "    enable_aot_analyzer = True,");
+                if (PIs("EnableSingleFileAnalyzer", "true"))
+                    Line(sb, "    enable_single_file_analyzer = True,");
+                if (PIs("EnableTrimAnalyzer", "true"))
+                    Line(sb, "    enable_trim_analyzer = True,");
                 // MSBuild adds implicit usings only when ImplicitUsings is enable or true, the rules by default.
                 if (!PIs("ImplicitUsings", "enable", "true"))
                     Line(sb, "    implicit_usings = False,");

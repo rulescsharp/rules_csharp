@@ -79,53 +79,63 @@ DOTNET_ARTIFACTS = {
     },
 }
 
-# The targeting packs each built-in SDK bundles, as nuget.org publishes them: their version and the SRI
-# integrity of each nupkg. They hold no RID, so every target platform compiles against the same download.
+# The targeting packs each built-in SDK bundles and the ILLink pack of the same version, as nuget.org publishes
+# them: their version and the SRI integrity of each nupkg. They hold no RID, so every target platform compiles
+# against the same download.
 DOTNET_REF_PACKS = {
     "8.0.403": {
         "version": "8.0.10",
         "Microsoft.AspNetCore.App.Ref": "sha512-jTH9mOX8W/5tZiOc2PUFxyePfG2PrkLbzfQc56BKUdPMz0HVnh4NI8XzzXXVb8xuBsi3vt99IKxAAJ7rjxvkoA==",
         "Microsoft.NETCore.App.Ref": "sha512-62Hc/ZoMyaMlUfO2WLhRIZYCbcfqo7ArXMIwevBwDf0wW+aceaSD11iS601gBcGwp/Q1Hz/ZCTUfeYvyYeSNoA==",
+        "Microsoft.NET.ILLink.Tasks": "sha512-N3VO3kok4zHBI6gQC0+x6e/36ebf6xa6dIEzxMnuF/GGEgjseDNBSRI6/Ta/ACRR2LzwDE1CcLp5leBzxMkyAw==",
     },
     "8.0.428": {
         "version": "8.0.34",
         "Microsoft.AspNetCore.App.Ref": "sha512-U8ra1o/i+Sfb3QF30/f5MKfc7UVymmkhUd67UDxdx2cqZdMrX4mKS7ongx3mbRQmlX1YNnyUaW9IOtje/YTumw==",
         "Microsoft.NETCore.App.Ref": "sha512-QLps42KPNzKF1BPqXDJmCsUlImQbvXOs4J9ZaKJPAOGaH3Js0MCalnq213Hu93+meiiIu1GnajfDJb9EYOkBZg==",
+        "Microsoft.NET.ILLink.Tasks": "sha512-lInHviNuYNBhtrdVSl2qhL/fkr7WebqOWy345KB/0T2KBA00FDKbLLrBjFVBnDmip+9iFx0QSwpE7QWU2LQreQ==",
     },
     "9.0.200": {
         "version": "9.0.2",
         "Microsoft.AspNetCore.App.Ref": "sha512-5UdlvQgLHbSf3jWNIQsIgQXX8bpLPwT7Ula86VPEKYTNsxzati7wSst3w84cafWrQMIGkVrOWdhAbQWBM0LAFQ==",
         "Microsoft.NETCore.App.Ref": "sha512-Vj3zAxAV4RbAOv84QgWXFWfAPD2899tCGxAWYoeA4lbK/+piihilqglICYNUOUaOpWZk9lp1JH8YqzvUGL8gSg==",
+        "Microsoft.NET.ILLink.Tasks": "sha512-UqcE/MYZ954B09TZaoWziBOArkLQIjTLTs5j80iqo9G26HkukEvxn4fQ3OG7+hONoIGATR8QAi6C4c5GxRGg6g==",
     },
     "9.0.321": {
         "version": "9.0.23",
         "Microsoft.AspNetCore.App.Ref": "sha512-tTUJLRivsRqJGITvyAYp732ZU5byuuaFOx4dbfl8sOpIkCvUckkpjL+occOQmeTVOMo0PIjE18biHqDdewwETg==",
         "Microsoft.NETCore.App.Ref": "sha512-+Ry23+CwUQr6X/qIST4CXk5gqyvHInI/MSX1oqWAF0cwHcxiZN8uJqBYwgD3JytVDw4ToAqkV4G3FwXTe55YwA==",
+        "Microsoft.NET.ILLink.Tasks": "sha512-qcTPCARQGfMZzEHzHVH5Ry8MtOmd8y0p0Yo3eRGoVaL11HW5Sxv/MAkv7jMSyzNr2FipPEkEm0Zdc+LmBAXkIg==",
     },
     "10.0.100": {
         "version": "10.0.0",
         "Microsoft.AspNetCore.App.Ref": "sha512-HcTzMfT74z2wx5virCUA8AgviXAfP9LO3ToUmCIg9AMGK4ohrUwhfQWHK4EE2egpEk1jKvDe1ZPPlX9csgCMlw==",
         "Microsoft.NETCore.App.Ref": "sha512-DM2V40+lgsHLg7cUd7TWxRhdSwb5HgpHzImq4npVg3hAyh6xwKAZ9j/y+3nWG0qSLHc3t5FVLeR4bJO0PN3tsA==",
+        "Microsoft.NET.ILLink.Tasks": "sha512-nmdgBAyTi4gyuP18U9I7JhVSC31+mZyyQQzmldKxkaVQCB5mcPjgvnfkJCQjN84VRFE++hXW0xBqPSbUuny0QQ==",
     },
     "10.0.115": {
         "version": "10.0.15",
         "Microsoft.AspNetCore.App.Ref": "sha512-scmS5owAPL7EYn5egcNtAU4AbuMFmOCkpf26W9m2GRgosPd6bL1KurB4jRADbfc0jOeBjuII6oxK3/EnOUBstA==",
         "Microsoft.NETCore.App.Ref": "sha512-fS+R/OlE7AEqsnQ5FzHYUAR5dw4l3jF4eXpmk8dCCas0BFRd4LNlpzZ4BYcLoOOY3IM7JuEoF/1gwdgr8rfF8Q==",
+        "Microsoft.NET.ILLink.Tasks": "sha512-q/cuZxi8XPwa4dpK+7y9t3KoL7T6qQZUtIqqN96YKx1Kcgr/bhD0K3U+OaLlrWVn6R23UrsEr8FARqKYVuE3Zg==",
     },
     "10.0.116": {
         "version": "10.0.16",
         "Microsoft.AspNetCore.App.Ref": "sha512-rmDeWxsb2OQX0CIfeXL5cOalx/+F/PoqXWYSSabTw2vxu7vyjNtykv8HG/hijUUnfBGsGN3DZTx3MJ3Xbd92UQ==",
         "Microsoft.NETCore.App.Ref": "sha512-gVSGLyRMhdayfRvriGy6DGbdVdc3Bq9wMxCfPglAB61BrU37o6bMCOU1W7BE2Dx+waK9oQ/GLXG9fTx/WtK1YA==",
+        "Microsoft.NET.ILLink.Tasks": "sha512-sgI8rcPxXLAOOISqIU+dkepnoIcblXM8JztjDEeXauzBYU5Ca3oKxPOezZqad/QmGrjFhS5DC42rNiasjOB8qg==",
     },
     "11.0.100": {
         "version": "11.0.0",
         "Microsoft.AspNetCore.App.Ref": "sha512-T9BWMgotaWwAXEEVKvh+5ShetSaGVkGPnb9KTSJn12kOy7fsta1S/l99min5DOeeTdXQnz0M1CwoVwHS1iWBCA==",
         "Microsoft.NETCore.App.Ref": "sha512-ayOUxbNOZF/+5LIvk+x4a1MVWzezfT21L51sUNjrSPXI9hXyy1RhHGvnzzsFCaY2fcT++B7sXjY2mRtf/GFz9A==",
+        "Microsoft.NET.ILLink.Tasks": "sha512-RkPFHxgjzoPhOne9ujHLjGj1PnxtWTUbuntGPA0tRp4mXzvTamWNqO5h5JUj2FmPsPWlj73wY5JBUVWtWi13/A==",
     },
     "11.0.101": {
         "version": "11.0.1",
         "Microsoft.AspNetCore.App.Ref": "sha512-B41XvJ3HglXA2bUhxXNryUWo5wiJwVkwfPNdwKFwNb7lZd5CdVVoeADlkVRnKUoSnS8vcyr1n5BblMr6soGpuQ==",
         "Microsoft.NETCore.App.Ref": "sha512-auJEd70aJB8bbIUgYwEI4W215FRAcOTIBVTzvF99oao8F+VODo6uFk8EO9kI2iw1tPs64AsvkJ+TSYOTzcW8pA==",
+        "Microsoft.NET.ILLink.Tasks": "sha512-9TSTAXed0LFc0MZHBGn7s8yLdnbpn+PKo2uW3AfzjfsZdQfcEVUsvQHBseeU99uORNt0HQLUJtyIyG5l2E9Img==",
     },
 }
 

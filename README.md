@@ -282,8 +282,8 @@ use_repo(nuget, "nuget")
   Bazel 10 rejects a `file://` URL for another host, so reach a network share through a local
   mount or mapped drive such as `Z:\pkgs`.
 - The mirror holds the SDK archives at `{mirror}/dotnet/Sdk/{version}/{archive}` (see `url_templates`),
-  the targeting pack nupkgs (such as `microsoft.netcore.app.ref.10.0.16.nupkg` and
-  `microsoft.aspnetcore.app.ref.10.0.16.nupkg`) at `{mirror}/`, `coverlet.console.10.1.0.nupkg` at `{mirror}/`
+  the targeting pack and ILLink pack nupkgs (such as `microsoft.netcore.app.ref.10.0.16.nupkg`,
+  `microsoft.aspnetcore.app.ref.10.0.16.nupkg` and `microsoft.net.illink.tasks.10.0.16.nupkg`) at `{mirror}/`, `coverlet.console.10.1.0.nupkg` at `{mirror}/`
   for `bazel coverage`, and `microsoft.testplatform.portable.18.12.0.nupkg` at `{mirror}/` for `csharp_test`.
   With public sources on, Bazel also looks for apphost pack nupkgs at `{mirror}/` before nuget.org, and for
   runtime archives at `{mirror}/dotnet/aspnetcore/Runtime/{runtime version}/{archive}` before

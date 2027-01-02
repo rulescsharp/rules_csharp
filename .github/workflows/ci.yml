@@ -116,6 +116,12 @@ jobs:
           if bazel build //tests/integration/net_analyzers:rethrow_lib > ca.log 2>&1; then exit 1; fi
           grep 'error CA2200' ca.log
 
+      - name: Check the ILLink analyzers run
+        # dotnet build fails this library under TreatWarningsAsErrors for trimmed and AOT apps.
+        run: |
+          if bazel build //tests/integration/net_analyzers:trim_warnings_lib > trim.log 2>&1; then exit 1; fi
+          for id in IL2026 IL3050 IL3000; do grep "error $id" trim.log; done
+
       - name: Analyze for an exec platform that is not the host
         # The SDK repo of a foreign exec platform has to fetch without running its dotnet on the host, and its
         # compile still runs CscWorker, built there by that platform's csc, with that platform's dotnet runtime.
