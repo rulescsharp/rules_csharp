@@ -2,7 +2,7 @@
 
 ## Goal
 
-Run the same C# code style checks during a Bazel build as `dotnet build`. All three projects of realworld-apps/aspnetcore-realworld-example-app set `EnforceCodeStyleInBuild`, and the conformance diff showed `dotnet only: analyzer:Microsoft.CodeAnalysis.CodeStyle.dll` and the three other code style analyzers.
+Run the same C# code style checks during a Bazel build as `dotnet build`.
 
 ## What dotnet build does
 
