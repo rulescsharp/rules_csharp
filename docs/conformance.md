@@ -38,7 +38,6 @@ That is the strictest check, and the differences listed below are the gaps left 
 ```
 dotnet only: analyzer:ILLink.CodeFixProvider.dll
 dotnet only: analyzer:ILLink.RoslynAnalyzer.dll
-dotnet only: platform:anycpu
 dotnet only: reference:Microsoft.DotNet.HotReload.WebAssembly.Browser.dll
 ```
 

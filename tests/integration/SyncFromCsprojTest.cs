@@ -644,5 +644,35 @@ foreach (var line in new[] { "bazel_dep(name = \"rules_csharp_proto\", version =
     Expect(protoSync.Output.Contains(line, StringComparison.Ordinal), $"sync did not print {line} for MODULE.bazel:\n" + protoSync.Output);
 Expect(!output.Contains("rules_csharp_proto", StringComparison.Ordinal), "sync printed proto module lines for projects without Protobuf items:\n" + output);
 
+// MSBuild compiles with PlatformTarget when the project sets it or when a RuntimeIdentifier implies it.
+var platformWs = Path.Combine(Environment.GetEnvironmentVariable("TEST_TMPDIR") ?? Path.GetTempPath(), "platform_csproj_ws");
+var platformCases = new[]
+{
+    (Name: "wasm", Props: "<RuntimeIdentifier>browser-wasm</RuntimeIdentifier>", Expected: "anycpu"),
+    (Name: "rid", Props: "<RuntimeIdentifier>linux-arm64</RuntimeIdentifier>", Expected: "arm64"),
+    (Name: "explicit", Props: "<RuntimeIdentifier>linux-x64</RuntimeIdentifier><PlatformTarget>x86</PlatformTarget>", Expected: "x86"),
+    (Name: "plain", Props: "", Expected: ""),
+};
+File.Copy(Path.Combine(root, "Directory.Build.props"), Path.Combine(Directory.CreateDirectory(platformWs).FullName, "Directory.Build.props"));
+foreach (var c in platformCases)
+{
+    var dir = Directory.CreateDirectory(Path.Combine(platformWs, c.Name)).FullName;
+    File.WriteAllText(Path.Combine(dir, c.Name + ".csproj"), $$"""<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup>{{c.Props}}</PropertyGroup></Project>""");
+    File.WriteAllText(Path.Combine(dir, "C.cs"), "public class C { }");
+}
+{
+    var platformSync = RunSync(platformWs);
+    Expect(platformSync.Code == 0, "sync of projects with a PlatformTarget exited nonzero.");
+    foreach (var c in platformCases)
+    {
+        var build = File.ReadAllText(Path.Combine(platformWs, c.Name, "BUILD.bazel"));
+        if (c.Expected == "")
+            Expect(!build.Contains("-platform:", StringComparison.Ordinal), c.Name + " got a platform with no PlatformTarget or RuntimeIdentifier: " + build);
+        else
+            Expect(build.Contains($$"""additional_compiler_options = ["-platform:{{c.Expected}}"],""", StringComparison.Ordinal),
+                c.Name + " did not get -platform:" + c.Expected + ": " + build);
+    }
+}
+
 Console.WriteLine("sync --from-csproj wrote BUILD files that match the projects.");
 return 0;
