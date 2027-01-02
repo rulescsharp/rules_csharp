@@ -326,6 +326,39 @@ Expect(razorBuild.ExitCode == 0, "dotnet build of razor_lib exited nonzero.");
 Expect(!Regex.IsMatch(razorBuild.Output, @"\b(error|warning) [A-Z]+[0-9]+\b"), "dotnet build of razor_lib reported diagnostics.");
 Expect(File.Exists(Path.Combine(outputBase, "csharp_ide", "tests", "integration", "razor_lib", "bin", "Debug", "net10.0", "RazorLib.dll")), "dotnet build wrote no RazorLib.dll under the output base.");
 
+// The generators that trimmed apps turn on run in the IDE project too, independently of each other.
+workspace = Path.Combine(tmp, "generators_ws");
+outputBase = Path.Combine(tmp, "generators_output_base");
+package = Path.Combine(workspace, "tests", "integration");
+Directory.CreateDirectory(package);
+File.WriteAllText(Path.Combine(workspace, "NuGet.Config"), "<configuration>\n  <packageSources>\n    <clear />\n  </packageSources>\n</configuration>\n");
+File.Copy(Runfiles.Find("IdeGenerators.cs", key => key == "_main/tests/integration/IdeGenerators.cs"), Path.Combine(package, "IdeGenerators.cs"));
+var generatorCases = new[]
+{
+    (Name: "ide_request_generator", Request: true, Binding: false),
+    (Name: "ide_binding_generator", Request: false, Binding: true),
+    (Name: "ide_no_generator", Request: false, Binding: false),
+};
+foreach (var c in generatorCases)
+{
+    descriptions = Description(c.Name + ".csharp_ide.json");
+    Expect(Sync("//tests/integration:" + c.Name) == 0, $"sync of {c.Name} exited nonzero.");
+    using (var json = JsonDocument.Parse(File.ReadAllText(descriptions)))
+        StageBuilt(json.RootElement);
+    var generatorProject = Path.Combine(package, c.Name + ".bazel.csproj");
+    Expect(Dotnet("restore", generatorProject).ExitCode == 0, $"dotnet restore of {c.Name} exited nonzero.");
+    var emitted = Path.Combine(tmp, "emitted", c.Name);
+    var generatorBuild = Dotnet("build", generatorProject, "--no-restore", "-tl:off", "-nodeReuse:false", "-p:UseSharedCompilation=false",
+        "-p:EmitCompilerGeneratedFiles=true", "-p:CompilerGeneratedFilesOutputPath=" + emitted);
+    Expect(generatorBuild.ExitCode == 0, $"dotnet build of {c.Name} exited nonzero.");
+    var emittedFiles = Directory.Exists(emitted) ? Directory.GetFiles(emitted, "*.cs", SearchOption.AllDirectories) : Array.Empty<string>();
+    bool HasGenerator(string generator) => emittedFiles.Any(file => Path.GetRelativePath(emitted, file).Split(Path.DirectorySeparatorChar)[0] == generator);
+    Expect(HasGenerator("Microsoft.AspNetCore.Http.RequestDelegateGenerator") == c.Request,
+        $"{c.Name}: expected the request delegate generator to run in dotnet build: {c.Request}. Generated:\n{string.Join("\n", emittedFiles)}");
+    Expect(HasGenerator("Microsoft.Extensions.Configuration.Binder.SourceGeneration") == c.Binding,
+        $"{c.Name}: expected the configuration binding generator to run in dotnet build: {c.Binding}. Generated:\n{string.Join("\n", emittedFiles)}");
+}
+
 // Two targets named lib in two packages build from one solution, and so does a target compiled from a directory of
 // generated sources.
 workspace = Path.Combine(tmp, "same_name_ws");

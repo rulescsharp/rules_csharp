@@ -61,6 +61,8 @@ def _csharp_ide_impl(target, ctx):
         defines = compilation.defines,
         langversion = compilation.langversion,
         allow_unsafe_blocks = compilation.allow_unsafe_blocks,
+        enable_request_delegate_generator = compilation.enable_request_delegate_generator,
+        enable_configuration_binding_generator = compilation.enable_configuration_binding_generator,
         generate_assembly_info = compilation.generate_assembly_info,
         version = compilation.version,
         implicit_usings = compilation.implicit_usings,
