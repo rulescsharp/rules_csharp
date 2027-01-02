@@ -499,6 +499,17 @@ csharp_test(
     deps = ["@nuget//:Microsoft.Extensions.Configuration.Binder"],
 )
 
+# Turned on, the binder's own generator runs without ASP.NET Core, as in a plain library that is trimmed or AOT compatible.
+csharp_test(
+    name = "configuration_binder_generator_test",
+    srcs = ["ConfigurationBinderGeneratorTest.cs"],
+    enable_aot_analyzer = True,
+    enable_configuration_binding_generator = True,
+    enable_trim_analyzer = True,
+    warn_as_error = True,
+    deps = ["@nuget//:Microsoft.Extensions.Configuration.Binder"],
+)
+
 # Microsoft.AspNetCore.OpenApi's targets turn interceptors on for its generator, as in the dotnet new webapi template.
 csharp_test(
     name = "webapi_template_test",

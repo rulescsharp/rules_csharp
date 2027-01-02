@@ -184,8 +184,8 @@ def interceptors_namespaces(content):
                     namespaces.append(ns)
     return namespaces
 
-def removes_own_analyzers(content, pkg_id):
-    """Whether a target removes the package's analyzers unless a property is 'true'.
+def own_analyzers_switch(content, pkg_id):
+    """The property a target needs to be 'true' to keep the package's analyzers, or None.
 
     Opt-in generators such as the configuration binder ship
     <Target Condition="'$(EnableConfigurationBindingGenerator)' != 'true'"> with
@@ -194,7 +194,7 @@ def removes_own_analyzers(content, pkg_id):
     """
     root = parse_xml(content)
     if not root:
-        return False
+        return None
     pkg = "'" + pkg_id.lower() + "'"
     for target in root.children:
         if target.tag.lower() != "target":
@@ -212,10 +212,10 @@ def removes_own_analyzers(content, pkg_id):
                 if remove != None and _get_attr(node, "condition") == None:
                     remove_lower = remove.lower()
                     if "nugetpackageid" in remove_lower and pkg in remove_lower:
-                        return True
+                        return cond.partition("$(")[2].partition(")")[0].strip()
             else:
                 stack.extend(node.children)
-    return False
+    return None
 
 def hex_to_sri(value):
     """Returns the SRI form of a sha256 or sha512 hex digest, or value if it is already SRI."""

@@ -1,7 +1,7 @@
 """Unit tests for the NuGet package helpers."""
 
 load("@bazel_skylib//lib:unittest.bzl", "asserts", "unittest")
-load("//csharp/private:nupkg.bzl", "base64_to_hex", "build_references", "file_url", "hex_to_sri", "interceptors_namespaces", "nearest_framework", "package_framework_references", "removes_own_analyzers", "strip_signature")
+load("//csharp/private:nupkg.bzl", "base64_to_hex", "build_references", "file_url", "hex_to_sri", "interceptors_namespaces", "nearest_framework", "package_framework_references", "own_analyzers_switch", "strip_signature")
 load("//csharp/private:xml.bzl", "parse_xml")
 
 # Stored zips written by Python's zipfile. UNSIGNED holds lib/a.txt and
@@ -220,7 +220,7 @@ def _interceptors_namespaces_impl(ctx):
 
 interceptors_namespaces_test = unittest.make(_interceptors_namespaces_impl)
 
-def _removes_own_analyzers_impl(ctx):
+def _own_analyzers_switch_impl(ctx):
     env = unittest.begin(ctx)
     xml = """<Project>
   <Target Name="_Remove" Condition = "'$(EnableGen)' != 'true'">
@@ -229,9 +229,9 @@ def _removes_own_analyzers_impl(ctx):
     </ItemGroup>
   </Target>
 </Project>"""
-    asserts.true(env, removes_own_analyzers(xml, "My.OptIn.Pkg"))
-    asserts.true(env, removes_own_analyzers(xml, "my.optin.pkg"))
-    asserts.false(env, removes_own_analyzers(xml, "Other.Pkg"))
+    asserts.equals(env, "EnableGen", own_analyzers_switch(xml, "My.OptIn.Pkg"))
+    asserts.equals(env, "EnableGen", own_analyzers_switch(xml, "my.optin.pkg"))
+    asserts.equals(env, None, own_analyzers_switch(xml, "Other.Pkg"))
 
     commented = """<Project>
   <Target Name="_Remove" Condition="'$(EnableGen)' != 'true'">
@@ -240,7 +240,7 @@ def _removes_own_analyzers_impl(ctx):
     </ItemGroup>
   </Target>
 </Project>"""
-    asserts.false(env, removes_own_analyzers(commented, "My.OptIn.Pkg"))
+    asserts.equals(env, None, own_analyzers_switch(commented, "My.OptIn.Pkg"))
 
     conditioned_item = """<Project>
   <Target Name="_Remove" Condition="'$(EnableGen)' != 'true'">
@@ -249,10 +249,10 @@ def _removes_own_analyzers_impl(ctx):
     </ItemGroup>
   </Target>
 </Project>"""
-    asserts.false(env, removes_own_analyzers(conditioned_item, "My.OptIn.Pkg"))
+    asserts.equals(env, None, own_analyzers_switch(conditioned_item, "My.OptIn.Pkg"))
     return unittest.end(env)
 
-removes_own_analyzers_test = unittest.make(_removes_own_analyzers_impl)
+own_analyzers_switch_test = unittest.make(_own_analyzers_switch_impl)
 
 def _framework_nuspec(groups):
     return "<package xmlns='http://schemas.microsoft.com/packaging/2012/06/nuspec.xsd'><metadata><frameworkReferences>" + groups + "</frameworkReferences></metadata></package>"
@@ -302,6 +302,6 @@ def nupkg_test_suite(name):
         parse_xml_test,
         build_references_edge_cases_test,
         interceptors_namespaces_test,
-        removes_own_analyzers_test,
+        own_analyzers_switch_test,
         package_framework_references_test,
     )

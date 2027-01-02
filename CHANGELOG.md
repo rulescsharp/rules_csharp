@@ -4,6 +4,7 @@ All notable changes to rules_csharp are listed here by release tag.
 
 ## Unreleased
 
+- Run the configuration binding generator that `Microsoft.Extensions.Configuration.Binder` ships when `enable_configuration_binding_generator` is on, the same as `dotnet build`. Before, only the ASP.NET Core targeting pack's copy ran, so a plain library with the property on still bound by reflection and failed trim and AOT analysis.
 - Add `enforce_code_style_in_build`, which runs the SDK's C# code style analyzers like `dotnet build`, and carry `EnforceCodeStyleInBuild` through `sync --from-csproj` and into generated IDE projects.
 - Add `publish_trimmed`, `enable_trim_analyzer`, `enable_aot_analyzer` and `enable_single_file_analyzer`, which pass the ILLink analyzers of the `Microsoft.NET.ILLink.Tasks` pack and the build properties they read, the same as `dotnet build` for trimmed, AOT and single-file apps, and make `sync --from-csproj` set them from the project. The toolchain downloads the pack of each SDK version like the reference packs, so a mirror with `use_public_sources = False` needs `microsoft.net.illink.tasks.<version>.nupkg` too. The compiler inputs of the webapiaot template now match, and blazorwasm gets the same analyzers.
 - Carry `enable_request_delegate_generator` and `enable_configuration_binding_generator` into the IDE projects that `sync` writes, so the IDE runs the same ASP.NET Core generators as Bazel.
