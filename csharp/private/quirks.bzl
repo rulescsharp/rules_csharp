@@ -207,6 +207,13 @@ internal sealed class ValidatableTypeAttribute : global::System.Attribute
         test = "net_analyzers_real_package_action_test",
     ),
 
+    # EnforceCodeStyleInBuild passes the C# code style analyzers of the SDK and the build properties they read.
+    code_style_analyzers = struct(
+        attribute = "enforce_code_style_in_build",
+        compiler_visible_properties = ["EffectiveAnalysisLevelStyle", "EnableCodeStyleSeverity"],
+        test = "code_style_analyzers_action_test",
+    ),
+
     # MSTest.Analyzers's targets add the global config of MSTestAnalysisMode, Default unless the project sets it, as
     # an EditorConfigFiles item that dotnet build passes to csc.
     mstest_analyzers = struct(

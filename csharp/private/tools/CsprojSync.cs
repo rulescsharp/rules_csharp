@@ -348,6 +348,8 @@ namespace RulesCsharp.Tools
                 sb.AppendLine("    <EnableRequestDelegateGenerator>true</EnableRequestDelegateGenerator>");
             if (project.GetProperty("enable_configuration_binding_generator").GetBoolean())
                 sb.AppendLine("    <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>");
+            if (project.TryGetProperty("enforce_code_style_in_build", out var codeStyle) && codeStyle.GetBoolean())
+                sb.AppendLine("    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>");
             // The project compiles the assembly info Bazel generated.
             sb.AppendLine("    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>");
             sb.AppendLine("    <GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>");
@@ -722,7 +724,7 @@ namespace RulesCsharp.Tools
         private static readonly string[] EvaluatedProperties =
             { "OutputType", "AssemblyName", "TargetFramework", "TargetFrameworks", "DefineConstants", "IsTestProject", "AllowUnsafeBlocks", "LangVersion", "GenerateDocumentationFile", "WarningLevel", "EnableDefaultCompileItems",
               "TreatWarningsAsErrors", "WarningsNotAsErrors", "NoWarn", "CheckForOverflowUnderflow", "PlatformTarget", "RuntimeIdentifier", "ImplicitUsings", "Nullable", "UsingMicrosoftNETSdkWeb", "UsingMicrosoftNETSdkWorker", "UsingMicrosoftNETSdkRazor",
-              "EnableRequestDelegateGenerator", "EnableConfigurationBindingGenerator", "PublishTrimmed", "EnableAotAnalyzer", "EnableSingleFileAnalyzer", "EnableTrimAnalyzer", "GenerateAssemblyInfo", "GenerateProgramFile", "Version", "AssemblyVersion", "FileVersion", "InformationalVersion", "Company", "Product", "Copyright" };
+              "EnableRequestDelegateGenerator", "EnableConfigurationBindingGenerator", "EnforceCodeStyleInBuild", "PublishTrimmed", "EnableAotAnalyzer", "EnableSingleFileAnalyzer", "EnableTrimAnalyzer", "GenerateAssemblyInfo", "GenerateProgramFile", "Version", "AssemblyVersion", "FileVersion", "InformationalVersion", "Company", "Product", "Copyright" };
         // Each turns off one generated attribute in dotnet build. generate_assembly_info turns them all off together.
         private static readonly string[] AssemblyInfoSwitches =
             { "GenerateAssemblyCompanyAttribute", "GenerateAssemblyConfigurationAttribute", "GenerateAssemblyTitleAttribute", "GenerateAssemblyProductAttribute",
@@ -953,6 +955,8 @@ namespace RulesCsharp.Tools
                     Line(sb, "    enable_request_delegate_generator = True,");
                 if (PIs("EnableConfigurationBindingGenerator", "true"))
                     Line(sb, "    enable_configuration_binding_generator = True,");
+                if (PIs("EnforceCodeStyleInBuild", "true"))
+                    Line(sb, "    enforce_code_style_in_build = True,");
                 // PublishAot turns on PublishTrimmed, and the SDK turns these on for trimmed, AOT and single-file apps and for
                 // IsTrimmable and IsAotCompatible projects.
                 if (PIs("PublishTrimmed", "true"))
