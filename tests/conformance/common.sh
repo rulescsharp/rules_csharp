@@ -1,4 +1,4 @@
-# Shared setup for templates.sh and corpus.sh.
+# Shared setup for conformance scripts.
 export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*"
 export DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1
 # No MSBuild nodes or build servers outlive a build, so nothing is left holding the job open.

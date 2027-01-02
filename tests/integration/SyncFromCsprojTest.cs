@@ -232,23 +232,23 @@ Write("multi/Multi.cs", "public static class Multi { }");
 Write("kept/Kept.csproj", """<Project Sdk="Microsoft.NET.Sdk" />""");
 Write("kept/BUILD", "# hand written\n");
 
-// eShop compiles shared files from outside the project's directory, as does a project linking another project's source.
-Write("src/Shared/ActivityExtensions.cs", "public static class ActivityExtensions { }");
-Write("src/EventBusRabbitMQ/EventBusRabbitMQ.csproj", """
+// Projects can compile shared files from outside their own directory, for example by linking another project's source.
+Write("src/Shared/SharedExtensions.cs", "public static class SharedExtensions { }");
+Write("src/MessageQueue/MessageQueue.csproj", """
     <Project Sdk="Microsoft.NET.Sdk">
       <ItemGroup>
-        <Compile Include="../Shared/ActivityExtensions.cs" Link="ActivityExtensions.cs" />
+        <Compile Include="../Shared/SharedExtensions.cs" Link="SharedExtensions.cs" />
         <Compile Include="../../worker/Worker.cs" Link="Worker.cs" />
         <Compile Include="../../../Outside.cs" />
         <Compile Include="../../kept/Kept.cs" />
       </ItemGroup>
     </Project>
     """);
-Write("src/EventBusRabbitMQ/RabbitMQEventBus.cs", "public class RabbitMQEventBus { }");
-Write("src/Catalog.API/Catalog.API.csproj", """
+Write("src/MessageQueue/MessageQueueBus.cs", "public class MessageQueueBus { }");
+Write("src/Products.API/Products.API.csproj", """
     <Project Sdk="Microsoft.NET.Sdk">
       <ItemGroup>
-        <Compile Include="../Shared/ActivityExtensions.cs" Link="ActivityExtensions.cs" />
+        <Compile Include="../Shared/SharedExtensions.cs" Link="SharedExtensions.cs" />
       </ItemGroup>
     </Project>
     """);
@@ -298,7 +298,7 @@ string Build(string dir)
 
 var written = Directory.EnumerateFiles(root, "BUILD.bazel", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint })
     .Select(f => Path.GetRelativePath(root, f).Replace('\\', '/')).OrderBy(f => f, StringComparer.Ordinal);
-Expect(written.SequenceEqual(new[] { "BUILD.bazel", "app.tests/BUILD.bazel", "app/BUILD.bazel", "blazor/BUILD.bazel", "flags/BUILD.bazel", "info/BUILD.bazel", "json/BUILD.bazel", "lib/BUILD.bazel", "mstest/BUILD.bazel", "multi/BUILD.bazel", "partial/BUILD.bazel", "props/BUILD.bazel", "rcl/BUILD.bazel", "src/Catalog.API/BUILD.bazel", "src/EventBusRabbitMQ/BUILD.bazel", "std/BUILD.bazel", "web/BUILD.bazel", "win/BUILD.bazel", "worker/BUILD.bazel" }), "sync wrote other BUILD files: " + string.Join(", ", written));
+Expect(written.SequenceEqual(new[] { "BUILD.bazel", "app.tests/BUILD.bazel", "app/BUILD.bazel", "blazor/BUILD.bazel", "flags/BUILD.bazel", "info/BUILD.bazel", "json/BUILD.bazel", "lib/BUILD.bazel", "mstest/BUILD.bazel", "multi/BUILD.bazel", "partial/BUILD.bazel", "props/BUILD.bazel", "rcl/BUILD.bazel", "src/MessageQueue/BUILD.bazel", "src/Products.API/BUILD.bazel", "std/BUILD.bazel", "web/BUILD.bazel", "win/BUILD.bazel", "worker/BUILD.bazel" }), "sync wrote other BUILD files: " + string.Join(", ", written));
 
 var lib = Build("lib");
 Expect(lib.Contains("csharp_library(\n    name = \"Lib\",", StringComparison.Ordinal), "lib/BUILD.bazel has no csharp_library Lib:\n" + lib);
@@ -376,12 +376,12 @@ Expect(blazor.Contains("srcs = glob([\"**/*.cs\", \"**/*.razor\"], exclude = [\"
 var json = Build("json");
 Expect(!json.Contains("usings", StringComparison.Ordinal), "System.Net.Http.Json on net11.0 comes from implicit_usings, so it doesn't belong in usings:\n" + json);
 var worker = Build("worker");
-var linked = Build("src/EventBusRabbitMQ");
-Expect(linked.Contains(@"""//:src/Shared/ActivityExtensions.cs""", StringComparison.Ordinal) && linked.Contains(@"""//worker:Worker.cs""", StringComparison.Ordinal) && linked.Contains(@"""//kept:Kept.cs""", StringComparison.Ordinal) && linked.Contains(@"""RabbitMQEventBus.cs""", StringComparison.Ordinal) && !linked.Contains(@"Outside.cs", StringComparison.Ordinal), "linked Compile files did not become labels in the packages that contain them.");
-Expect(Build("src/Catalog.API").Contains(@"srcs = [""//:src/Shared/ActivityExtensions.cs""],", StringComparison.Ordinal), "a project with only a linked Compile file lost it.");
-Expect(Build(".") == @"exports_files([""src/Shared/ActivityExtensions.cs""])" + "\n", "the root package did not export the shared source.");
+var linked = Build("src/MessageQueue");
+Expect(linked.Contains(@"""//:src/Shared/SharedExtensions.cs""", StringComparison.Ordinal) && linked.Contains(@"""//worker:Worker.cs""", StringComparison.Ordinal) && linked.Contains(@"""//kept:Kept.cs""", StringComparison.Ordinal) && linked.Contains(@"""MessageQueueBus.cs""", StringComparison.Ordinal) && !linked.Contains(@"Outside.cs", StringComparison.Ordinal), "linked Compile files did not become labels in the packages that contain them.");
+Expect(Build("src/Products.API").Contains(@"srcs = [""//:src/Shared/SharedExtensions.cs""],", StringComparison.Ordinal), "a project with only a linked Compile file lost it.");
+Expect(Build(".") == @"exports_files([""src/Shared/SharedExtensions.cs""])" + "\n", "the root package did not export the shared source.");
 Expect(Build("worker").Contains(@"exports_files([""Worker.cs""])", StringComparison.Ordinal), "worker did not export the source another project links.");
-Expect(output.Contains(@"src/EventBusRabbitMQ/EventBusRabbitMQ.csproj: ../../../Outside.cs is outside the package, add it by hand.", StringComparison.Ordinal), "a source outside the workspace was not reported.");
+Expect(output.Contains(@"src/MessageQueue/MessageQueue.csproj: ../../../Outside.cs is outside the package, add it by hand.", StringComparison.Ordinal), "a source outside the workspace was not reported.");
 Expect(output.Contains(@"kept/BUILD: add exports_files([""Kept.cs""]) by hand", StringComparison.Ordinal), "a shared source in an existing package was not reported.");
 Expect(worker.Contains("sdk = \"Microsoft.NET.Sdk.Worker\"", StringComparison.Ordinal), "the Worker SDK did not become sdk:\n" + worker);
 
@@ -491,7 +491,7 @@ var rootBuild = File.ReadAllText(Path.Combine(rootWs, "BUILD.bazel"));
 Expect(rootBuild.Contains("srcs = glob([\"**/*.cs\"], exclude = [\"bin/**\", \"obj/**\"]),", StringComparison.Ordinal), "root .csproj did not emit default glob:\n" + rootBuild);
 Expect(!rootBuild.Contains("bazel-bin", StringComparison.Ordinal) && !rootBuild.Contains("Leaked", StringComparison.Ordinal), "root .csproj leaked bazel-bin paths:\n" + rootBuild);
 
-// Like the RealWorld Conduit app, projects get the repository root's .editorconfig automatically.
+// Projects in nested directories get the repository root's .editorconfig automatically.
 // Shared analyzer configs can also be named in Directory.Build.props.
 var configWs = Path.Combine(Environment.GetEnvironmentVariable("TEST_TMPDIR") ?? Path.GetTempPath(), "analyzer_config_ws");
 void WriteConfigWorkspace(string path, string text)
@@ -513,17 +513,17 @@ WriteConfigWorkspace("Directory.Build.props", """
       <PropertyGroup>
         <TargetFramework>net10.0</TargetFramework>
       </PropertyGroup>
-      <ItemGroup Condition="'$(MSBuildProjectName)' == 'Conduit'">
+      <ItemGroup Condition="'$(MSBuildProjectName)' == 'WebApp'">
         <GlobalAnalyzerConfigFiles Include="$(MSBuildThisFileDirectory)shared/analyzers.globalconfig" />
         <EditorConfigFiles Include="$(MSBuildThisFileDirectory)../analyzer_config_outside.editorconfig" />
       </ItemGroup>
     </Project>
     """);
 File.WriteAllText(Path.Combine(Path.GetDirectoryName(configWs)!, "analyzer_config_outside.editorconfig"), "root = true");
-WriteConfigWorkspace("src/Conduit/Conduit.csproj", """<Project Sdk="Microsoft.NET.Sdk.Web" />""");
-WriteConfigWorkspace("src/Conduit/Program.cs", "public static class Program { }");
-WriteConfigWorkspace("src/Conduit/Features/.editorconfig", "[*.cs]\nindent_size = 2");
-WriteConfigWorkspace("src/Conduit/Features/Feature.cs", "public static class Feature { }");
+WriteConfigWorkspace("src/WebApp/WebApp.csproj", """<Project Sdk="Microsoft.NET.Sdk.Web" />""");
+WriteConfigWorkspace("src/WebApp/Program.cs", "public static class Program { }");
+WriteConfigWorkspace("src/WebApp/Features/.editorconfig", "[*.cs]\nindent_size = 2");
+WriteConfigWorkspace("src/WebApp/Features/Feature.cs", "public static class Feature { }");
 WriteConfigWorkspace("src/Other/Other.csproj", """
     <Project Sdk="Microsoft.NET.Sdk">
       <PropertyGroup>
@@ -535,10 +535,10 @@ WriteConfigWorkspace("src/Other/Other.csproj", """
 WriteConfigWorkspace("src/Other/Other.cs", "public static class Other { }");
 var configSync = RunSync(configWs);
 Expect(configSync.Code == 0, "sync --from-csproj with shared analyzer configs exited nonzero.");
-var conduit = File.ReadAllText(Path.Combine(configWs, "src/Conduit/BUILD.bazel"));
+var webApp = File.ReadAllText(Path.Combine(configWs, "src/WebApp/BUILD.bazel"));
 foreach (var config in new[] { "//:.editorconfig", "//:.globalconfig", "//:shared/analyzers.globalconfig", "Features/.editorconfig" })
-    Expect(conduit.Contains("\"" + config + "\"", StringComparison.Ordinal), $"sync dropped analyzer config {config}:\n{conduit}");
-Expect(!conduit.Contains("analyzer_config_outside", StringComparison.Ordinal), "sync imported an analyzer config from outside the workspace:\n" + conduit);
+    Expect(webApp.Contains("\"" + config + "\"", StringComparison.Ordinal), $"sync dropped analyzer config {config}:\n{webApp}");
+Expect(!webApp.Contains("analyzer_config_outside", StringComparison.Ordinal), "sync imported an analyzer config from outside the workspace:\n" + webApp);
 Expect(configSync.Output.Contains("analyzer_config_outside.editorconfig is outside the package", StringComparison.Ordinal), "sync did not report the analyzer config outside the workspace:\n" + configSync.Output);
 var otherConfig = File.ReadAllText(Path.Combine(configWs, "src/Other/BUILD.bazel"));
 Expect(!otherConfig.Contains("editorconfig_files", StringComparison.Ordinal), "sync ignored disabled analyzer config discovery:\n" + otherConfig);
