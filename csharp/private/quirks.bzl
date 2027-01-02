@@ -157,18 +157,22 @@ internal sealed class ValidatableTypeAttribute : global::System.Attribute
         test = "razor_embedded_validation_test",
     ),
 
-    # ResolveOffByDefaultAnalyzers in the SDK drops these targeting pack generators, by file name, unless the project turns
-    # them on with the property that the rule attribute is named after. PublishTrimmed and PublishAot turn both on. Each adds
-    # its interceptors namespace when on, also in a project that doesn't reference the pack.
+    # ResolveOffByDefaultAnalyzers in the SDK drops these generators by file name, from targeting packs and packages alike,
+    # unless the project turns them on with the property that the rule attribute is named after. PublishTrimmed and
+    # PublishAot turn both on. Each adds its interceptors namespace when on, also in a project that doesn't reference the
+    # pack. A package whose targets remove its own copy unless that property is on, like
+    # Microsoft.Extensions.Configuration.Binder, keeps it, and it runs when on without the pack.
     off_by_default_generators = struct(
         generators = {
             "enable_request_delegate_generator": struct(
                 dll = "Microsoft.AspNetCore.Http.RequestDelegateGenerator.dll",
                 namespace = "Microsoft.AspNetCore.Http.Generated",
+                property = "EnableRequestDelegateGenerator",
             ),
             "enable_configuration_binding_generator": struct(
                 dll = "Microsoft.Extensions.Configuration.Binder.SourceGeneration.dll",
                 namespace = "Microsoft.Extensions.Configuration.Binder.SourceGeneration",
+                property = "EnableConfigurationBindingGenerator",
             ),
         },
         test = "off_by_default_generators_action_test",

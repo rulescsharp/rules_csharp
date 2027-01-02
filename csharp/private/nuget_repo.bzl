@@ -8,7 +8,7 @@ load(
 )
 load(":common.bzl", "TARGET_FRAMEWORKS")
 load(":download.bzl", "download_and_extract")
-load(":nupkg.bzl", "build_references", "file_url", "nearest_framework", "package_framework_references", _interceptors_namespaces = "interceptors_namespaces", _removes_own_analyzers = "removes_own_analyzers")
+load(":nupkg.bzl", "build_references", "file_url", "nearest_framework", "package_framework_references", _interceptors_namespaces = "interceptors_namespaces", _own_analyzers_switch = "own_analyzers_switch")
 load(":quirks.bzl", "QUIRKS")
 
 SUPPORTED_RIDS = {
@@ -320,9 +320,12 @@ def _nuget_package_repo_impl(repository_ctx):
                 rid_native_dirs[rid] = "runtimes/" + fallback + "/native/*"
                 break
 
-    # Analyzers, unless the package's targets leave them out by default
+    # Analyzers, unless the package's targets leave them out by default. Those behind the property of a generator
+    # the SDK leaves off stay, since the compile drops them by file name unless the target turns that property on.
     analyzer_dlls = _find_analyzers(repository_ctx)
-    if analyzer_dlls and any([_removes_own_analyzers(repository_ctx.read(f), pkg_id) for f in _targets_files(repository_ctx)]):
+    switches = [_own_analyzers_switch(repository_ctx.read(f), pkg_id) for f in _targets_files(repository_ctx)] if analyzer_dlls else []
+    off_by_default = [g.property for g in QUIRKS.off_by_default_generators.generators.values()]
+    if [s for s in switches if s and s not in off_by_default]:
         analyzer_dlls = None
 
     # InterceptorsNamespaces the package's targets always set, which dotnet build passes to csc as a feature.

@@ -95,7 +95,7 @@ writes the minimal API endpoints at compile time, the same as MSBuild `EnableReq
 on for apps with `PublishTrimmed` or `PublishAot`, and `sync --from-csproj` sets it from the project."""
 
 ENABLE_CONFIGURATION_BINDING_GENERATOR_DOC = """Runs the configuration binding generator of the ASP.NET Core targeting \
-pack, which writes the `Bind` and `Get` calls on configuration at compile time, the same as MSBuild \
+pack or the Microsoft.Extensions.Configuration.Binder package, which writes the `Bind` and `Get` calls on configuration at compile time, the same as MSBuild \
 `EnableConfigurationBindingGenerator`. The SDK turns it on for apps with `PublishTrimmed` or `PublishAot`, and \
 `sync --from-csproj` sets it from the project."""
 
@@ -668,7 +668,7 @@ leave it unset so it follows the targets that depend on it.""".format(ctx.label,
     # unless the Microsoft.CodeAnalysis.NetAnalyzers package already brings its own copy. A package that ships
     # buildTransitive/config also turns the SDK's config off, and its targets add the config of that level from the
     # package, or none when it lacks that level. A package without them, like 10.0.100, leaves the SDK's config on.
-    all_analyzers = [a for a in analyzers_depset.to_list() if not (a in pack_analyzer_names and a.basename in off_generators)]
+    all_analyzers = [a for a in analyzers_depset.to_list() if a.basename not in off_generators]
     analyzer_origins = {}
     for o in _nuget_packages([dep[CSharpAnalyzerInfo] for dep in plugins + list(deps) if CSharpAnalyzerInfo in dep]).to_list():
         analyzer_origins.setdefault(o.file, o)
